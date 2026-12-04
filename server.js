@@ -9,7 +9,7 @@ const server = http.createServer(async (req, res)=>{
     const gamesPath = path.join(import.meta.dirname, "games.json");
     var homePage = await fs.readFile(filepath);
     var games = await fs.readFile(gamesPath);
-    if(req === "api/games/"){
+    if(req.url === "/api/games"){
         try{
             res.writeHead(200, {"Content-Type" : "application/json"});
             console.log("Done")
