@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RGB Clicker — Mechanical Keystroke Tycoon</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --rgb-hue: 190;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #090a0f;
+      color: #f1f5f9;
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Keyboard Chassis & Ambient Underglow */
+    .keyboard-chassis {
+      background: linear-gradient(145deg, #161922 0%, #0e1017 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow:
+        0 25px 60px -15px rgba(0, 0, 0, 0.85),
+        0 0 35px -5px var(--underglow-color, rgba(6, 182, 212, 0.35)),
+        inset 0 1px 1px rgba(255, 255, 255, 0.12);
+      transition: box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+
+    /* Keycap Styling */
+    .keycap {
+      position: relative;
+      background: linear-gradient(180deg, #252936 0%, #191c26 100%);
+      border: 1px solid #323748;
+      border-bottom-width: 4px;
+      border-bottom-color: #101218;
+      border-radius: 0.55rem;
+      color: #cbd5e1;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.06s cubic-bezier(0.2, 0.8, 0.2, 1),
+                  box-shadow 0.12s ease,
+                  border-color 0.12s ease,
+                  background 0.12s ease,
+                  color 0.12s ease;
+      box-shadow:
+        0 4px 6px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      touch-action: manipulation;
+    }
+
+    /* Subtle idle RGB rim light */
+    .keycap::after {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-radius: 0.55rem;
+      pointer-events: none;
+      opacity: 0.35;
+      box-shadow: inset 0 0 8px var(--key-idle-glow, rgba(56, 189, 248, 0.25));
+      transition: opacity 0.2s ease;
+    }
+
+    .keycap:hover {
+      border-color: rgba(255, 255, 255, 0.35);
+      color: #ffffff;
+    }
+
+    /* Active / Illuminated Key State */
+    .keycap.illuminated {
+      transform: translateY(3px) scale(0.97);
+      border-bottom-width: 1px;
+      background: radial-gradient(circle at center, var(--active-core, #ffffff) 0%, var(--active-glow, #00f2fe) 65%, #1e293b 100%);
+      border-color: #ffffff;
+      color: #05070c;
+      text-shadow: 0 0 4px rgba(255, 255, 255, 0.8);
+      box-shadow:
+        0 0 18px var(--active-glow, #00f2fe),
+        0 0 36px var(--active-glow, #00f2fe),
+        inset 0 0 10px #ffffff;
+      z-index: 10;
+    }
+
+    /* Afterglow fade trail when key is released */
+    .keycap.afterglow {
+      border-color: var(--active-glow, #00f2fe);
+      box-shadow:
+        0 0 14px var(--active-glow, #00f2fe),
+        inset 0 0 8px var(--active-glow, #00f2fe);
+      color: #ffffff;
+      transition: all 0.45s ease-out;
+    }
+
+    /* Floating +Points Score Particle */
+    @keyframes floatScore {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(0.85);
+      }
+      20% {
+        opacity: 1;
+        transform: translate(-50%, -14px) scale(1.12);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -58px) scale(0.95);
+      }
+    }
+
+    .floating-score {
+      position: fixed;
+      pointer-events: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      z-index: 9999;
+      animation: floatScore 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+    }
+
+    /* Rainbow text shimmer */
+    .rgb-gradient-text {
+      background: linear-gradient(90deg, #38bdf8, #818cf8, #f472b6, #fb923c, #38bdf8);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmerText 4s linear infinite;
+    }
+
+    @keyframes shimmerText {
+      to {
+        background-position: 200% center;
+      }
+    }
+
+    /* Custom Scrollbar for Shop */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f111a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #282d3e;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3b4259;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-cyan-500 selection:text-white">
+
+  <!-- Top Header & Live Telemetry Bar -->
+  <header class="w-full border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 via-fuchsia-500 to-amber-400 p-[2px] shadow-lg shadow-cyan-500/20">
+          <div class="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center font-mono-tech font-extrabold text-sm text-cyan-400">
+            RGB
+          </div>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight rgb-gradient-text">
+            RGB KEYBOARD CLICKER
+          </h1>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Press any physical key or tap the switches to generate points</p>
+        </div>
+      </div>
+
+      <!-- Controls: RGB Profile & Sound Toggle -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- RGB Lighting Mode Selector -->
+        <div class="flex items-center bg-slate-900/90 border border-slate-800 rounded-xl p-1">
+          <span class="text-[11px] text-slate-400 px-2 hidden md:inline font-medium">RGB Mode:</span>
+          <select id="rgb-mode-select" aria-label="RGB Lighting Mode" class="bg-transparent text-xs sm:text-sm font-semibold text-cyan-300 focus:outline-none cursor-pointer pr-2 py-1">
+            <option value="rainbow" class="bg-slate-900 text-white">🌈 Rainbow Wave</option>
+            <option value="neon" class="bg-slate-900 text-white">⚡ Reactive Neon</option>
+            <option value="cyber" class="bg-slate-900 text-white">🔮 Cyber Pulse</option>
+            <option value="gold" class="bg-slate-900 text-white">👑 Solid Gold</option>
+          </select>
+        </div>
+
+        <!-- Sound Toggle Button -->
+        <button id="sound-toggle-btn" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-200 transition active:scale-95" title="Toggle Mechanical Switch Sound">
+          <span id="sound-icon">🔊</span>
+          <span id="sound-label" class="hidden sm:inline">Thock ON</span>
+        </button>
+
+        <!-- Reset Progress Button -->
+        <button id="reset-btn" class="px-3 py-2 rounded-xl bg-slate-900/80 hover:bg-rose-950/60 border border-slate-800 hover:border-rose-700/60 text-xs font-medium text-slate-400 hover:text-rose-300 transition active:scale-95" title="Reset Save">
+          Reset
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace: Keyboard Stage + Upgrade Shop -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- Left/Center Column (8 cols on lg): Score Dashboard + Mechanical RGB Keyboard -->
+    <section class="lg:col-span-8 flex flex-col gap-5">
+
+      <!-- Main Score & Telemetry Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <!-- Total Points -->
+        <div class="col-span-2 bg-slate-900/75 border border-slate-800/90 rounded-2xl p-4 relative overflow-hidden">
+          <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-cyan-500/10 blur-2xl pointer-events-none"></div>
+          <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold flex items-center justify-between">
+            <span>Total Points</span>
+            <span id="multiplier-badge" class="px-2 py-0.5 rounded-full text-[11px] font-mono-tech font-bold bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30">
+              1x MULT
+            </span>
+          </div>
+          <div id="score-display" class="text-3xl sm:text-4xl font-extrabold font-mono-tech text-white mt-1 tracking-tight">
+            0
+          </div>
+          <div class="text-xs text-slate-400 mt-1 flex items-center gap-3">
+            <span>+<span id="pps-display" class="text-emerald-400 font-mono-tech font-bold">0</span> / sec</span>
+            <span>•</span>
+            <span>Total Hits: <span id="total-hits-display" class="text-slate-200 font-mono-tech">0</span></span>
+          </div>
+        </div>
+
+        <!-- Points Per Keypress (PPK) -->
+        <div class="bg-slate-900/75 border border-slate-800/90 rounded-2xl p-4 flex flex-col justify-between">
+          <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Per Keypress</div>
+          <div id="ppk-display" class="text-2xl sm:text-3xl font-extrabold font-mono-tech text-cyan-400 my-1">
+            +1
+          </div>
+          <div class="text-[11px] text-slate-500">Base × Multiplier</div>
+        </div>
+
+        <!-- Speed / Combo Meter -->
+        <div class="bg-slate-900/75 border border-slate-800/90 rounded-2xl p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Speed</span>
+            <span id="combo-badge" class="text-[11px] font-mono-tech font-bold text-amber-400">1.0x</span>
+          </div>
+          <div class="my-1 flex items-baseline gap-1.5">
+            <span id="kps-display" class="text-2xl sm:text-3xl font-extrabold font-mono-tech text-amber-300">0.0</span>
+            <span class="text-xs text-slate-400 font-mono-tech">keys/s</span>
+          </div>
+          <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
+            <div id="combo-bar" class="bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-amber-400 h-full w-0 transition-all duration-150"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive RGB Mechanical Keyboard Container -->
+      <div class="keyboard-chassis rounded-3xl p-3 sm:p-5 relative" id="keyboard-chassis">
+        <!-- Top Chassis Bezel Accent & Status LEDs -->
+        <div class="flex items-center justify-between mb-3 px-1">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]" id="led-1"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-fuchsia-500 shadow-[0_0_8px_#d946ef]" id="led-2"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]" id="led-3"></span>
+            <span class="text-[11px] font-mono-tech uppercase tracking-widest text-slate-400 ml-1">
+              CUSTOM 65% RGB MECHANICAL
+            </span>
+          </div>
+          <div id="last-key-readout" class="text-xs font-mono-tech text-slate-400 bg-slate-950/70 border border-slate-800 px-2.5 py-0.5 rounded-md">
+            KEY: <span class="text-cyan-300 font-bold">READY</span>
+          </div>
+        </div>
+
+        <!-- Keyboard Rows Wrapper -->
+        <div id="keyboard-grid" class="flex flex-col gap-1.5 sm:gap-2 w-full">
+          <!-- Rows are dynamically rendered by JS for clean responsive sizing -->
+        </div>
+
+        <!-- Helper Hint Banner -->
+        <div class="mt-3 pt-2.5 border-t border-slate-800/70 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+          <span>💡 Tip: Mash any keys on your real keyboard or click/tap keys above!</span>
+          <span class="font-mono-tech text-slate-500">Every key lights up &amp; earns points</span>
+        </div>
+      </div>
+
+      <!-- Quick Milestone / Achievement Strip -->
+      <div class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-lg">
+            🏆
+          </div>
+          <div>
+            <div class="text-xs font-bold text-slate-200" id="milestone-title">Next RGB Milestone: 100 Points</div>
+            <div class="text-[11px] text-slate-400" id="milestone-desc">Unlock your first 2x Multiplier in the shop!</div>
+          </div>
+        </div>
+        <div class="text-right font-mono-tech text-xs font-bold text-cyan-400" id="milestone-progress">
+          0%
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Right Column (4 cols on lg): Upgrade Shop -->
+    <aside class="lg:col-span-4 bg-slate-900/80 border border-slate-800 rounded-3xl p-4 sm:p-5 flex flex-col gap-4 shadow-xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+            <span>🛒</span> Switch &amp; RGB Shop
+          </h2>
+          <p class="text-xs text-slate-400">Upgrade your switches &amp; double your points</p>
+        </div>
+        <span class="text-xs font-mono-tech bg-slate-800 text-cyan-300 px-2.5 py-1 rounded-lg border border-slate-700">
+          UPGRADES
+        </span>
+      </div>
+
+      <!-- Featured 2x Multiplier Card -->
+      <div id="shop-container" class="flex flex-col gap-3 max-h-[68vh] overflow-y-auto pr-1">
+        <!-- Shop items rendered dynamically -->
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- Custom Reset Confirmation Modal (No browser confirm/alert used) -->
+  <div id="reset-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+      <h3 class="text-lg font-bold text-white">Reset All Progress?</h3>
+      <p class="text-sm text-slate-400 mt-1.5">
+        This will wipe your current points, 2x multipliers, and purchased switches. Are you sure?
+      </p>
+      <div class="flex items-center justify-end gap-2.5 mt-5">
+        <button id="cancel-reset-btn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold text-slate-200 transition">
+          Cancel
+        </button>
+        <button id="confirm-reset-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-sm font-semibold text-white transition">
+          Yes, Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * RGB KEYBOARD CLICKER
+     * Complete self-contained incremental game with Web Audio mechanical switch synthesis,
+     * real-time physical & virtual keyboard illumination, and scaling upgrade shop.
+     */
+
+    // ==========================================
+    // 1. GAME STATE & CONFIGURATION
+    // ==========================================
+    const DEFAULT_STATE = {
+      points: 0,
+      totalPointsEarned: 0,
+      totalHits: 0,
+      baseClickPower: 1,
+      clickMultiplier: 1, // Doubled each time "2x RGB Overclock" is purchased
+      pps: 0,             // Points per second from passive upgrades
+      rgbMode: 'rainbow',
+      soundEnabled: true,
+      upgrades: {
+        doubleMult: { level: 0, cost: 50 },
+        lubedSwitches: { level: 0, cost: 25 },
+        autoMacro: { level: 0, cost: 100 },
+        customKeycaps: { level: 0, cost: 400 },
+        mechBot: { level: 0, cost: 1100 },
+        opticalSwitches: { level: 0, cost: 3500 }
+      }
+    };
+
+    let state = loadState();
+
+    // Shop Catalog Definition
+    const SHOP_ITEMS = [
+      {
+        id: 'doubleMult',
+        featured: true,
+        icon: '⚡',
+        name: '2x RGB Overclock',
+        desc: 'DOUBLES all points earned per keypress!',
+        effectText: () => `Current: ${formatNumber(state.clickMultiplier)}x → Next: ${formatNumber(state.clickMultiplier * 2)}x`,
+        costScale: 4.5,
+        onBuy: () => {
+          state.clickMultiplier *= 2;
+        }
+      },
+      {
+        id: 'lubedSwitches',
+        featured: false,
+        icon: '💧',
+        name: 'Krytox Lubed Switches',
+        desc: 'Smoother keystrokes grant +1 base point per press.',
+        effectText: () => `+1 Base PPK (Owned: ${state.upgrades.lubedSwitches.level})`,
+        costScale: 1.55,
+        onBuy: () => {
+          state.baseClickPower += 1;
+        }
+      },
+      {
+        id: 'autoMacro',
+        featured: false,
+        icon: '🤖',
+        name: 'Auto-Type Macro',
+        desc: 'Executes background keystrokes for +5 pts/sec.',
+        effectText: () => `+5 PPS (Owned: ${state.upgrades.autoMacro.level})`,
+        costScale: 1.5,
+        onBuy: () => {
+          state.pps += 5;
+        }
+      },
+      {
+        id: 'customKeycaps',
+        featured: false,
+        icon: '🎨',
+        name: 'Artisan PBT Keycaps',
+        desc: 'Heavy tactile caps add +10 base points per press.',
+        effectText: () => `+10 Base PPK (Owned: ${state.upgrades.customKeycaps.level})`,
+        costScale: 1.65,
+        onBuy: () => {
+          state.baseClickPower += 10;
+        }
+      },
+      {
+        id: 'mechBot',
+        featured: false,
+        icon: '🦾',
+        name: '180 WPM Typing Bot',
+        desc: 'High-speed robotic fingers yield +40 pts/sec.',
+        effectText: () => `+40 PPS (Owned: ${state.upgrades.mechBot.level})`,
+        costScale: 1.6,
+        onBuy: () => {
+          state.pps += 40;
+        }
+      },
+      {
+        id: 'opticalSwitches',
+        featured: false,
+        icon: '🔦',
+        name: 'Optical Hall-Effect Switches',
+        desc: 'Light-speed actuation grants +75 base points per press.',
+        effectText: () => `+75 Base PPK (Owned: ${state.upgrades.opticalSwitches.level})`,
+        costScale: 1.75,
+        onBuy: () => {
+          state.baseClickPower += 75;
+        }
+      }
+    ];
+
+    // ==========================================
+    // 2. QWERTY KEYBOARD LAYOUT DEFINITION
+    // ==========================================
+    const KEYBOARD_ROWS = [
+      [
+        { code: 'Escape', label: 'ESC', flex: 'flex-[1.1]' },
+        { code: 'Digit1', label: '1' },
+        { code: 'Digit2', label: '2' },
+        { code: 'Digit3', label: '3' },
+        { code: 'Digit4', label: '4' },
+        { code: 'Digit5', label: '5' },
+        { code: 'Digit6', label: '6' },
+        { code: 'Digit7', label: '7' },
+        { code: 'Digit8', label: '8' },
+        { code: 'Digit9', label: '9' },
+        { code: 'Digit0', label: '0' },
+        { code: 'Minus', label: '-' },
+        { code: 'Equal', label: '=' },
+        { code: 'Backspace', label: '⌫', flex: 'flex-[1.8]' }
+      ],
+      [
+        { code: 'Tab', label: 'TAB', flex: 'flex-[1.4]' },
+        { code: 'KeyQ', label: 'Q' },
+        { code: 'KeyW', label: 'W' },
+        { code: 'KeyE', label: 'E' },
+        { code: 'KeyR', label: 'R' },
+        { code: 'KeyT', label: 'T' },
+        { code: 'KeyY', label: 'Y' },
+        { code: 'KeyU', label: 'U' },
+        { code: 'KeyI', label: 'I' },
+        { code: 'KeyO', label: 'O' },
+        { code: 'KeyP', label: 'P' },
+        { code: 'BracketLeft', label: '[' },
+        { code: 'BracketRight', label: ']' },
+        { code: 'Backslash', label: '\\', flex: 'flex-[1.4]' }
+      ],
+      [
+        { code: 'CapsLock', label: 'CAPS', flex: 'flex-[1.7]' },
+        { code: 'KeyA', label: 'A' },
+        { code: 'KeyS', label: 'S' },
+        { code: 'KeyD', label: 'D' },
+        { code: 'KeyF', label: 'F' },
+        { code: 'KeyG', label: 'G' },
+        { code: 'KeyH', label: 'H' },
+        { code: 'KeyJ', label: 'J' },
+        { code: 'KeyK', label: 'K' },
+        { code: 'KeyL', label: 'L' },
+        { code: 'Semicolon', label: ';' },
+        { code: 'Quote', label: "'" },
+        { code: 'Enter', label: 'ENTER', flex: 'flex-[2.1]' }
+      ],
+      [
+        { code: 'ShiftLeft', label: 'SHIFT', flex: 'flex-[2.2]' },
+        { code: 'KeyZ', label: 'Z' },
+        { code: 'KeyX', label: 'X' },
+        { code: 'KeyC', label: 'C' },
+        { code: 'KeyV', label: 'V' },
+        { code: 'KeyB', label: 'B' },
+        { code: 'KeyN', label: 'N' },
+        { code: 'KeyM', label: 'M' },
+        { code: 'Comma', label: ',' },
+        { code: 'Period', label: '.' },
+        { code: 'Slash', label: '/' },
+        { code: 'ShiftRight', label: 'SHIFT', flex: 'flex-[2.2]' }
+      ],
+      [
+        { code: 'ControlLeft', label: 'CTRL', flex: 'flex-[1.3]' },
+        { code: 'MetaLeft', label: 'WIN', flex: 'flex-[1.2]' },
+        { code: 'AltLeft', label: 'ALT', flex: 'flex-[1.2]' },
+        { code: 'Space', label: 'SPACEBAR', flex: 'flex-[6.2]' },
+        { code: 'AltRight', label: 'ALT', flex: 'flex-[1.2]' },
+        { code: 'Fn', label: 'FN', flex: 'flex-[1.2]' },
+        { code: 'ControlRight', label: 'CTRL', flex: 'flex-[1.3]' }
+      ]
+    ];
+
+    const keyElementsMap = new Map();
+    const keyFadeTimers = new Map();
+    let recentPressTimestamps = [];
+    let waveHueOffset = 0;
+
+    // ==========================================
+    // 3. WEB AUDIO SYNTHESIZER (MECHANICAL THOCK)
+    // ==========================================
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playSwitchSound(isSpacebar = false) {
+      if (!state.soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+
+        // Low-end housing thock
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        const baseFreq = isSpacebar ? 115 : 155 + (Math.random() * 24 - 12);
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(48, now + 0.055);
+
+        gain.gain.setValueAtTime(0.24, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.065);
+
+        // Crisp tactile leaf click transient
+        const clickOsc = audioCtx.createOscillator();
+        const clickGain = audioCtx.createGain();
+        clickOsc.type = 'sine';
+        clickOsc.frequency.setValueAtTime(isSpacebar ? 1400 : 2100 + Math.random() * 300, now);
+        clickOsc.frequency.exponentialRampToValueAtTime(400, now + 0.018);
+
+        clickGain.gain.setValueAtTime(0.08, now);
+        clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.02);
+
+        clickOsc.connect(clickGain);
+        clickGain.connect(audioCtx.destination);
+        clickOsc.start(now);
+        clickOsc.stop(now + 0.022);
+      } catch (err) {
+        // Ignore audio errors if blocked before user gesture
+      }
+    }
+
+    function playPurchaseSound() {
+      if (!state.soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.045);
+          gain.gain.setValueAtTime(0.1, now + idx * 0.045);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.045 + 0.14);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.045);
+          osc.stop(now + idx * 0.045 + 0.15);
+        });
+      } catch (err) {}
+    }
+
+    // ==========================================
+    // 4. KEYBOARD RENDERING & RGB ILLUMINATION
+    // ==========================================
+    function buildKeyboard() {
+      const grid = document.getElementById('keyboard-grid');
+      grid.innerHTML = '';
+      keyElementsMap.clear();
+
+      KEYBOARD_ROWS.forEach((row, rowIndex) => {
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'flex items-center justify-between gap-1 sm:gap-1.5 w-full';
+
+        row.forEach((keyDef, colIndex) => {
+          const keyBtn = document.createElement('button');
+          keyBtn.type = 'button';
+          keyBtn.dataset.code = keyDef.code;
+          keyBtn.dataset.col = colIndex;
+          keyBtn.dataset.row = rowIndex;
+          keyBtn.className = `keycap ${keyDef.flex || 'flex-1'} h-10 sm:h-12 md:h-14 text-[10px] sm:text-xs md:text-sm px-1`;
+          keyBtn.textContent = keyDef.label;
+
+          // Pointer down supports both mouse and touch smoothly
+          keyBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            triggerKeyPress(keyDef.code, keyDef.label, keyBtn);
+          });
+
+          rowDiv.appendChild(keyBtn);
+          keyElementsMap.set(keyDef.code, keyBtn);
+        });
+
+        grid.appendChild(rowDiv);
+      });
+    }
+
+    function getActiveRGBColor(colIndex = 0) {
+      const mode = state.rgbMode;
+      if (mode === 'gold') {
+        return { glow: '#fbbf24', core: '#fef3c7' };
+      }
+      if (mode === 'cyber') {
+        const cyberPalette = ['#d946ef', '#8b5cf6', '#06b6d4', '#ec4899'];
+        const color = cyberPalette[(colIndex + Math.floor(waveHueOffset / 30)) % cyberPalette.length];
+        return { glow: color, core: '#ffffff' };
+      }
+      if (mode === 'neon') {
+        const hue = Math.floor(Math.random() * 360);
+        return { glow: `hsl(${hue}, 100%, 55%)`, core: '#ffffff' };
+      }
+      // Default: Rainbow Wave
+      const hue = (waveHueOffset + colIndex * 24) % 360;
+      return { glow: `hsl(${hue}, 100%, 55%)`, core: '#ffffff' };
+    }
+
+    function illuminateKeyElement(keyEl, glowColor, coreColor) {
+      if (!keyEl) return;
+
+      // Clear any previous fade timers for this key
+      if (keyFadeTimers.has(keyEl)) {
+        clearTimeout(keyFadeTimers.get(keyEl).pressTimer);
+        clearTimeout(keyFadeTimers.get(keyEl).afterglowTimer);
+      }
+
+      keyEl.style.setProperty('--active-glow', glowColor);
+      keyEl.style.setProperty('--active-core', coreColor);
+
+      keyEl.classList.remove('afterglow');
+      keyEl.classList.add('illuminated');
+
+      const pressTimer = setTimeout(() => {
+        keyEl.classList.remove('illuminated');
+        keyEl.classList.add('afterglow');
+
+        const afterglowTimer = setTimeout(() => {
+          keyEl.classList.remove('afterglow');
+        }, 420);
+
+        keyFadeTimers.set(keyEl, { pressTimer: null, afterglowTimer });
+      }, 130);
+
+      keyFadeTimers.set(keyEl, { pressTimer, afterglowTimer: null });
+    }
+
+    // Ambient chassis & idle key wave animation loop
+    function animateAmbientRGB() {
+      waveHueOffset = (waveHueOffset + 1.4) % 360;
+      const chassis = document.getElementById('keyboard-chassis');
+
+      if (state.rgbMode === 'gold') {
+        chassis.style.setProperty('--underglow-color', 'rgba(251, 191, 36, 0.35)');
+      } else if (state.rgbMode === 'cyber') {
+        chassis.style.setProperty('--underglow-color', 'rgba(217, 70, 239, 0.38)');
+      } else {
+        chassis.style.setProperty('--underglow-color', `hsla(${waveHueOffset}, 95%, 55%, 0.35)`);
+      }
+
+      keyElementsMap.forEach((keyEl) => {
+        const col = Number(keyEl.dataset.col || 0);
+        if (state.rgbMode === 'gold') {
+          keyEl.style.setProperty('--key-idle-glow', 'rgba(251, 191, 36, 0.32)');
+        } else if (state.rgbMode === 'cyber') {
+          keyEl.style.setProperty('--key-idle-glow', col % 2 === 0 ? 'rgba(217, 70, 239, 0.35)' : 'rgba(6, 182, 212, 0.35)');
+        } else {
+          const hue = (waveHueOffset + col * 22) % 360;
+          keyEl.style.setProperty('--key-idle-glow', `hsla(${hue}, 100%, 60%, 0.3)`);
+        }
+      });
+
+      requestAnimationFrame(animateAmbientRGB);
+    }
+
+    // ==========================================
+    // 5. CORE KEYPRESS SCORING & PARTICLE LOGIC
+    // ==========================================
+    function getPointsPerKeypress() {
+      return state.baseClickPower * state.clickMultiplier;
+    }
+
+    function spawnFloatingScore(targetEl, pointsEarned, glowColor) {
+      const particle = document.createElement('div');
+      particle.className = 'floating-score text-sm sm:text-base';
+      particle.textContent = `+${formatNumber(pointsEarned)}`;
+      particle.style.color = glowColor;
+
+      if (targetEl) {
+        const rect = targetEl.getBoundingClientRect();
+        const jitterX = (Math.random() - 0.5) * 22;
+        particle.style.left = `${rect.left + rect.width / 2 + jitterX}px`;
+        particle.style.top = `${rect.top - 4}px`;
+      } else {
+        particle.style.left = '50%';
+        particle.style.top = '45%';
+      }
+
+      document.body.appendChild(particle);
+      setTimeout(() => particle.remove(), 760);
+    }
+
+    function triggerKeyPress(code, fallbackLabel = '', explicitEl = null) {
+      const earned = getPointsPerKeypress();
+      state.points += earned;
+      state.totalPointsEarned += earned;
+      state.totalHits += 1;
+
+      recentPressTimestamps.push(performance.now());
+
+      // Locate matching on-screen key element (or fallback to Spacebar for unmapped keys like F1-F12)
+      let keyEl = explicitEl || keyElementsMap.get(code);
+      if (!keyEl && code) {
+        // Handle Numpad digits or Enter variants
+        if (code.startsWith('Numpad')) {
+          const digit = code.replace('Numpad', '');
+          keyEl = keyElementsMap.get(`Digit${digit}`) || keyElementsMap.get('Enter');
+        }
+      }
+      if (!keyEl) {
+        keyEl = keyElementsMap.get('Space');
+      }
+
+      const colIndex = keyEl ? Number(keyEl.dataset.col || 0) : 5;
+      const { glow, core } = getActiveRGBColor(colIndex);
+
+      illuminateKeyElement(keyEl, glow, core);
+      playSwitchSound(code === 'Space');
+      spawnFloatingScore(keyEl, earned, glow);
+
+      // Update last-key readout badge
+      const displayLabel = (keyEl && keyEl.textContent) || fallbackLabel || code || 'KEY';
+      const readout = document.getElementById('last-key-readout');
+      readout.innerHTML = `KEY: <span style="color:${glow}" class="font-bold">${escapeHtml(displayLabel.toUpperCase())}</span>`;
+
+      updateUI();
+    }
+
+    // Physical Keyboard Listener
+    window.addEventListener('keydown', (e) => {
+      // Ignore auto-repeat if holding a key down so each actual press counts cleanly
+      if (e.repeat) return;
+
+      // Prevent browser default scrolling or activating focused buttons on Space, Enter, Tab, Arrows
+      if (['Space', 'Enter', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+        e.preventDefault();
+      }
+
+      // Close modal on Escape if open
+      const modal = document.getElementById('reset-modal');
+      if (e.code === 'Escape' && !modal.classList.contains('hidden')) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        return;
+      }
+
+      triggerKeyPress(e.code, e.key);
+    });
+
+    // ==========================================
+    // 6. SHOP & UPGRADE SYSTEM (BUILT ONCE, UPDATED IN-PLACE)
+    // ==========================================
+    const shopCardElements = new Map();
+
+    function buildShop() {
+      const container = document.getElementById('shop-container');
+      container.innerHTML = '';
+      shopCardElements.clear();
+
+      SHOP_ITEMS.forEach((item) => {
+        const upgState = state.upgrades[item.id];
+        const icon = item.iconOverride || item.icon;
+
+        const card = document.createElement('button');
+        card.type = 'button';
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2.5 pointer-events-none">
+            <div class="flex items-start gap-2.5">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0 ${
+                item.featured
+                  ? 'bg-fuchsia-500/20 border border-fuchsia-400/40'
+                  : 'bg-slate-900 border border-slate-700/80'
+              }">
+                ${icon}
+              </div>
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="font-bold text-sm ${item.featured ? 'text-fuchsia-200' : 'text-slate-100'}">
+                    ${item.name}
+                  </span>
+                  ${
+                    item.featured
+                      ? '<span class="text-[10px] font-mono-tech font-extrabold px-1.5 py-0.5 rounded bg-fuchsia-500 text-white">2X</span>'
+                      : ''
+                  }
+                </div>
+                <p class="text-[11px] text-slate-400 leading-snug mt-0.5">${item.desc}</p>
+                <div data-role="effect" class="text-[11px] font-mono-tech text-cyan-300 mt-1">${item.effectText()}</div>
+              </div>
+            </div>
+
+            <div class="text-right shrink-0 flex flex-col items-end justify-between h-full">
+              <span data-role="cost" class="px-2.5 py-1 rounded-lg font-mono-tech text-xs font-extrabold">
+                ${formatNumber(upgState.cost)} pts
+              </span>
+              <span data-role="level" class="text-[10px] font-mono-tech text-slate-500 mt-2">
+                LVL ${upgState.level}
+              </span>
+            </div>
+          </div>
+        `;
+
+        card.addEventListener('click', () => {
+          buyUpgrade(item);
+          // Blur button immediately so subsequent Space/Enter keypresses never re-trigger it
+          card.blur();
+        });
+
+        container.appendChild(card);
+        shopCardElements.set(item.id, {
+          button: card,
+          effectEl: card.querySelector('[data-role="effect"]'),
+          costEl: card.querySelector('[data-role="cost"]'),
+          levelEl: card.querySelector('[data-role="level"]')
+        });
+      });
+
+      updateShopUI();
+    }
+
+    function updateShopUI() {
+      SHOP_ITEMS.forEach((item) => {
+        const refs = shopCardElements.get(item.id);
+        if (!refs) return;
+
+        const upgState = state.upgrades[item.id];
+        const canAfford = state.points >= upgState.cost;
+
+        refs.button.disabled = !canAfford;
+
+        if (item.featured) {
+          refs.button.className = `w-full text-left p-3.5 rounded-2xl border transition-all duration-150 relative overflow-hidden ${
+            canAfford
+              ? 'bg-gradient-to-br from-fuchsia-950/70 via-slate-900 to-cyan-950/70 border-fuchsia-500/70 hover:border-fuchsia-400 shadow-lg shadow-fuchsia-500/15 cursor-pointer active:scale-[0.98]'
+              : 'bg-slate-950/60 border-slate-800/80 opacity-60 cursor-not-allowed'
+          }`;
+        } else {
+          refs.button.className = `w-full text-left p-3 rounded-2xl border transition-all duration-150 ${
+            canAfford
+              ? 'bg-slate-800/70 hover:bg-slate-800 border-slate-700 hover:border-cyan-400/60 cursor-pointer active:scale-[0.98]'
+              : 'bg-slate-950/50 border-slate-800/70 opacity-55 cursor-not-allowed'
+          }`;
+        }
+
+        refs.costEl.className = `px-2.5 py-1 rounded-lg font-mono-tech text-xs font-extrabold ${
+          canAfford
+            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+            : 'bg-slate-900 text-slate-500 border border-slate-800'
+        }`;
+
+        refs.effectEl.textContent = item.effectText();
+        refs.costEl.textContent = `${formatNumber(upgState.cost)} pts`;
+        refs.levelEl.textContent = `LVL ${upgState.level}`;
+      });
+    }
+
+    function buyUpgrade(item) {
+      const upgState = state.upgrades[item.id];
+      if (state.points < upgState.cost) return;
+
+      state.points -= upgState.cost;
+      upgState.level += 1;
+      upgState.cost = Math.round(upgState.cost * item.costScale);
+      item.onBuy();
+
+      playPurchaseSound();
+      saveState();
+      updateUI();
+    }
+
+    // ==========================================
+    // 7. UI UPDATES, MILESTONES & PASSIVE TICK
+    // ==========================================
+    const MILESTONES = [
+      { target: 50, title: 'First Overclock Ready!', desc: 'Buy the 2x RGB Overclock in the shop to double points!' },
+      { target: 500, title: 'Custom Enthusiast', desc: 'Reach 500 total points earned.' },
+      { target: 2500, title: 'Mechanical God', desc: 'Reach 2,500 total points earned.' },
+      { target: 15000, title: 'RGB Singularity', desc: 'Reach 15,000 total points earned.' },
+      { target: 100000, title: 'Infinite Keystrokes', desc: 'Reach 100,000 total points earned.' },
+      { target: 1000000, title: 'Million Point Typist', desc: 'Reach 1,000,000 total points earned!' }
+    ];
+
+    function updateUI() {
+      document.getElementById('score-display').textContent = formatNumber(Math.floor(state.points));
+      document.getElementById('ppk-display').textContent = `+${formatNumber(getPointsPerKeypress())}`;
+      document.getElementById('pps-display').textContent = formatNumber(state.pps);
+      document.getElementById('total-hits-display').textContent = formatNumber(state.totalHits);
+      document.getElementById('multiplier-badge').textContent = `${formatNumber(state.clickMultiplier)}x MULT`;
+
+      // Update Milestone Tracker
+      const currentMilestone = MILESTONES.find((m) => state.totalPointsEarned < m.target) || MILESTONES[MILESTONES.length - 1];
+      const pct = Math.min(100, Math.floor((state.totalPointsEarned / currentMilestone.target) * 100));
+      document.getElementById('milestone-title').textContent = `${currentMilestone.title} (${formatNumber(currentMilestone.target)} pts)`;
+      document.getElementById('milestone-desc').textContent = currentMilestone.desc;
+      document.getElementById('milestone-progress').textContent = `${pct}%`;
+
+      updateShopUI();
+    }
+
+    // Passive PPS income & KPS speed meter tick (10 times per second)
+    setInterval(() => {
+      if (state.pps > 0) {
+        const gain = state.pps / 10;
+        state.points += gain;
+        state.totalPointsEarned += gain;
+      }
+
+      // Compute rolling 1.5s KPS speed
+      const now = performance.now();
+      recentPressTimestamps = recentPressTimestamps.filter((t) => now - t <= 1500);
+      const kps = recentPressTimestamps.length / 1.5;
+
+      document.getElementById('kps-display').textContent = kps.toFixed(1);
+      const speedPct = Math.min(100, (kps / 12) * 100);
+      document.getElementById('combo-bar').style.width = `${speedPct}%`;
+      document.getElementById('combo-badge').textContent = kps >= 8 ? '🔥 BLAZING' : kps >= 4 ? '⚡ FAST' : '1.0x';
+
+      // Refresh numeric displays and shop button states in-place without destroying DOM nodes
+      document.getElementById('score-display').textContent = formatNumber(Math.floor(state.points));
+      updateShopUI();
+    }, 100);
+
+    // Auto-save every 10 seconds
+    setInterval(saveState, 10000);
+
+    // ==========================================
+    // 8. PERSISTENCE & CONTROLS
+    // ==========================================
+    function saveState() {
+      try {
+        localStorage.setItem('rgb_keyboard_clicker_save_v1', JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem('rgb_keyboard_clicker_save_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            ...DEFAULT_STATE,
+            ...parsed,
+            upgrades: { ...DEFAULT_STATE.upgrades, ...(parsed.upgrades || {}) }
+          };
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function formatNumber(num) {
+      if (num < 1000) return num.toLocaleString();
+      const suffixes = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi'];
+      const tier = Math.floor(Math.log10(Math.abs(num)) / 3);
+      if (tier >= suffixes.length) return num.toExponential(2);
+      const scale = Math.pow(10, tier * 3);
+      const scaled = num / scale;
+      return scaled.toFixed(scaled < 10 ? 2 : 1) + suffixes[tier];
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Wire up Header Controls
+    const rgbSelect = document.getElementById('rgb-mode-select');
+    rgbSelect.value = state.rgbMode;
+    rgbSelect.addEventListener('change', (e) => {
+      state.rgbMode = e.target.value;
+      saveState();
+    });
+
+    const soundBtn = document.getElementById('sound-toggle-btn');
+    function syncSoundButton() {
+      document.getElementById('sound-icon').textContent = state.soundEnabled ? '🔊' : '🔇';
+      document.getElementById('sound-label').textContent = state.soundEnabled ? 'Thock ON' : 'Muted';
+    }
+    syncSoundButton();
+    soundBtn.addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      syncSoundButton();
+      if (state.soundEnabled) playSwitchSound(false);
+      saveState();
+    });
+
+    // Reset Modal Handlers
+    const resetModal = document.getElementById('reset-modal');
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      resetModal.classList.remove('hidden');
+      resetModal.classList.add('flex');
+    });
+    document.getElementById('cancel-reset-btn').addEventListener('click', () => {
+      resetModal.classList.add('hidden');
+      resetModal.classList.remove('flex');
+    });
+    document.getElementById('confirm-reset-btn').addEventListener('click', () => {
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      saveState();
+      rgbSelect.value = state.rgbMode;
+      syncSoundButton();
+      updateUI();
+      resetModal.classList.add('hidden');
+      resetModal.classList.remove('flex');
+    });
+
+    // ==========================================
+    // 9. INITIALIZE ON LOAD
+    // ==========================================
+    window.addEventListener('DOMContentLoaded', () => {
+      buildKeyboard();
+      buildShop();
+      updateUI();
+      requestAnimationFrame(animateAmbientRGB);
+    });
+  </script>
+</body>
+</html>
