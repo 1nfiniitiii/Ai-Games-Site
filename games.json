@@ -15,5 +15,9 @@
     {
         "Name" : "Keyboard-Clicker",
         "Folder" : "Keyboard-Clicker"
+    },
+    {
+        "Name" : "Admin-Panel",
+        "Folder" : "Admin-Panel"
     }
 ]

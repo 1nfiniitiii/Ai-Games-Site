@@ -1,0 +1,1878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>67 Slayer — 3D Arena Sword Action</title>
+    <!-- Tailwind CSS for responsive UI overlays -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js r128 for 3D WebGL Arena Rendering -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts: Rajdhani & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Rajdhani:wght@700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #070a12;
+            font-family: 'Inter', sans-serif;
+            touch-action: none;
+        }
+        .font-display {
+            font-family: 'Rajdhani', sans-serif;
+        }
+        #game-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        /* Arcade button tactile polish */
+        .arcade-btn {
+            background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 50%, #6366f1 100%);
+            box-shadow: 0 8px 25px rgba(6, 182, 212, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+            transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+        }
+        .arcade-btn:hover {
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 12px 32px rgba(6, 182, 212, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.6);
+        }
+        .arcade-btn:active {
+            transform: translateY(1px) scale(0.97);
+        }
+        /* Floating 3D-projected damage / kill callouts */
+        .floating-callout {
+            position: absolute;
+            pointer-events: none;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 900;
+            text-shadow: 0 3px 10px rgba(0, 0, 0, 0.9);
+            transform: translate(-50%, -50%);
+            animation: floatUpFade 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            z-index: 25;
+        }
+        @keyframes floatUpFade {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -20%) scale(0.7);
+            }
+            20% {
+                opacity: 1;
+                transform: translate(-50%, -55%) scale(1.12);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -145%) scale(0.95);
+            }
+        }
+        /* Screen damage flash overlay */
+        #damage-flash {
+            background: radial-gradient(circle, rgba(239, 68, 68, 0) 45%, rgba(220, 38, 38, 0.55) 100%);
+            transition: opacity 0.18s ease-out;
+        }
+    </style>
+</head>
+<body class="relative text-white">
+
+    <!-- 3D Arena Viewport -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Red Vignette Damage Flash -->
+    <div id="damage-flash" class="fixed inset-0 pointer-events-none opacity-0 z-10"></div>
+
+    <!-- Floating Damage & Kill Callouts Layer -->
+    <div id="callouts-layer" class="fixed inset-0 pointer-events-none overflow-hidden z-20"></div>
+
+    <!-- Top HUD Overlay (Visible during gameplay) -->
+    <header id="hud-overlay" class="fixed top-0 left-0 right-0 p-3 sm:p-5 flex flex-wrap items-start justify-between gap-3 pointer-events-none z-30 hidden">
+        <!-- Player Health & Dash Stamina -->
+        <div class="flex flex-col gap-2 bg-slate-950/75 backdrop-blur-md border border-slate-700/70 rounded-2xl p-3 sm:p-4 shadow-2xl min-w-[200px] sm:min-w-[250px]">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold tracking-widest uppercase text-cyan-400">Slayer Vitality</span>
+                <span id="hp-text" class="font-display text-lg font-extrabold text-white">100 / 100</span>
+            </div>
+            <div class="w-full h-3.5 bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-700">
+                <div id="hp-bar" class="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 rounded-full transition-all duration-150" style="width: 100%;"></div>
+            </div>
+
+            <!-- Dash Cooldown Indicator -->
+            <div class="flex items-center justify-between mt-1">
+                <span class="text-[11px] font-bold tracking-wider uppercase text-indigo-300">Shadow Dash [Shift]</span>
+                <span id="dash-status" class="text-[11px] font-extrabold text-emerald-400">READY</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div id="dash-bar" class="h-full bg-gradient-to-r from-indigo-500 to-purple-400 rounded-full transition-all duration-75" style="width: 100%;"></div>
+            </div>
+        </div>
+
+        <!-- Center Goal Counter: 67 Zombies -->
+        <div class="flex flex-col items-center bg-slate-950/80 backdrop-blur-md border-2 border-amber-500/50 rounded-2xl px-5 py-2.5 sm:px-7 sm:py-3 shadow-2xl">
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold tracking-widest uppercase text-amber-400">67 Horde Progress</span>
+                <span id="wave-badge" class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">Wave 1</span>
+            </div>
+            <div class="flex items-baseline gap-2 mt-0.5">
+                <span id="slain-count" class="font-display text-3xl sm:text-4xl font-black text-white">0</span>
+                <span class="font-display text-xl font-bold text-slate-400">/ 67 SLAIN</span>
+            </div>
+            <div class="w-40 sm:w-52 h-2 bg-slate-800 rounded-full overflow-hidden mt-1.5">
+                <div id="goal-bar" class="h-full bg-gradient-to-r from-amber-500 via-orange-400 to-rose-500 rounded-full transition-all duration-200" style="width: 0%;"></div>
+            </div>
+            <span id="remaining-text" class="text-[11px] font-semibold text-slate-300 mt-1">67 Zombies Remaining</span>
+        </div>
+
+        <!-- Right Controls: Combo & Audio Mute -->
+        <div class="flex items-center gap-2.5 pointer-events-auto">
+            <div id="combo-box" class="bg-slate-950/75 backdrop-blur-md border border-purple-500/40 rounded-2xl px-4 py-2.5 text-right shadow-xl opacity-0 transition-opacity duration-200">
+                <div class="text-[10px] font-extrabold tracking-widest uppercase text-purple-300">Combo</div>
+                <div id="combo-text" class="font-display text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-purple-400">0x</div>
+            </div>
+
+            <button id="hud-upload-btn" title="Load Custom 6-7 Audio File" class="p-3.5 rounded-2xl bg-slate-950/80 hover:bg-slate-900 border border-amber-500/50 text-amber-300 shadow-xl transition active:scale-95">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/>
+                </svg>
+            </button>
+
+            <button id="mute-btn" title="Toggle Sound" class="p-3.5 rounded-2xl bg-slate-950/80 hover:bg-slate-900 border border-slate-700/80 text-cyan-300 shadow-xl transition active:scale-95">
+                <svg id="icon-sound-on" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+                </svg>
+                <svg id="icon-sound-off" class="w-6 h-6 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Mobile Touch Controls (Visible on touch / narrow viewports during gameplay) -->
+    <div id="touch-controls" class="fixed inset-x-0 bottom-0 p-5 flex items-end justify-between pointer-events-none z-30 hidden md:hidden">
+        <!-- Virtual Movement Joystick -->
+        <div id="joystick-zone" class="relative w-32 h-32 rounded-full bg-slate-900/55 border-2 border-cyan-400/40 backdrop-blur-sm pointer-events-auto flex items-center justify-center">
+            <div id="joystick-knob" class="w-12 h-12 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 shadow-lg border border-white/50 transform translate-x-0 translate-y-0"></div>
+        </div>
+
+        <!-- Action Buttons: Dash & Sword Slash -->
+        <div class="flex items-center gap-3 pointer-events-auto">
+            <button id="touch-dash-btn" class="w-16 h-16 rounded-full bg-indigo-600/85 active:bg-indigo-500 border-2 border-indigo-300/60 shadow-xl flex flex-col items-center justify-center text-white font-display font-extrabold text-xs tracking-wider">
+                <span>DASH</span>
+            </button>
+            <button id="touch-slash-btn" class="w-24 h-24 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 active:scale-95 border-2 border-white/70 shadow-2xl flex flex-col items-center justify-center text-white font-display font-black text-base tracking-wider">
+                <span>SLASH</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Start / Victory / Game Over Modal Overlay -->
+    <div id="menu-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 z-40">
+        <div class="max-w-lg w-full bg-slate-900/95 border border-slate-700/80 rounded-3xl p-6 sm:p-8 shadow-2xl text-center relative overflow-hidden">
+            <!-- Decorative Glow -->
+            <div class="absolute -top-24 -left-24 w-48 h-48 bg-cyan-500/20 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-24 -right-24 w-48 h-48 bg-amber-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div id="modal-badge" class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-extrabold tracking-widest uppercase mb-3">
+                3D Arena Sword Action
+            </div>
+
+            <h1 id="modal-title" class="font-display text-5xl sm:text-6xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-cyan-200 to-amber-300">
+                67 SLAYER
+            </h1>
+
+            <p id="modal-subtitle" class="text-slate-300 text-sm sm:text-base mt-3 leading-relaxed">
+                Enter the Sunken Coliseum armed with your <span class="text-cyan-300 font-semibold">Astral Runeblade</span>. Defeat all <span class="text-amber-300 font-bold">67 chanting zombies</span> before they overwhelm you!
+            </p>
+
+            <!-- Run Stats Summary (Shown on Victory or Defeat) -->
+            <div id="stats-summary" class="hidden grid grid-cols-3 gap-2.5 my-5 bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5">
+                <div>
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Slain</div>
+                    <div id="stat-slain" class="font-display text-2xl font-black text-amber-400">0 / 67</div>
+                </div>
+                <div>
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Max Combo</div>
+                    <div id="stat-combo" class="font-display text-2xl font-black text-purple-400">0x</div>
+                </div>
+                <div>
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Time</div>
+                    <div id="stat-time" class="font-display text-2xl font-black text-cyan-400">0.0s</div>
+                </div>
+            </div>
+
+            <!-- Controls Guide -->
+            <div id="controls-guide" class="grid grid-cols-3 gap-2 my-5 text-left bg-slate-950/70 border border-slate-800/90 rounded-2xl p-3.5 text-xs">
+                <div class="flex flex-col gap-1">
+                    <span class="font-extrabold text-cyan-400 uppercase tracking-wider">Move</span>
+                    <span class="text-slate-300">WASD / Arrows</span>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <span class="font-extrabold text-amber-400 uppercase tracking-wider">Sword Slash</span>
+                    <span class="text-slate-300">Left Click / Space</span>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <span class="font-extrabold text-indigo-400 uppercase tracking-wider">Dash</span>
+                    <span class="text-slate-300">Shift Key</span>
+                </div>
+            </div>
+
+            <!-- Custom "6-7" Audio File Loader -->
+            <div class="mb-5 bg-slate-950/70 border border-slate-800/90 rounded-2xl p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 text-left">
+                <div class="flex-1 min-w-0">
+                    <div class="text-xs font-extrabold text-amber-400 uppercase tracking-wider">Custom "6-7" Chant Audio</div>
+                    <div id="audio-file-name" class="text-xs text-slate-300 truncate mt-0.5">Using built-in synth chant (optional)</div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <input type="file" id="audio-file-input" accept="audio/*" class="hidden">
+                    <button type="button" id="choose-audio-btn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-cyan-300 transition cursor-pointer">
+                        Choose Audio File
+                    </button>
+                    <button type="button" id="clear-audio-btn" class="hidden px-2.5 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900/80 border border-rose-700/60 text-xs font-bold text-rose-300 transition cursor-pointer">
+                        Reset
+                    </button>
+                </div>
+            </div>
+
+            <button id="start-btn" class="arcade-btn w-full py-4 rounded-2xl font-display text-2xl font-black tracking-wider uppercase text-white cursor-pointer">
+                Enter Arena
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================================
+        // 67 SLAYER — Complete 3D Coliseum Arena Sword Game (Three.js + Web Audio)
+        // ============================================================================
+
+        // --- WEB AUDIO SYNTHESIZER & CUSTOM FILE PLAYER ---
+        class SoundEffects {
+            constructor() {
+                this.ctx = null;
+                this.masterCompressor = null;
+                this.muted = false;
+                this.customAudio = null;
+                this.customAudioUrl = null;
+                this.customAudioName = '';
+                this.isChantPlaying = false;
+            }
+
+            setCustomAudioFile(file) {
+                if (!file) return;
+                if (this.customAudio) {
+                    this.customAudio.pause();
+                }
+                if (this.customAudioUrl) {
+                    URL.revokeObjectURL(this.customAudioUrl);
+                }
+
+                this.customAudioUrl = URL.createObjectURL(file);
+                this.customAudioName = file.name;
+                this.customAudio = new Audio(this.customAudioUrl);
+                this.customAudio.loop = false;
+                this.customAudio.volume = 1.0;
+                this.customAudio.playbackRate = 1.0;
+
+                // Wait for the audio file to finish completely, then replay immediately
+                this.customAudio.addEventListener('ended', () => {
+                    if (this.customAudio && !this.muted && state.mode === 'PLAYING') {
+                        this.customAudio.currentTime = 0;
+                        this.customAudio.play().catch(() => {});
+                    }
+                });
+
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                }
+                this.isChantPlaying = false;
+            }
+
+            clearCustomAudio() {
+                if (this.customAudio) {
+                    this.customAudio.pause();
+                    this.customAudio = null;
+                }
+                if (this.customAudioUrl) {
+                    URL.revokeObjectURL(this.customAudioUrl);
+                    this.customAudioUrl = null;
+                }
+                this.customAudioName = '';
+                this.isChantPlaying = false;
+            }
+
+            syncCustomAudioPlayback(isPlaying) {
+                if (!this.customAudio) return;
+                if (isPlaying && !this.muted) {
+                    if (this.customAudio.paused) {
+                        this.customAudio.play().catch(() => {});
+                    }
+                } else {
+                    if (!this.customAudio.paused) {
+                        this.customAudio.pause();
+                    }
+                }
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+
+                    // Dynamics compressor keeps loud multi-zombie roars punchy without clipping
+                    this.masterCompressor = this.ctx.createDynamicsCompressor();
+                    this.masterCompressor.threshold.setValueAtTime(-10, this.ctx.currentTime);
+                    this.masterCompressor.knee.setValueAtTime(12, this.ctx.currentTime);
+                    this.masterCompressor.ratio.setValueAtTime(8, this.ctx.currentTime);
+                    this.masterCompressor.attack.setValueAtTime(0.005, this.ctx.currentTime);
+                    this.masterCompressor.release.setValueAtTime(0.18, this.ctx.currentTime);
+                    this.masterCompressor.connect(this.ctx.destination);
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                if (this.muted) {
+                    this.isChantPlaying = false;
+                    if ('speechSynthesis' in window) {
+                        window.speechSynthesis.cancel();
+                    }
+                    if (this.customAudio) {
+                        this.customAudio.pause();
+                    }
+                } else if (this.customAudio && state.mode === 'PLAYING') {
+                    this.customAudio.play().catch(() => {});
+                }
+                return this.muted;
+            }
+
+            // Metallic blade whoosh sound
+            playSlash(comboStep = 0) {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                const baseFreq = 260 + (comboStep % 3) * 55;
+                osc.frequency.setValueAtTime(baseFreq, now);
+                osc.frequency.exponentialRampToValueAtTime(65, now + 0.16);
+
+                gain.gain.setValueAtTime(0.22, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+
+                // Filtered white noise burst for blade air slice
+                const bufferSize = Math.floor(this.ctx.sampleRate * 0.14);
+                const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.4));
+                }
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = noiseBuffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(1400, now);
+                filter.Q.setValueAtTime(1.5, now);
+
+                const noiseGain = this.ctx.createGain();
+                noiseGain.gain.setValueAtTime(0.25, now);
+                noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.connect(filter);
+                filter.connect(noiseGain);
+                noiseGain.connect(this.ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.18);
+                noise.start(now);
+            }
+
+            // Crisp sword impact & zombie defeat chime
+            playHit(isKill = false, combo = 1) {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = isKill ? 'triangle' : 'square';
+
+                const startFreq = isKill ? 320 + Math.min(combo * 24, 480) : 150;
+                osc.frequency.setValueAtTime(startFreq, now);
+                osc.frequency.exponentialRampToValueAtTime(isKill ? startFreq * 1.5 : 55, now + (isKill ? 0.19 : 0.11));
+
+                gain.gain.setValueAtTime(isKill ? 0.28 : 0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + (isKill ? 0.2 : 0.12));
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.21);
+            }
+
+            // Shadow dash swoosh
+            playDash() {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(420, now);
+                osc.frequency.exponentialRampToValueAtTime(110, now + 0.22);
+
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.24);
+            }
+
+            // Player hurt thud
+            playPlayerHurt() {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(115, now);
+                osc.frequency.linearRampToValueAtTime(42, now + 0.26);
+
+                gain.gain.setValueAtTime(0.32, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.28);
+            }
+
+            // LOUD two-part arena chant: waits for the current sound to finish, then replays right after
+            playArena67Chant() {
+                if (this.muted || state.mode !== 'PLAYING') return;
+
+                // If the user loaded a custom audio file, let its 'ended' event trigger the next play
+                if (this.customAudio) {
+                    if (this.customAudio.paused) {
+                        this.customAudio.play().catch(() => {});
+                    }
+                    return;
+                }
+
+                // Prevent cutting off an already-playing chant
+                if (this.isChantPlaying) return;
+                this.isChantPlaying = true;
+
+                this.init();
+
+                const scheduleNextChant = () => {
+                    this.isChantPlaying = false;
+                    if (!this.muted && state.mode === 'PLAYING' && !this.customAudio) {
+                        this.playArena67Chant();
+                    }
+                };
+
+                if (this.ctx) {
+                    const now = this.ctx.currentTime;
+                    const basePitch = 104;
+                    const dest = this.masterCompressor || this.ctx.destination;
+
+                    const triggerSyllable = (startOffset, duration, startFreq, endFreq, formantFreq, peakGain) => {
+                        const t0 = now + startOffset;
+
+                        const osc1 = this.ctx.createOscillator();
+                        osc1.type = 'sawtooth';
+                        osc1.frequency.setValueAtTime(startFreq, t0);
+                        osc1.frequency.exponentialRampToValueAtTime(endFreq, t0 + duration);
+
+                        const osc2 = this.ctx.createOscillator();
+                        osc2.type = 'triangle';
+                        osc2.frequency.setValueAtTime(startFreq * 0.5, t0);
+                        osc2.frequency.exponentialRampToValueAtTime(endFreq * 0.5, t0 + duration);
+
+                        const filter = this.ctx.createBiquadFilter();
+                        filter.type = 'bandpass';
+                        filter.frequency.setValueAtTime(formantFreq, t0);
+                        filter.Q.setValueAtTime(2.5, t0);
+
+                        const gain = this.ctx.createGain();
+                        gain.gain.setValueAtTime(0.001, t0);
+                        gain.gain.linearRampToValueAtTime(peakGain, t0 + 0.02);
+                        gain.gain.setValueAtTime(peakGain * 0.9, t0 + duration * 0.65);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
+
+                        osc1.connect(filter);
+                        osc2.connect(filter);
+                        filter.connect(gain);
+                        gain.connect(dest);
+
+                        osc1.start(t0);
+                        osc2.start(t0);
+                        osc1.stop(t0 + duration + 0.02);
+                        osc2.stop(t0 + duration + 0.02);
+                    };
+
+                    // Fast Syllable 1: "SIX!"
+                    triggerSyllable(0.0, 0.16, basePitch * 1.18, basePitch * 0.95, 700, 0.58);
+                    // Fast Syllable 2: "SEVEN!" immediately after
+                    triggerSyllable(0.19, 0.23, basePitch * 1.08, basePitch * 1.36, 840, 0.68);
+                }
+
+                // Wait for speech synthesis to finish speaking before starting the next repetition
+                if ('speechSynthesis' in window) {
+                    try {
+                        window.speechSynthesis.cancel();
+                        const utter = new SpeechSynthesisUtterance('six, seven!');
+                        utter.rate = 1.48;
+                        utter.pitch = 0.68;
+                        utter.volume = 1.0;
+                        utter.onend = scheduleNextChant;
+                        utter.onerror = scheduleNextChant;
+                        window.speechSynthesis.speak(utter);
+                        return;
+                    } catch (e) {
+                        // Fall back to oscillator duration below
+                    }
+                }
+
+                setTimeout(scheduleNextChant, 440);
+            }
+
+            // Victory fanfare
+            playVictory() {
+                if (this.muted) return;
+                this.init();
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((freq, idx) => {
+                    const now = this.ctx.currentTime + idx * 0.12;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.28, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.46);
+                });
+            }
+        }
+
+        const sfx = new SoundEffects();
+
+        // --- GAME CONSTANTS & STATE ---
+        const TOTAL_ZOMBIES_GOAL = 67;
+        const ARENA_RADIUS = 23.5;
+
+        const state = {
+            mode: 'MENU', // 'MENU' | 'PLAYING' | 'VICTORY' | 'GAMEOVER'
+            slain: 0,
+            spawned: 0,
+            hp: 100,
+            maxHp: 100,
+            combo: 0,
+            maxCombo: 0,
+            comboTimer: 0,
+            elapsedTime: 0,
+            spawnTimer: 0,
+            hitStopTimer: 0,
+            shakeIntensity: 0,
+            arenaChantTimer: 0
+        };
+
+        // --- THREE.JS SCENE, CAMERA & RENDERER SETUP ---
+        const canvas = document.getElementById('game-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color('#070b14');
+        scene.fog = new THREE.FogExp2('#070b14', 0.017);
+
+        const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 160);
+        camera.position.set(0, 21, 18);
+        camera.lookAt(0, 0, 0);
+
+        // Lighting
+        const hemiLight = new THREE.HemisphereLight('#7dd3fc', '#1e1b4b', 0.75);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight('#fef3c7', 1.25);
+        dirLight.position.set(16, 30, 14);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        dirLight.shadow.camera.near = 2;
+        dirLight.shadow.camera.far = 75;
+        const d = 28;
+        dirLight.shadow.camera.left = -d;
+        dirLight.shadow.camera.right = d;
+        dirLight.shadow.camera.top = d;
+        dirLight.shadow.camera.bottom = -d;
+        dirLight.shadow.bias = -0.0005;
+        scene.add(dirLight);
+
+        const rimLight = new THREE.PointLight('#06b6d4', 1.4, 42);
+        rimLight.position.set(0, 8, 0);
+        scene.add(rimLight);
+
+        // --- BUILD THE SUNKEN COLISEUM ARENA ---
+        function createArena() {
+            const arenaGroup = new THREE.Group();
+
+            // Procedural stone tile floor texture
+            const texCanvas = document.createElement('canvas');
+            texCanvas.width = 512;
+            texCanvas.height = 512;
+            const ctx = texCanvas.getContext('2d');
+            ctx.fillStyle = '#141c2e';
+            ctx.fillRect(0, 0, 512, 512);
+
+            ctx.strokeStyle = '#1f2d47';
+            ctx.lineWidth = 4;
+            const step = 64;
+            for (let x = 0; x <= 512; x += step) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, 512);
+                ctx.stroke();
+            }
+            for (let y = 0; y <= 512; y += step) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(512, y);
+                ctx.stroke();
+            }
+
+            // Subtle arcane rune rings
+            ctx.strokeStyle = 'rgba(6, 182, 212, 0.22)';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.arc(256, 256, 180, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(256, 256, 95, 0, Math.PI * 2);
+            ctx.stroke();
+
+            const floorTex = new THREE.CanvasTexture(texCanvas);
+            floorTex.wrapS = THREE.RepeatWrapping;
+            floorTex.wrapT = THREE.RepeatWrapping;
+            floorTex.repeat.set(6, 6);
+
+            const floorGeo = new THREE.CylinderGeometry(ARENA_RADIUS + 0.6, ARENA_RADIUS + 0.6, 1, 64);
+            const floorMat = new THREE.MeshStandardMaterial({
+                map: floorTex,
+                roughness: 0.72,
+                metalness: 0.18
+            });
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.position.y = -0.5;
+            floor.receiveShadow = true;
+            arenaGroup.add(floor);
+
+            // Glowing central "67" emblem ring
+            const centerRingGeo = new THREE.RingGeometry(4.2, 4.55, 64);
+            const centerRingMat = new THREE.MeshBasicMaterial({
+                color: '#06b6d4',
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.38
+            });
+            const centerRing = new THREE.Mesh(centerRingGeo, centerRingMat);
+            centerRing.rotation.x = -Math.PI / 2;
+            centerRing.position.y = 0.02;
+            arenaGroup.add(centerRing);
+
+            // Outer arena border wall segments with 8 spawn gates
+            const gateCount = 8;
+            const wallMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.6, metalness: 0.3 });
+            const pillarMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.5, metalness: 0.4 });
+            const brazierGlowMat = new THREE.MeshBasicMaterial({ color: '#f59e0b' });
+
+            for (let i = 0; i < gateCount; i++) {
+                const angle = (i / gateCount) * Math.PI * 2;
+                const nextAngle = ((i + 1) / gateCount) * Math.PI * 2;
+                const midAngle = (angle + nextAngle) * 0.5;
+
+                // Wall arc between gates
+                const wallGeo = new THREE.BoxGeometry(11.5, 2.6, 1.4);
+                const wall = new THREE.Mesh(wallGeo, wallMat);
+                wall.position.set(
+                    Math.cos(midAngle) * (ARENA_RADIUS + 0.7),
+                    1.3,
+                    Math.sin(midAngle) * (ARENA_RADIUS + 0.7)
+                );
+                wall.rotation.y = -midAngle + Math.PI / 2;
+                wall.castShadow = true;
+                wall.receiveShadow = true;
+                arenaGroup.add(wall);
+
+                // Gate archway pillars + flaming brazier tops
+                [-0.14, 0.14].forEach((offset) => {
+                    const pAngle = angle + offset;
+                    const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.3, 4.2, 1.5), pillarMat);
+                    pillar.position.set(
+                        Math.cos(pAngle) * (ARENA_RADIUS + 0.7),
+                        2.1,
+                        Math.sin(pAngle) * (ARENA_RADIUS + 0.7)
+                    );
+                    pillar.rotation.y = -pAngle;
+                    pillar.castShadow = true;
+                    arenaGroup.add(pillar);
+
+                    const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), brazierGlowMat);
+                    flame.position.set(
+                        Math.cos(pAngle) * (ARENA_RADIUS + 0.7),
+                        4.65,
+                        Math.sin(pAngle) * (ARENA_RADIUS + 0.7)
+                    );
+                    arenaGroup.add(flame);
+                });
+            }
+
+            scene.add(arenaGroup);
+        }
+
+        createArena();
+
+        // --- PLAYER & ASTRAL RUNEBLADE SETUP ---
+        const player = {
+            mesh: new THREE.Group(),
+            bodyGroup: new THREE.Group(),
+            swordPivot: new THREE.Group(),
+            slashArcMesh: null,
+            pos: new THREE.Vector3(0, 0, 0),
+            vel: new THREE.Vector3(0, 0, 0),
+            facingAngle: 0,
+            speed: 11.5,
+            radius: 0.75,
+            // Sword combat state
+            isSlashing: false,
+            slashTimer: 0,
+            slashDuration: 0.22,
+            slashCooldown: 0,
+            slashComboIndex: 0,
+            hitZombiesThisSwing: new Set(),
+            // Shadow Dash state
+            isDashing: false,
+            dashTimer: 0,
+            dashDuration: 0.18,
+            dashCooldown: 0,
+            dashMaxCooldown: 1.35,
+            dashDir: new THREE.Vector3(0, 0, 1),
+            invulnTimer: 0
+        };
+
+        function createPlayerMesh() {
+            // Torso armor
+            const torsoGeo = new THREE.CylinderGeometry(0.45, 0.55, 1.35, 12);
+            const torsoMat = new THREE.MeshStandardMaterial({ color: '#0284c7', roughness: 0.35, metalness: 0.65 });
+            const torso = new THREE.Mesh(torsoGeo, torsoMat);
+            torso.position.y = 1.05;
+            torso.castShadow = true;
+            player.bodyGroup.add(torso);
+
+            // Cape
+            const capeGeo = new THREE.BoxGeometry(0.85, 1.25, 0.12);
+            const capeMat = new THREE.MeshStandardMaterial({ color: '#1e1b4b', roughness: 0.8 });
+            const cape = new THREE.Mesh(capeGeo, capeMat);
+            cape.position.set(0, 1.0, -0.45);
+            cape.rotation.x = 0.22;
+            player.bodyGroup.add(cape);
+
+            // Helmet / Head
+            const headGeo = new THREE.SphereGeometry(0.42, 16, 16);
+            const headMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.3, metalness: 0.7 });
+            const head = new THREE.Mesh(headGeo, headMat);
+            head.position.y = 2.02;
+            head.castShadow = true;
+            player.bodyGroup.add(head);
+
+            // Glowing Cyan Visor
+            const visorGeo = new THREE.BoxGeometry(0.56, 0.16, 0.3);
+            const visorMat = new THREE.MeshBasicMaterial({ color: '#22d3ee' });
+            const visor = new THREE.Mesh(visorGeo, visorMat);
+            visor.position.set(0, 2.04, 0.32);
+            player.bodyGroup.add(visor);
+
+            // Astral Runeblade Sword Pivot
+            player.swordPivot.position.set(0, 1.15, 0);
+
+            const hilt = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.08, 0.08, 0.55, 8),
+                new THREE.MeshStandardMaterial({ color: '#f59e0b', metalness: 0.8, roughness: 0.2 })
+            );
+            hilt.rotation.x = Math.PI / 2;
+            hilt.position.set(0.65, 0, 0.45);
+            player.swordPivot.add(hilt);
+
+            const guard = new THREE.Mesh(
+                new THREE.BoxGeometry(0.42, 0.14, 0.16),
+                new THREE.MeshStandardMaterial({ color: '#fbbf24', metalness: 0.85, roughness: 0.2 })
+            );
+            guard.position.set(0.65, 0, 0.72);
+            player.swordPivot.add(guard);
+
+            const bladeGeo = new THREE.BoxGeometry(0.12, 0.26, 2.55);
+            const bladeMat = new THREE.MeshStandardMaterial({
+                color: '#67e8f9',
+                emissive: '#06b6d4',
+                emissiveIntensity: 0.85,
+                metalness: 0.9,
+                roughness: 0.1
+            });
+            const blade = new THREE.Mesh(bladeGeo, bladeMat);
+            blade.position.set(0.65, 0, 2.02);
+            blade.castShadow = true;
+            player.swordPivot.add(blade);
+
+            player.bodyGroup.add(player.swordPivot);
+
+            // Glowing Crescent Slash Arc Visual
+            const arcGeo = new THREE.RingGeometry(1.4, 3.65, 32, 1, -Math.PI * 0.48, Math.PI * 0.96);
+            const arcMat = new THREE.MeshBasicMaterial({
+                color: '#22d3ee',
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0
+            });
+            player.slashArcMesh = new THREE.Mesh(arcGeo, arcMat);
+            player.slashArcMesh.rotation.x = -Math.PI / 2;
+            player.slashArcMesh.rotation.z = Math.PI / 2;
+            player.slashArcMesh.position.y = 1.12;
+            player.bodyGroup.add(player.slashArcMesh);
+
+            // Ground targeting ring under player
+            const ringGeo = new THREE.RingGeometry(0.75, 0.92, 32);
+            const ringMat = new THREE.MeshBasicMaterial({
+                color: '#38bdf8',
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.65
+            });
+            const ring = new THREE.Mesh(ringGeo, ringMat);
+            ring.rotation.x = -Math.PI / 2;
+            ring.position.y = 0.03;
+            player.mesh.add(ring);
+
+            player.mesh.add(player.bodyGroup);
+            scene.add(player.mesh);
+        }
+
+        createPlayerMesh();
+
+        // --- ZOMBIE SPEECH BUBBLE SPRITE CACHE ("6..." -> "6 - 7!") ---
+        const barkTextureCache = new Map();
+
+        function getZombieBarkTexture(text = '6 - 7!', accentColor = '#4ade80') {
+            const key = `${text}_${accentColor}`;
+            if (barkTextureCache.has(key)) return barkTextureCache.get(key);
+
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 128;
+            const ctx = c.getContext('2d');
+
+            // Rounded comic speech bubble background
+            const x = 22, y = 14, w = 212, h = 76, r = 22;
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(144, y + h);
+            ctx.lineTo(128, y + h + 22);
+            ctx.lineTo(112, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+            ctx.fill();
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = accentColor;
+            ctx.stroke();
+
+            // Glowing "6 - 7!" text
+            ctx.font = '900 44px "Rajdhani", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = accentColor;
+            ctx.shadowBlur = 14;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(text, 128, 53);
+
+            const tex = new THREE.CanvasTexture(c);
+            barkTextureCache.set(key, tex);
+            return tex;
+        }
+
+        function makeZombieSay67(z) {
+            const colorHex = z.type === 'BRUTE' ? '#fb923c' : (z.type === 'RUNNER' ? '#e879f9' : '#4ade80');
+            z.barkAccent = colorHex;
+            z.barkPhase = 1;
+            // Visual speech bubble only — audio is handled by the fast arena-wide chant loop
+            z.barkSprite.material.map = getZombieBarkTexture('6...', colorHex);
+            z.barkSprite.material.needsUpdate = true;
+            z.barkSprite.material.opacity = 1.0;
+            z.barkSprite.scale.set(2.45, 1.22, 1);
+            z.barkSprite.visible = true;
+            z.barkTimer = 0.85;
+            z.nextBarkCooldown = 1.15;
+        }
+
+        const ZOMBIE_TYPES = {
+            WALKER: {
+                hp: 50,
+                speed: 4.5,
+                damage: 10,
+                scale: 1.0,
+                radius: 0.7,
+                bodyColor: '#3f6212',
+                skinColor: '#84cc16',
+                eyeColor: '#ef4444'
+            },
+            RUNNER: {
+                hp: 35,
+                speed: 7.4,
+                damage: 8,
+                scale: 0.9,
+                radius: 0.62,
+                bodyColor: '#581c87',
+                skinColor: '#c084fc',
+                eyeColor: '#facc15'
+            },
+            BRUTE: {
+                hp: 135,
+                speed: 3.1,
+                damage: 18,
+                scale: 1.42,
+                radius: 1.05,
+                bodyColor: '#7f1d1d',
+                skinColor: '#f87171',
+                eyeColor: '#ffffff'
+            }
+        };
+
+        const zombies = [];
+        const particles = [];
+
+        function spawnZombie() {
+            if (state.spawned >= TOTAL_ZOMBIES_GOAL) return;
+
+            // Choose archetype based on progression toward 67
+            let typeKey = 'WALKER';
+            const roll = Math.random();
+            if (state.spawned > 45 && roll < 0.24) {
+                typeKey = 'BRUTE';
+            } else if (state.spawned > 18 && roll < 0.18) {
+                typeKey = 'BRUTE';
+            } else if (state.spawned > 8 && roll < 0.48) {
+                typeKey = 'RUNNER';
+            }
+
+            const cfg = ZOMBIE_TYPES[typeKey];
+            const gateIndex = Math.floor(Math.random() * 8);
+            const gateAngle = (gateIndex / 8) * Math.PI * 2 + (Math.random() - 0.5) * 0.16;
+            const spawnDist = ARENA_RADIUS - 0.8;
+
+            const spawnPos = new THREE.Vector3(
+                Math.cos(gateAngle) * spawnDist,
+                0,
+                Math.sin(gateAngle) * spawnDist
+            );
+
+            const zGroup = new THREE.Group();
+            zGroup.position.copy(spawnPos);
+            zGroup.scale.setScalar(cfg.scale);
+
+            const torsoMat = new THREE.MeshStandardMaterial({ color: cfg.bodyColor, roughness: 0.75 });
+            const skinMat = new THREE.MeshStandardMaterial({ color: cfg.skinColor, roughness: 0.65 });
+            const eyeMat = new THREE.MeshBasicMaterial({ color: cfg.eyeColor });
+
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.25, 0.52), torsoMat);
+            torso.position.y = 1.0;
+            torso.castShadow = true;
+            zGroup.add(torso);
+
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), skinMat);
+            head.position.y = 1.95;
+            head.castShadow = true;
+            zGroup.add(head);
+
+            // Glowing zombie eyes
+            const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.08), eyeMat);
+            eyeL.position.set(-0.15, 1.98, 0.31);
+            const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.08), eyeMat);
+            eyeR.position.set(0.15, 1.98, 0.31);
+            zGroup.add(eyeL, eyeR);
+
+            // Outstretched zombie arms
+            const armGeo = new THREE.BoxGeometry(0.24, 0.24, 0.95);
+            const armL = new THREE.Mesh(armGeo, skinMat);
+            armL.position.set(-0.56, 1.32, 0.42);
+            armL.castShadow = true;
+            const armR = new THREE.Mesh(armGeo, skinMat);
+            armR.position.set(0.56, 1.32, 0.42);
+            armR.castShadow = true;
+            zGroup.add(armL, armR);
+
+            // Mini 3D health bar above damaged zombies
+            const hpBg = new THREE.Mesh(
+                new THREE.PlaneGeometry(1.1, 0.14),
+                new THREE.MeshBasicMaterial({ color: '#0f172a', side: THREE.DoubleSide })
+            );
+            hpBg.position.y = 2.6;
+            hpBg.visible = false;
+            zGroup.add(hpBg);
+
+            const hpFill = new THREE.Mesh(
+                new THREE.PlaneGeometry(1.04, 0.09),
+                new THREE.MeshBasicMaterial({ color: '#ef4444', side: THREE.DoubleSide })
+            );
+            hpFill.position.set(0, 2.6, 0.01);
+            hpFill.visible = false;
+            zGroup.add(hpFill);
+
+            // 3D "6 - 7!" Speech Bubble Sprite above Zombie Head
+            const barkMat = new THREE.SpriteMaterial({
+                map: getZombieBarkTexture('6 - 7!'),
+                transparent: true,
+                depthTest: false
+            });
+            const barkSprite = new THREE.Sprite(barkMat);
+            barkSprite.position.set(0, 3.25, 0);
+            barkSprite.scale.set(2.45, 1.22, 1);
+            barkSprite.visible = false;
+            zGroup.add(barkSprite);
+
+            scene.add(zGroup);
+
+            const zombieObj = {
+                mesh: zGroup,
+                torso,
+                head,
+                armL,
+                armR,
+                hpBg,
+                hpFill,
+                barkSprite,
+                barkAccent: '#4ade80',
+                barkPhase: 0,
+                barkTimer: 0,
+                nextBarkCooldown: 3.0,
+                type: typeKey,
+                pos: spawnPos,
+                knockbackVel: new THREE.Vector3(0, 0, 0),
+                hp: cfg.hp,
+                maxHp: cfg.hp,
+                speed: cfg.speed * (0.94 + Math.random() * 0.14),
+                damage: cfg.damage,
+                radius: cfg.radius,
+                hitFlashTimer: 0,
+                attackCooldown: 0,
+                walkPhase: Math.random() * Math.PI * 2
+            };
+
+            // Shout "6... 7!" immediately upon spawning, then repeat every 3.0 seconds
+            makeZombieSay67(zombieObj);
+
+            zombies.push(zombieObj);
+            state.spawned++;
+        }
+
+        // --- PARTICLE & FLOATING CALLOUT HELPERS ---
+        const particleGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+
+        function spawnBurstParticles(worldPos, colorHex, count = 12) {
+            const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+            for (let i = 0; i < count; i++) {
+                const mesh = new THREE.Mesh(particleGeo, mat);
+                mesh.position.copy(worldPos);
+                mesh.position.y += 1.0 + (Math.random() - 0.5) * 0.6;
+                scene.add(mesh);
+
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 3.5 + Math.random() * 7.5;
+                particles.push({
+                    mesh,
+                    vel: new THREE.Vector3(
+                        Math.cos(angle) * speed,
+                        4.5 + Math.random() * 6.5,
+                        Math.sin(angle) * speed
+                    ),
+                    life: 0.45 + Math.random() * 0.25,
+                    maxLife: 0.7
+                });
+            }
+        }
+
+        const calloutsLayer = document.getElementById('callouts-layer');
+
+        function spawnFloatingCallout(worldPos, text, colorClass = 'text-amber-300', sizeClass = 'text-2xl') {
+            const projected = worldPos.clone();
+            projected.y += 2.4;
+            projected.project(camera);
+
+            if (projected.z > 1) return;
+
+            const x = (projected.x * 0.5 + 0.5) * window.innerWidth;
+            const y = (-projected.y * 0.5 + 0.5) * window.innerHeight;
+
+            const el = document.createElement('div');
+            el.className = `floating-callout ${colorClass} ${sizeClass}`;
+            el.style.left = `${x}px`;
+            el.style.top = `${y}px`;
+            el.textContent = text;
+            calloutsLayer.appendChild(el);
+
+            setTimeout(() => {
+                if (el.parentNode) el.parentNode.removeChild(el);
+            }, 850);
+        }
+
+        // --- INPUT HANDLING (KEYBOARD, MOUSE & TOUCH) ---
+        const keys = {};
+        const mouseNDC = new THREE.Vector2(0, 0);
+        const raycaster = new THREE.Raycaster();
+        const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+        const mouseWorldTarget = new THREE.Vector3(0, 0, 1);
+        let usingMouseAim = false;
+
+        window.addEventListener('keydown', (e) => {
+            sfx.init();
+            const code = e.code;
+            keys[code] = true;
+
+            if (state.mode === 'PLAYING') {
+                if (code === 'Space') {
+                    e.preventDefault();
+                    triggerSlash();
+                } else if (code === 'ShiftLeft' || code === 'ShiftRight') {
+                    e.preventDefault();
+                    triggerDash();
+                }
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            mouseNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouseNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            usingMouseAim = true;
+        });
+
+        window.addEventListener('mousedown', (e) => {
+            sfx.init();
+            if (e.button === 0 && state.mode === 'PLAYING' && !e.target.closest('button')) {
+                triggerSlash();
+            }
+        });
+
+        // Mobile Virtual Joystick & Buttons
+        const joystickZone = document.getElementById('joystick-zone');
+        const joystickKnob = document.getElementById('joystick-knob');
+        const touchMoveVec = new THREE.Vector2(0, 0);
+        let joystickTouchId = null;
+
+        joystickZone.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            sfx.init();
+            const touch = e.changedTouches[0];
+            joystickTouchId = touch.identifier;
+            updateJoystick(touch);
+        }, { passive: false });
+
+        joystickZone.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                if (e.changedTouches[i].identifier === joystickTouchId) {
+                    updateJoystick(e.changedTouches[i]);
+                }
+            }
+        }, { passive: false });
+
+        function resetJoystick() {
+            joystickTouchId = null;
+            touchMoveVec.set(0, 0);
+            joystickKnob.style.transform = 'translate(0px, 0px)';
+        }
+
+        joystickZone.addEventListener('touchend', resetJoystick);
+        joystickZone.addEventListener('touchcancel', resetJoystick);
+
+        function updateJoystick(touch) {
+            const rect = joystickZone.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            const maxRadius = rect.width * 0.36;
+
+            let dx = touch.clientX - centerX;
+            let dy = touch.clientY - centerY;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist > maxRadius) {
+                dx = (dx / dist) * maxRadius;
+                dy = (dy / dist) * maxRadius;
+            }
+
+            joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+            touchMoveVec.set(dx / maxRadius, dy / maxRadius);
+        }
+
+        document.getElementById('touch-slash-btn').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            sfx.init();
+            triggerSlash();
+        }, { passive: false });
+
+        document.getElementById('touch-dash-btn').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            sfx.init();
+            triggerDash();
+        }, { passive: false });
+
+        // --- COMBAT ACTIONS: SWORD SLASH & SHADOW DASH ---
+        function triggerSlash() {
+            if (state.mode !== 'PLAYING' || player.slashCooldown > 0) return;
+
+            player.isSlashing = true;
+            player.slashTimer = player.slashDuration;
+            player.slashCooldown = 0.27;
+            player.slashComboIndex++;
+            player.hitZombiesThisSwing.clear();
+
+            // Slight forward lunge when swinging
+            const lungeDir = new THREE.Vector3(Math.sin(player.facingAngle), 0, Math.cos(player.facingAngle));
+            player.pos.addScaledVector(lungeDir, 0.55);
+            clampToArena(player.pos, player.radius);
+
+            sfx.playSlash(player.slashComboIndex);
+        }
+
+        function triggerDash() {
+            if (state.mode !== 'PLAYING' || player.dashCooldown > 0 || player.isDashing) return;
+
+            player.isDashing = true;
+            player.dashTimer = player.dashDuration;
+            player.dashCooldown = player.dashMaxCooldown;
+            player.invulnTimer = 0.28;
+
+            const moveInput = getMovementVector();
+            if (moveInput.lengthSq() > 0.01) {
+                player.dashDir.copy(moveInput).normalize();
+            } else {
+                player.dashDir.set(Math.sin(player.facingAngle), 0, Math.cos(player.facingAngle));
+            }
+
+            spawnBurstParticles(player.pos, '#818cf8', 10);
+            sfx.playDash();
+        }
+
+        function getMovementVector() {
+            let x = 0;
+            let z = 0;
+
+            if (keys['KeyW'] || keys['ArrowUp']) z -= 1;
+            if (keys['KeyS'] || keys['ArrowDown']) z += 1;
+            if (keys['KeyA'] || keys['ArrowLeft']) x -= 1;
+            if (keys['KeyD'] || keys['ArrowRight']) x += 1;
+
+            if (touchMoveVec.lengthSq() > 0.02) {
+                x += touchMoveVec.x;
+                z += touchMoveVec.y;
+            }
+
+            const vec = new THREE.Vector3(x, 0, z);
+            if (vec.lengthSq() > 1) vec.normalize();
+            return vec;
+        }
+
+        function clampToArena(pos, entityRadius) {
+            const maxR = ARENA_RADIUS - entityRadius;
+            const distSq = pos.x * pos.x + pos.z * pos.z;
+            if (distSq > maxR * maxR) {
+                const dist = Math.sqrt(distSq);
+                pos.x = (pos.x / dist) * maxR;
+                pos.z = (pos.z / dist) * maxR;
+            }
+        }
+
+        // --- UI & HUD SYNCHRONIZATION ---
+        const hudOverlay = document.getElementById('hud-overlay');
+        const touchControls = document.getElementById('touch-controls');
+        const menuModal = document.getElementById('menu-modal');
+        const hpBar = document.getElementById('hp-bar');
+        const hpText = document.getElementById('hp-text');
+        const dashBar = document.getElementById('dash-bar');
+        const dashStatus = document.getElementById('dash-status');
+        const slainCountEl = document.getElementById('slain-count');
+        const goalBar = document.getElementById('goal-bar');
+        const remainingText = document.getElementById('remaining-text');
+        const waveBadge = document.getElementById('wave-badge');
+        const comboBox = document.getElementById('combo-box');
+        const comboText = document.getElementById('combo-text');
+        const damageFlash = document.getElementById('damage-flash');
+
+        function updateHUD() {
+            const hpPct = Math.max(0, (state.hp / state.maxHp) * 100);
+            hpBar.style.width = `${hpPct}%`;
+            hpText.textContent = `${Math.ceil(state.hp)} / ${state.maxHp}`;
+
+            if (hpPct < 30) {
+                hpBar.className = 'h-full bg-gradient-to-r from-rose-600 to-red-400 rounded-full transition-all duration-150';
+            } else {
+                hpBar.className = 'h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 rounded-full transition-all duration-150';
+            }
+
+            const dashReadyPct = Math.min(100, Math.max(0, (1 - player.dashCooldown / player.dashMaxCooldown) * 100));
+            dashBar.style.width = `${dashReadyPct}%`;
+            if (player.dashCooldown <= 0) {
+                dashStatus.textContent = 'READY';
+                dashStatus.className = 'text-[11px] font-extrabold text-emerald-400';
+            } else {
+                dashStatus.textContent = `${player.dashCooldown.toFixed(1)}s`;
+                dashStatus.className = 'text-[11px] font-bold text-slate-400';
+            }
+
+            slainCountEl.textContent = state.slain;
+            const goalPct = (state.slain / TOTAL_ZOMBIES_GOAL) * 100;
+            goalBar.style.width = `${goalPct}%`;
+            const remaining = TOTAL_ZOMBIES_GOAL - state.slain;
+            remainingText.textContent = remaining === 1 ? '1 Zombie Remaining!' : `${remaining} Zombies Remaining`;
+
+            const waveNum = state.slain < 15 ? 1 : state.slain < 35 ? 2 : state.slain < 55 ? 3 : 4;
+            waveBadge.textContent = waveNum === 4 ? 'Final Onslaught' : `Wave ${waveNum}`;
+
+            if (state.combo > 1) {
+                comboBox.style.opacity = '1';
+                comboText.textContent = `${state.combo}x`;
+            } else {
+                comboBox.style.opacity = '0';
+            }
+        }
+
+        function endGame(isVictory) {
+            state.mode = isVictory ? 'VICTORY' : 'GAMEOVER';
+            sfx.syncCustomAudioPlayback(false);
+            hudOverlay.classList.add('hidden');
+            touchControls.classList.add('hidden');
+            menuModal.classList.remove('hidden');
+
+            const badge = document.getElementById('modal-badge');
+            const title = document.getElementById('modal-title');
+            const subtitle = document.getElementById('modal-subtitle');
+            const statsSummary = document.getElementById('stats-summary');
+            const controlsGuide = document.getElementById('controls-guide');
+            const startBtn = document.getElementById('start-btn');
+
+            statsSummary.classList.remove('hidden');
+            controlsGuide.classList.add('hidden');
+
+            document.getElementById('stat-slain').textContent = `${state.slain} / 67`;
+            document.getElementById('stat-combo').textContent = `${state.maxCombo}x`;
+            document.getElementById('stat-time').textContent = `${state.elapsedTime.toFixed(1)}s`;
+
+            if (isVictory) {
+                sfx.playVictory();
+                badge.textContent = 'Arena Conquered';
+                badge.className = 'inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold tracking-widest uppercase mb-3';
+                title.textContent = '67 SLAIN!';
+                subtitle.innerHTML = 'Legendary swordsmanship! You vanquished all <span class="text-amber-300 font-bold">67 zombies</span> and silenced the Sunken Coliseum.';
+                startBtn.textContent = 'Slay 67 Again';
+            } else {
+                badge.textContent = 'Fallen in Battle';
+                badge.className = 'inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 text-xs font-extrabold tracking-widest uppercase mb-3';
+                title.textContent = 'OVERRUN';
+                subtitle.innerHTML = `The horde overwhelmed you with <span class="text-rose-300 font-bold">${TOTAL_ZOMBIES_GOAL - state.slain} zombies</span> still standing. Rise again, Slayer!`;
+                startBtn.textContent = 'Try Again';
+            }
+        }
+
+        function startNewGame() {
+            sfx.init();
+
+            // Clear existing zombies & particles
+            zombies.forEach((z) => scene.remove(z.mesh));
+            zombies.length = 0;
+            particles.forEach((p) => scene.remove(p.mesh));
+            particles.length = 0;
+            calloutsLayer.innerHTML = '';
+
+            // Reset state
+            state.mode = 'PLAYING';
+            state.slain = 0;
+            state.spawned = 0;
+            state.hp = 100;
+            state.maxHp = 100;
+            state.combo = 0;
+            state.maxCombo = 0;
+            state.comboTimer = 0;
+            state.elapsedTime = 0;
+            state.spawnTimer = 0.2;
+            state.hitStopTimer = 0;
+            state.shakeIntensity = 0;
+            state.arenaChantTimer = 0.05;
+
+            // Reset player
+            player.pos.set(0, 0, 0);
+            player.vel.set(0, 0, 0);
+            player.facingAngle = 0;
+            player.isSlashing = false;
+            player.slashTimer = 0;
+            player.slashCooldown = 0;
+            player.isDashing = false;
+            player.dashTimer = 0;
+            player.dashCooldown = 0;
+            player.invulnTimer = 0;
+            player.mesh.position.copy(player.pos);
+
+            // Spawn initial wave of 5 zombies
+            for (let i = 0; i < 5; i++) {
+                spawnZombie();
+            }
+
+            menuModal.classList.add('hidden');
+            hudOverlay.classList.remove('hidden');
+            if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth < 768) {
+                touchControls.classList.remove('hidden');
+            }
+
+            sfx.syncCustomAudioPlayback(true);
+            updateHUD();
+        }
+
+        document.getElementById('start-btn').addEventListener('click', startNewGame);
+
+        // Custom Audio File Picker Wiring (Start/End Menu & In-Game HUD button)
+        const audioFileInput = document.getElementById('audio-file-input');
+        const audioFileNameEl = document.getElementById('audio-file-name');
+        const clearAudioBtn = document.getElementById('clear-audio-btn');
+
+        document.getElementById('choose-audio-btn').addEventListener('click', () => {
+            audioFileInput.click();
+        });
+
+        document.getElementById('hud-upload-btn').addEventListener('click', () => {
+            audioFileInput.click();
+        });
+
+        audioFileInput.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            sfx.setCustomAudioFile(file);
+            audioFileNameEl.textContent = `Loaded: ${file.name}`;
+            audioFileNameEl.className = 'text-xs text-emerald-300 font-semibold truncate mt-0.5';
+            clearAudioBtn.classList.remove('hidden');
+            if (state.mode === 'PLAYING') {
+                sfx.syncCustomAudioPlayback(true);
+            }
+        });
+
+        clearAudioBtn.addEventListener('click', () => {
+            sfx.clearCustomAudio();
+            audioFileInput.value = '';
+            audioFileNameEl.textContent = 'Using built-in synth chant (optional)';
+            audioFileNameEl.className = 'text-xs text-slate-300 truncate mt-0.5';
+            clearAudioBtn.classList.add('hidden');
+        });
+
+        document.getElementById('mute-btn').addEventListener('click', () => {
+            const muted = sfx.toggleMute();
+            document.getElementById('icon-sound-on').classList.toggle('hidden', muted);
+            document.getElementById('icon-sound-off').classList.toggle('hidden', !muted);
+        });
+
+        // --- MAIN SIMULATION & RENDER LOOP ---
+        let lastTime = performance.now();
+
+        function updateSimulation(dt) {
+            if (state.mode !== 'PLAYING') return;
+
+            // Hit-stop freeze frame for crunchy sword impacts
+            if (state.hitStopTimer > 0) {
+                state.hitStopTimer -= dt;
+                return;
+            }
+
+            state.elapsedTime += dt;
+
+            // Combo decay timer
+            if (state.combo > 0) {
+                state.comboTimer -= dt;
+                if (state.comboTimer <= 0) {
+                    state.combo = 0;
+                }
+            }
+
+            // Spawn pacing toward 67 total zombies
+            const maxConcurrent = Math.min(22, 8 + Math.floor(state.slain * 0.25));
+            const spawnInterval = Math.max(0.42, 1.35 - state.slain * 0.013);
+
+            if (state.spawned < TOTAL_ZOMBIES_GOAL && zombies.length < maxConcurrent) {
+                state.spawnTimer -= dt;
+                if (state.spawnTimer <= 0) {
+                    spawnZombie();
+                    state.spawnTimer = spawnInterval;
+                }
+            }
+
+            // Player cooldowns
+            if (player.slashCooldown > 0) player.slashCooldown = Math.max(0, player.slashCooldown - dt);
+            if (player.dashCooldown > 0) player.dashCooldown = Math.max(0, player.dashCooldown - dt);
+            if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+
+            // Player movement / Dash
+            const moveVec = getMovementVector();
+            if (player.isDashing) {
+                player.dashTimer -= dt;
+                player.pos.addScaledVector(player.dashDir, 29.0 * dt);
+                if (player.dashTimer <= 0) {
+                    player.isDashing = false;
+                }
+            } else {
+                player.pos.addScaledVector(moveVec, player.speed * dt);
+            }
+            clampToArena(player.pos, player.radius);
+            player.mesh.position.copy(player.pos);
+
+            // Player aim orientation (Mouse cursor on desktop, or movement direction on touch)
+            if (usingMouseAim && touchMoveVec.lengthSq() === 0) {
+                raycaster.setFromCamera(mouseNDC, camera);
+                const hitPoint = new THREE.Vector3();
+                if (raycaster.ray.intersectPlane(groundPlane, hitPoint)) {
+                    const dx = hitPoint.x - player.pos.x;
+                    const dz = hitPoint.z - player.pos.z;
+                    if (dx * dx + dz * dz > 0.04) {
+                        player.facingAngle = Math.atan2(dx, dz);
+                    }
+                }
+            } else if (moveVec.lengthSq() > 0.01) {
+                player.facingAngle = Math.atan2(moveVec.x, moveVec.z);
+            }
+
+            player.bodyGroup.rotation.y = player.facingAngle;
+
+            // Player idle / run bobbing
+            const runSpeedFactor = moveVec.length();
+            player.bodyGroup.position.y = runSpeedFactor > 0.1
+                ? Math.abs(Math.sin(state.elapsedTime * 14)) * 0.14
+                : Math.sin(state.elapsedTime * 3) * 0.04;
+
+            // Sword Slash animation & hit detection
+            if (player.isSlashing) {
+                player.slashTimer -= dt;
+                const progress = 1 - Math.max(0, player.slashTimer / player.slashDuration);
+                const dirSign = player.slashComboIndex % 2 === 0 ? 1 : -1;
+
+                // Wide sweeping blade rotation
+                player.swordPivot.rotation.y = dirSign * (-1.35 + progress * 2.7);
+                player.slashArcMesh.material.opacity = Math.sin(progress * Math.PI) * 0.85;
+                player.slashArcMesh.scale.setScalar(0.92 + progress * 0.18);
+
+                // Check hits against zombies inside sword arc
+                const forward = new THREE.Vector3(Math.sin(player.facingAngle), 0, Math.cos(player.facingAngle));
+                const swordReach = 3.85;
+
+                for (let i = zombies.length - 1; i >= 0; i--) {
+                    const z = zombies[i];
+                    if (player.hitZombiesThisSwing.has(z)) continue;
+
+                    const toZombie = new THREE.Vector3().subVectors(z.pos, player.pos);
+                    toZombie.y = 0;
+                    const dist = toZombie.length();
+
+                    if (dist <= swordReach + z.radius) {
+                        const dirToZombie = dist > 0.001 ? toZombie.clone().divideScalar(dist) : forward;
+                        const dot = forward.dot(dirToZombie);
+
+                        // Generous 190-degree front cleavage arc (or point-blank)
+                        if (dot >= -0.15 || dist < 1.35) {
+                            player.hitZombiesThisSwing.add(z);
+
+                            const damage = 50;
+                            z.hp -= damage;
+                            z.hitFlashTimer = 0.14;
+                            z.knockbackVel.copy(dirToZombie).multiplyScalar(z.type === 'BRUTE' ? 7.5 : 14.5);
+
+                            z.hpBg.visible = true;
+                            z.hpFill.visible = true;
+                            const hpRatio = Math.max(0, z.hp / z.maxHp);
+                            z.hpFill.scale.x = Math.max(0.001, hpRatio);
+                            z.hpFill.position.x = -(1 - hpRatio) * 0.52;
+
+                            if (z.hp <= 0) {
+                                // Zombie defeated!
+                                state.slain++;
+                                state.combo++;
+                                state.comboTimer = 3.2;
+                                if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+
+                                // Small vitality siphon on every 5th combo kill
+                                if (state.combo % 5 === 0 && state.hp < state.maxHp) {
+                                    state.hp = Math.min(state.maxHp, state.hp + 5);
+                                    spawnFloatingCallout(player.pos, '+5 HP', 'text-emerald-300', 'text-xl');
+                                }
+
+                                spawnBurstParticles(z.pos, z.type === 'BRUTE' ? '#f87171' : '#84cc16', 16);
+                                spawnFloatingCallout(
+                                    z.pos,
+                                    `#${state.slain}`,
+                                    state.slain === TOTAL_ZOMBIES_GOAL ? 'text-amber-300' : 'text-cyan-300',
+                                    state.slain === TOTAL_ZOMBIES_GOAL ? 'text-4xl' : 'text-2xl'
+                                );
+
+                                scene.remove(z.mesh);
+                                zombies.splice(i, 1);
+
+                                sfx.playHit(true, state.combo);
+                                state.hitStopTimer = 0.028;
+                                state.shakeIntensity = Math.min(0.55, 0.22 + state.combo * 0.015);
+
+                                if (state.slain >= TOTAL_ZOMBIES_GOAL) {
+                                    updateHUD();
+                                    endGame(true);
+                                    return;
+                                }
+                            } else {
+                                // Zombie damaged but survives (e.g., Brute)
+                                spawnBurstParticles(z.pos, '#fbbf24', 7);
+                                spawnFloatingCallout(z.pos, `-${damage}`, 'text-amber-200', 'text-xl');
+                                sfx.playHit(false, state.combo);
+                                state.shakeIntensity = 0.16;
+                            }
+                        }
+                    }
+                }
+
+                if (player.slashTimer <= 0) {
+                    player.isSlashing = false;
+                    player.swordPivot.rotation.y = 0;
+                    player.slashArcMesh.material.opacity = 0;
+                }
+            } else {
+                // Idle sword stance
+                player.swordPivot.rotation.y = Math.sin(state.elapsedTime * 3) * 0.08;
+            }
+
+            // Global arena-wide fast "6 - 7!" chant loop every 1.15 seconds
+            state.arenaChantTimer -= dt;
+            // Global arena-wide "6 - 7!" chant: triggers once and chains seamlessly as each sound finishes
+            if (zombies.length > 0 && !sfx.isChantPlaying && (!sfx.customAudio || sfx.customAudio.paused)) {
+                sfx.playArena67Chant();
+            }
+
+            // Update Zombies AI, Separation, Speech Bubbles & Attacks
+            for (let i = 0; i < zombies.length; i++) {
+                const z = zombies[i];
+
+                // Hit white flash recovery
+                if (z.hitFlashTimer > 0) {
+                    z.hitFlashTimer -= dt;
+                    z.torso.material.emissive.setHex(0xffffff);
+                    z.torso.material.emissiveIntensity = 0.7;
+                } else {
+                    z.torso.material.emissive.setHex(0x000000);
+                    z.torso.material.emissiveIntensity = 0;
+                }
+
+                // Apply knockback velocity decay
+                if (z.knockbackVel.lengthSq() > 0.01) {
+                    z.pos.addScaledVector(z.knockbackVel, dt);
+                    z.knockbackVel.multiplyScalar(Math.pow(0.04, dt));
+                }
+
+                // Steer toward player
+                const toPlayer = new THREE.Vector3().subVectors(player.pos, z.pos);
+                toPlayer.y = 0;
+                const distToPlayer = toPlayer.length();
+
+                if (distToPlayer > 0.001) {
+                    const moveDir = toPlayer.clone().divideScalar(distToPlayer);
+                    if (distToPlayer > player.radius + z.radius * 0.85) {
+                        z.pos.addScaledVector(moveDir, z.speed * dt);
+                    }
+                    z.mesh.rotation.y = Math.atan2(moveDir.x, moveDir.z);
+                }
+
+                // Soft zombie-to-zombie separation so hordes fan out naturally
+                for (let j = i + 1; j < zombies.length; j++) {
+                    const other = zombies[j];
+                    const diff = new THREE.Vector3().subVectors(z.pos, other.pos);
+                    diff.y = 0;
+                    const minSep = z.radius + other.radius;
+                    const dSq = diff.lengthSq();
+                    if (dSq > 0.0001 && dSq < minSep * minSep) {
+                        const d = Math.sqrt(dSq);
+                        const push = (minSep - d) * 0.5;
+                        diff.divideScalar(d);
+                        z.pos.addScaledVector(diff, push);
+                        other.pos.addScaledVector(diff, -push);
+                    }
+                }
+
+                clampToArena(z.pos, z.radius);
+                z.mesh.position.copy(z.pos);
+
+                // Shambling walk animation
+                z.walkPhase += dt * z.speed * 2.1;
+                z.mesh.position.y = Math.abs(Math.sin(z.walkPhase)) * 0.1;
+                z.torso.rotation.z = Math.sin(z.walkPhase) * 0.09;
+                z.armL.rotation.x = Math.sin(z.walkPhase) * 0.18;
+                z.armR.rotation.x = -Math.sin(z.walkPhase) * 0.18;
+
+                // Keep overhead health bar facing camera
+                z.hpBg.lookAt(camera.position);
+                z.hpFill.lookAt(camera.position);
+
+                // Update 3D "6..." -> "6 - 7!" speech bubble sprite synced with fast 1.15s rhythm
+                if (z.barkTimer > 0) {
+                    z.barkTimer -= dt;
+                    const elapsedBark = 0.85 - z.barkTimer;
+
+                    // Transition from "6..." to bold "6 - 7!" on the second syllable
+                    if (z.barkPhase === 1 && elapsedBark >= 0.19) {
+                        z.barkPhase = 2;
+                        z.barkSprite.material.map = getZombieBarkTexture('6 - 7!', z.barkAccent);
+                        z.barkSprite.material.needsUpdate = true;
+                        z.barkSprite.scale.set(2.75, 1.38, 1);
+                    } else if (z.barkPhase === 2) {
+                        const settle = Math.max(0, 1 - (elapsedBark - 0.19) * 6);
+                        z.barkSprite.scale.set(2.45 + settle * 0.3, 1.22 + settle * 0.16, 1);
+                    }
+
+                    z.barkSprite.position.y = 3.28 + Math.sin(elapsedBark * 8) * 0.15;
+                    z.barkSprite.material.opacity = Math.min(1, z.barkTimer * 3.0);
+                    if (z.barkTimer <= 0) {
+                        z.barkSprite.visible = false;
+                    }
+                }
+
+                z.nextBarkCooldown -= dt;
+                if (z.nextBarkCooldown <= 0) {
+                    makeZombieSay67(z);
+                }
+
+                // Zombie melee attack when reaching player
+                if (z.attackCooldown > 0) z.attackCooldown -= dt;
+                if (distToPlayer <= player.radius + z.radius + 0.15 && z.attackCooldown <= 0) {
+                    z.attackCooldown = 1.05;
+                    if (player.invulnTimer <= 0) {
+                        state.hp = Math.max(0, state.hp - z.damage);
+                        player.invulnTimer = 0.55;
+                        state.combo = 0;
+                        state.shakeIntensity = 0.42;
+
+                        damageFlash.style.opacity = '1';
+                        setTimeout(() => {
+                            damageFlash.style.opacity = '0';
+                        }, 160);
+
+                        spawnFloatingCallout(player.pos, `-${z.damage}`, 'text-rose-400', 'text-2xl');
+                        sfx.playPlayerHurt();
+
+                        if (state.hp <= 0) {
+                            updateHUD();
+                            endGame(false);
+                            return;
+                        }
+                    }
+                }
+            }
+
+            // Update 3D burst particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.life -= dt;
+                p.vel.y -= 18 * dt;
+                p.mesh.position.addScaledVector(p.vel, dt);
+                p.mesh.rotation.x += 6 * dt;
+                p.mesh.rotation.y += 6 * dt;
+                p.mesh.scale.setScalar(Math.max(0.01, p.life / p.maxLife));
+
+                if (p.life <= 0) {
+                    scene.remove(p.mesh);
+                    particles.splice(i, 1);
+                }
+            }
+
+            updateHUD();
+        }
+
+        function updateCamera(dt) {
+            const targetPos = state.mode === 'PLAYING' ? player.pos : new THREE.Vector3(0, 0, 0);
+            const desiredCamPos = new THREE.Vector3(
+                targetPos.x * 0.72,
+                21.5,
+                targetPos.z * 0.72 + 17.5
+            );
+
+            // Orbit gently when on start/end menu
+            if (state.mode !== 'PLAYING') {
+                const orbitAngle = performance.now() * 0.00025;
+                desiredCamPos.set(Math.sin(orbitAngle) * 24, 19, Math.cos(orbitAngle) * 24);
+            }
+
+            camera.position.lerp(desiredCamPos, Math.min(1, dt * 6.5));
+
+            // Apply camera shake
+            if (state.shakeIntensity > 0.001) {
+                camera.position.x += (Math.random() - 0.5) * state.shakeIntensity;
+                camera.position.y += (Math.random() - 0.5) * state.shakeIntensity;
+                state.shakeIntensity *= Math.pow(0.02, dt);
+            }
+
+            camera.lookAt(targetPos.x * 0.72, 0.8, targetPos.z * 0.72);
+        }
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+
+            updateSimulation(dt);
+            updateCamera(dt);
+            renderer.render(scene, camera);
+        }
+
+        // Handle responsive window resizing
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Start animation loop once page loads
+        window.onload = function () {
+            lastTime = performance.now();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
