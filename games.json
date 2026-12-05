@@ -3,5 +3,13 @@
         "Name" : "Fishing-Trivia",
         "Thingling" : "Idkbro",
         "Folder" : "Fishing-Trivia"
+    },
+    {
+        "Name" : "Goalie-Sim",
+        "Folder" : "Goalie-Sim"
+    },
+    {
+        "Name" : "Scam-Sim",
+        "Folder" : "Scam-Sim"
     }
 ]
