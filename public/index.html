@@ -13,11 +13,14 @@
         .then(games => {
             const gamesList = document.createElement('ul');
             games.forEach(game => {
-                const listItem = document.createElement('li');
-                listItem.textContent = game.Name;
-                gamesList.appendChild(listItem);
+            const listItem = document.createElement('li');
+            const link = document.createElement('a');
+            link.textContent = game.Name;
+            link.href = '/embed/' + game.Name;
+            listItem.appendChild(link);
+            gamesList.appendChild(listItem);
             });
-            document.body.appendChild(gamesList);
+         document.body.appendChild(gamesList);
         })
         .catch(error => console.error('Error fetching games:', error));
     </script>
