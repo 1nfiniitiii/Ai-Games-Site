@@ -19,5 +19,9 @@
     {
         "Name" : "Admin-Panel",
         "Folder" : "Admin-Panel"
+    },
+    {
+        "Name" : "TickTock",
+        "Folder" : "TickTock",
     }
 ]
