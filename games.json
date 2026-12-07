@@ -31,5 +31,13 @@
     {
         "Name" : "Huss-Simulator",
         "Folder" : "Huss-Simulator"
+    },
+    {
+        "Name" : "Apex-Racing",
+        "Folder" : "Apex-Racing"
+    },
+    {
+        "Name" : "Drone-Strike",
+        "Folder" : "Drone-Strike"
     }
 ]
