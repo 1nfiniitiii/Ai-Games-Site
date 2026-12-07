@@ -1,1 +1,4048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pacific Rim: Titan Clash</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #050811;
+      font-family: 'Rajdhani', sans-serif;
+      color: #e2e8f0;
+    }
+    .font-orbitron {
+      font-family: 'Orbitron', sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .visor-panel {
+      background: linear-gradient(135deg, rgba(10, 18, 36, 0.88), rgba(6, 12, 24, 0.94));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 0 20px rgba(14, 165, 233, 0.15), inset 0 0 12px rgba(56, 189, 248, 0.08);
+      backdrop-filter: blur(8px);
+    }
+    .godzilla-panel {
+      background: linear-gradient(135deg, rgba(24, 12, 36, 0.88), rgba(14, 8, 24, 0.94));
+      border: 1px solid rgba(168, 85, 247, 0.4);
+      box-shadow: 0 0 20px rgba(168, 85, 247, 0.18), inset 0 0 12px rgba(168, 85, 247, 0.1);
+      backdrop-filter: blur(8px);
+    }
+    .gadget-btn {
+      transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .gadget-btn:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+    .gadget-ready {
+      border-color: rgba(56, 189, 248, 0.7);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+    }
+    .gadget-ready:hover {
+      border-color: #38bdf8;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.45);
+    }
+    .jaeger-card {
+      transition: all 0.2s ease;
+    }
+    .jaeger-card:hover {
+      transform: translateY(-4px);
+    }
+    .jaeger-card.selected {
+      border-color: #38bdf8;
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.45), inset 0 0 18px rgba(56, 189, 248, 0.15);
+      background: linear-gradient(160deg, rgba(14, 30, 58, 0.95), rgba(8, 16, 34, 0.98));
+    }
+    @keyframes pulseWarning {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.03); }
+    }
+    .warning-pulse {
+      animation: pulseWarning 0.6s infinite;
+    }
+    @keyframes shutdownFlicker {
+      0%, 100% { opacity: 0.95; }
+      25% { opacity: 0.35; }
+      50% { opacity: 0.85; }
+      75% { opacity: 0.2; }
+    }
+    .shutdown-flicker {
+      animation: shutdownFlicker 0.35s infinite;
+    }
+  </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden select-none">
 
+  <!-- Full-Screen Battle Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Critical Hit / Shutdown Screen Vignette -->
+  <div id="criticalVignette" class="hidden fixed inset-0 z-10 pointer-events-none transition-opacity duration-300" style="background: radial-gradient(circle, transparent 45%, rgba(220, 38, 38, 0.48) 100%);"></div>
+
+  <!-- Top Battle HUD (Visible during combat & intro) -->
+  <div id="battleHud" class="hidden fixed inset-0 pointer-events-none z-20 flex flex-col justify-between p-2 sm:p-4">
+    
+    <!-- Top Bars: Jaeger Status (Left) vs Godzilla Status (Right) -->
+    <div class="w-full max-w-6xl mx-auto flex flex-col sm:flex-row items-stretch sm:items-start justify-between gap-2 sm:gap-4">
+      
+      <!-- Jaeger Telemetry -->
+      <div class="visor-panel rounded-xl p-2.5 sm:p-3.5 flex-1 max-w-md pointer-events-auto">
+        <div class="flex items-center justify-between mb-1">
+          <div class="flex items-center gap-2">
+            <span id="hudJaegerBadge" class="px-2 py-0.5 text-[10px] sm:text-xs font-orbitron font-bold rounded bg-sky-500/20 text-sky-300 border border-sky-400/40">MARK-VI</span>
+            <h2 id="hudJaegerName" class="font-orbitron font-bold text-sm sm:text-lg tracking-wider text-white">GIPSY AVENGER</h2>
+          </div>
+          <span id="hudJaegerHpText" class="font-orbitron text-xs sm:text-sm font-bold text-sky-300">1350 / 1350</span>
+        </div>
+        <!-- Hull Integrity Bar -->
+        <div class="w-full h-3 sm:h-3.5 bg-slate-900/90 rounded-full overflow-hidden border border-slate-700/80 mb-1.5">
+          <div id="hudJaegerHpBar" class="h-full bg-gradient-to-r from-sky-500 via-cyan-400 to-emerald-400 transition-all duration-150" style="width: 100%"></div>
+        </div>
+        <!-- Reactor Energy Bar -->
+        <div class="flex items-center justify-between text-[11px] sm:text-xs text-amber-300/90 mb-1">
+          <span id="hudReactorLabel" class="font-orbitron tracking-wider">ARC REACTOR CORE</span>
+          <span id="hudEnergyText" class="font-orbitron font-bold">100%</span>
+        </div>
+        <div class="w-full h-2 bg-slate-900/90 rounded-full overflow-hidden border border-slate-700/80">
+          <div id="hudEnergyBar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-100" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- Center Tactical Status & Controls -->
+      <div class="flex sm:flex-col items-center justify-between sm:justify-center gap-2 pointer-events-auto">
+        <div class="visor-panel rounded-xl px-3 py-1.5 text-center">
+          <div class="text-[10px] font-orbitron text-slate-400 tracking-widest">CITY INTEGRITY</div>
+          <div id="hudCityText" class="font-orbitron font-bold text-sm sm:text-base text-emerald-400">100%</div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="muteBtn" class="visor-panel rounded-lg px-2.5 py-1.5 text-xs font-orbitron text-sky-300 hover:bg-sky-500/20 cursor-pointer" title="Toggle Audio">🔊 SFX</button>
+          <button id="pauseBtn" class="visor-panel rounded-lg px-2.5 py-1.5 text-xs font-orbitron text-amber-300 hover:bg-amber-500/20 cursor-pointer" title="Pause Game">⏸ PAUSE</button>
+        </div>
+      </div>
+
+      <!-- Godzilla Boss Telemetry -->
+      <div class="godzilla-panel rounded-xl p-2.5 sm:p-3.5 flex-1 max-w-md pointer-events-auto">
+        <div class="flex items-center justify-between mb-1">
+          <div class="flex items-center gap-2">
+            <span id="hudPhaseBadge" class="px-2 py-0.5 text-[10px] sm:text-xs font-orbitron font-bold rounded bg-purple-500/25 text-purple-300 border border-purple-400/40">TITANUS GOJIRA</span>
+            <h2 class="font-orbitron font-bold text-sm sm:text-lg tracking-wider text-white">GODZILLA</h2>
+          </div>
+          <span id="hudGodzillaHpText" class="font-orbitron text-xs sm:text-sm font-bold text-purple-300">2600 / 2600</span>
+        </div>
+        <!-- Godzilla HP Bar -->
+        <div class="w-full h-3 sm:h-3.5 bg-slate-900/90 rounded-full overflow-hidden border border-slate-700/80 mb-1.5">
+          <div id="hudGodzillaHpBar" class="h-full bg-gradient-to-r from-purple-600 via-fuchsia-500 to-rose-500 transition-all duration-150" style="width: 100%"></div>
+        </div>
+        <!-- Dorsal Atomic Charge Bar -->
+        <div class="flex items-center justify-between text-[11px] sm:text-xs text-cyan-300 mb-1">
+          <span class="font-orbitron tracking-wider">DORSAL RADIATION</span>
+          <span id="hudAtomicText" class="font-orbitron font-bold">0%</span>
+        </div>
+        <div class="w-full h-2 bg-slate-900/90 rounded-full overflow-hidden border border-slate-700/80">
+          <div id="hudAtomicBar" class="h-full bg-gradient-to-r from-blue-600 to-cyan-300 transition-all duration-100" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chinook Carrier Drop Banner -->
+    <div id="introBanner" class="hidden mx-auto visor-panel border-sky-400/80 bg-slate-900/90 px-5 py-2.5 rounded-xl text-center">
+      <div class="font-orbitron font-black text-sky-300 text-sm sm:text-lg tracking-widest">🚁 CH-47 CHINOOK SQUADRON // HEAVY AIRLIFT DROP</div>
+      <div id="introSubtext" class="text-xs sm:text-sm text-slate-300 font-semibold">Releasing steel carrier cables over coastal perimeter...</div>
+    </div>
+
+    <!-- Critical Hit Reactor Shutdown Banner -->
+    <div id="shutdownBanner" class="hidden mx-auto visor-panel border-amber-500/90 bg-red-950/90 px-5 py-2.5 rounded-xl text-center shutdown-flicker">
+      <div class="font-orbitron font-black text-amber-300 text-sm sm:text-lg tracking-widest">⚡ CRITICAL HIT — REACTOR OFFLINE!</div>
+      <div class="text-xs sm:text-sm text-rose-200 font-semibold">AUXILIARY POWER REBOOTING... SYSTEMS LOCKED!</div>
+    </div>
+
+    <!-- Atomic Breath Alert Banner -->
+    <div id="atomicWarningBanner" class="hidden mx-auto visor-panel border-rose-500/80 bg-rose-950/80 px-4 py-2 rounded-xl text-center warning-pulse">
+      <div class="font-orbitron font-black text-rose-400 text-xs sm:text-base tracking-widest">⚠ WARNING: ATOMIC BREATH LOCKED — JET DODGE BEHIND OR JUMP! ⚠</div>
+    </div>
+
+    <!-- Bottom Controls: Gadget Arsenal Bar + Mobile Touch Controls -->
+    <div class="w-full max-w-6xl mx-auto flex flex-col gap-2 pointer-events-auto">
+      <!-- 8 Equipped Gadgets + Thruster Dodge -->
+      <div id="gadgetDock" class="grid grid-cols-5 sm:grid-cols-9 gap-1 sm:gap-1.5">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Touch D-Pad & Jump for Mobile / Tablet -->
+      <div class="flex sm:hidden items-center justify-between pt-1">
+        <div class="flex items-center gap-2">
+          <button id="touchLeft" class="visor-panel rounded-xl px-5 py-3 font-orbitron font-bold text-sky-300 active:bg-sky-500/30">◀</button>
+          <button id="touchRight" class="visor-panel rounded-xl px-5 py-3 font-orbitron font-bold text-sky-300 active:bg-sky-500/30">▶</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="touchPunch" class="visor-panel rounded-xl px-4 py-3 font-orbitron font-bold text-amber-300 active:bg-amber-500/30">JAB</button>
+          <button id="touchJump" class="visor-panel rounded-xl px-4 py-3 font-orbitron font-bold text-emerald-300 active:bg-emerald-500/30">JUMP</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start / Jaeger Hangar Selection Overlay -->
+  <div id="hangarModal" class="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
+    <div class="visor-panel rounded-2xl max-w-5xl w-full p-4 sm:p-7 border border-sky-400/40 shadow-2xl my-auto">
+      <div class="text-center mb-4 sm:mb-5">
+        <div class="inline-block px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/40 text-sky-300 font-orbitron text-[11px] sm:text-xs tracking-widest mb-2">
+          PPDC SHATTERDOME DEPLOYMENT // HEAVY SEISMIC PROTOCOL
+        </div>
+        <h1 class="font-orbitron font-black text-2xl sm:text-4xl lg:text-5xl text-white tracking-wider">
+          PACIFIC RIM: <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-purple-400">TITAN CLASH</span>
+        </h1>
+        <p class="text-slate-300 text-sm sm:text-base mt-1.5 max-w-2xl mx-auto">
+          Defeat Godzilla to climb the PPDC ranks from Rookie to Marshal and unlock devastating new Jaeger weaponry!
+        </p>
+      </div>
+
+      <!-- PPDC Rank & Unlock Progression Banner -->
+      <div class="bg-slate-900/90 border border-sky-500/35 rounded-xl p-3 sm:p-4 mb-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2.5">
+            <span id="hangarRankBadge" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-300 font-orbitron font-black text-xs sm:text-sm tracking-wider">RANK 1 • ROOKIE</span>
+            <span id="hangarKillsText" class="font-orbitron text-xs sm:text-sm text-sky-300 font-bold">0 GODZILLA KILLS</span>
+          </div>
+          <div id="hangarNextRankText" class="font-orbitron text-xs text-slate-300">Next Rank: RANGER (1 Kill Required)</div>
+        </div>
+        <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-700/80 mb-2">
+          <div id="hangarRankBar" class="h-full bg-gradient-to-r from-amber-400 via-sky-400 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div id="hangarUnlockStrip" class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-300">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Jaeger Selection Grid -->
+      <div id="jaegerGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 mb-4">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- 8-Slot Tactical Gadget Loadout & Armory Swap Panel -->
+      <div class="bg-slate-900/90 border border-sky-500/35 rounded-xl p-3 sm:p-4 mb-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2.5">
+          <div>
+            <span class="font-orbitron font-bold text-xs sm:text-sm text-sky-300 tracking-wider">🛠️ 8-SLOT TACTICAL LOADOUT INVENTORY</span>
+            <span class="text-[11px] text-slate-400 ml-2">(Click an unlocked armory gadget below to equip/swap into your 8 combat slots)</span>
+          </div>
+          <span id="loadoutCountBadge" class="font-orbitron text-xs text-emerald-300 font-bold">8 / 8 SLOTS EQUIPPED</span>
+        </div>
+
+        <!-- Active 8 Combat Slots [1] - [8] -->
+        <div id="equippedLoadoutRow" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5 mb-3">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Full Unlockable Gadget Armory -->
+        <div class="text-[11px] font-orbitron text-slate-400 tracking-wider mb-1.5">PPDC ARMORY (RANK UP WITH GODZILLA KILLS TO UNLOCK MORE)</div>
+        <div id="armoryGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-1.5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Controls & Launch Bar -->
+      <div class="bg-slate-900/80 border border-slate-700/70 rounded-xl p-3 sm:p-4 flex flex-col lg:flex-row items-center justify-between gap-4">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-1.5 text-xs sm:text-sm text-slate-300 w-full lg:w-auto">
+          <div><span class="text-sky-400 font-orbitron font-bold">[A/D / ◀▶]</span> Heavy Stride</div>
+          <div><span class="text-sky-400 font-orbitron font-bold">[W / ▲]</span> Thruster Jump</div>
+          <div><span class="text-sky-400 font-orbitron font-bold">[SPACE / SHIFT]</span> Jet Dodge</div>
+          <div><span class="text-amber-400 font-orbitron font-bold">[CLICK / J]</span> Hydraulic Jab</div>
+          <div><span class="text-emerald-400 font-orbitron font-bold">[1 - 8]</span> 8 Equipped Gadgets</div>
+          <div><span class="text-rose-400 font-orbitron font-bold">[PPDC]</span> Rank Up & Swap Loadout</div>
+        </div>
+        <button id="deployBtn" class="w-full lg:w-auto px-8 py-3.5 rounded-xl font-orbitron font-black text-sm sm:text-base tracking-wider text-slate-950 bg-gradient-to-r from-sky-400 via-cyan-300 to-emerald-300 hover:brightness-110 shadow-lg shadow-sky-500/30 cursor-pointer transition">
+          DEPLOY JAEGER ▶
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div id="pauseModal" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="visor-panel rounded-2xl max-w-md w-full p-6 text-center">
+      <h2 class="font-orbitron font-black text-2xl text-white tracking-wider mb-2">COMBAT PAUSED</h2>
+      <p class="text-slate-300 text-sm mb-6">Neural handshake standing by. Resume combat or return to the Shatterdome.</p>
+      <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <button id="resumeBtn" class="px-6 py-2.5 rounded-xl font-orbitron font-bold text-sm text-slate-950 bg-sky-400 hover:bg-sky-300 cursor-pointer">RESUME</button>
+        <button id="quitToHangarBtn" class="px-6 py-2.5 rounded-xl font-orbitron font-bold text-sm text-slate-200 bg-slate-800 border border-slate-600 hover:bg-slate-700 cursor-pointer">CHANGE JAEGER</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / Defeat Modal -->
+  <div id="endModal" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+    <div class="visor-panel rounded-2xl max-w-lg w-full p-6 sm:p-8 text-center border border-sky-400/50">
+      <div id="endBadge" class="inline-block px-3 py-1 rounded-full text-xs font-orbitron font-bold tracking-widest mb-3">MISSION REPORT</div>
+      <h2 id="endTitle" class="font-orbitron font-black text-3xl sm:text-4xl text-white tracking-wider mb-2">KAIJU ELIMINATED</h2>
+      <p id="endSubtitle" class="text-slate-300 text-sm sm:text-base mb-4">The coastal defense perimeter has been secured.</p>
+
+      <!-- PPDC Rank Promotion / Progress Card -->
+      <div id="endRankCard" class="bg-slate-900/90 border border-amber-400/40 rounded-xl p-3 mb-4 text-center">
+        <div id="endRankStatus" class="font-orbitron font-bold text-xs sm:text-sm text-amber-300">PPDC RANK: ROOKIE (0 KILLS)</div>
+        <div id="endUnlockNotice" class="text-xs text-emerald-300 font-semibold mt-1"></div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2.5 bg-slate-900/80 rounded-xl p-3.5 border border-slate-700/70 mb-6">
+        <div>
+          <div class="text-[11px] font-orbitron text-slate-400">TIME</div>
+          <div id="statTime" class="font-orbitron font-bold text-base sm:text-lg text-sky-300">00:00</div>
+        </div>
+        <div>
+          <div class="text-[11px] font-orbitron text-slate-400">CITY LEFT</div>
+          <div id="statCity" class="font-orbitron font-bold text-base sm:text-lg text-emerald-400">85%</div>
+        </div>
+        <div>
+          <div class="text-[11px] font-orbitron text-slate-400">GADGETS USED</div>
+          <div id="statGadgets" class="font-orbitron font-bold text-base sm:text-lg text-amber-300">12</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <button id="rematchBtn" class="px-7 py-3 rounded-xl font-orbitron font-black text-sm text-slate-950 bg-gradient-to-r from-sky-400 to-cyan-300 hover:brightness-110 cursor-pointer">REDEPLOY NOW</button>
+        <button id="endHangarBtn" class="px-6 py-3 rounded-xl font-orbitron font-bold text-sm text-slate-200 bg-slate-800 border border-slate-600 hover:bg-slate-700 cursor-pointer">SELECT JAEGER</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // -------------------------------------------------------------------------
+    // 1. SYNTHESIZED WEB AUDIO ENGINE (No external audio files required)
+    // -------------------------------------------------------------------------
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      tone(freqStart, freqEnd, duration, type = 'sawtooth', gainVal = 0.25) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      playTone(freqStart, freqEnd, duration, type = 'sawtooth', gainVal = 0.25) {
+        this.tone(freqStart, freqEnd, duration, type, gainVal);
+      }
+
+      noise(duration, gainVal = 0.25, filterFreq = 900) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        const source = this.ctx.createBufferSource();
+        source.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(filterFreq, now);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        source.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        source.start(now);
+      }
+
+      playNoise(duration, gainVal = 0.25, filterFreq = 900) {
+        this.noise(duration, gainVal, filterFreq);
+      }
+
+      heavyStep() {
+        this.tone(72, 26, 0.26, 'sine', 0.34);
+        this.noise(0.18, 0.16, 320);
+      }
+
+      seismicThud() {
+        this.tone(64, 18, 0.65, 'sine', 0.52);
+        this.tone(110, 32, 0.45, 'triangle', 0.35);
+        this.noise(0.55, 0.42, 420);
+      }
+
+      powerDown() {
+        this.tone(420, 42, 0.85, 'sawtooth', 0.32);
+        this.tone(240, 28, 0.9, 'sine', 0.3);
+        this.noise(0.45, 0.25, 900);
+      }
+
+      powerUp() {
+        this.tone(55, 380, 0.55, 'sawtooth', 0.26);
+        this.tone(110, 520, 0.5, 'sine', 0.24);
+      }
+
+      metallicCrash() {
+        this.tone(95, 22, 1.1, 'sawtooth', 0.48);
+        this.tone(52, 16, 1.2, 'sine', 0.55);
+        this.noise(0.95, 0.5, 650);
+      }
+
+      rocketPunch() {
+        this.noise(0.35, 0.3, 1400);
+        this.tone(180, 55, 0.32, 'sawtooth', 0.3);
+      }
+
+      plasmaShot() {
+        this.tone(880, 140, 0.28, 'sawtooth', 0.26);
+        this.tone(440, 90, 0.3, 'sine', 0.22);
+      }
+
+      plasmaMorph() {
+        this.tone(210, 640, 0.34, 'sawtooth', 0.22);
+        this.tone(320, 960, 0.36, 'sine', 0.2);
+        this.noise(0.24, 0.18, 2200);
+      }
+
+      shockwavePlate() {
+        this.tone(180, 520, 0.28, 'triangle', 0.26);
+        this.tone(95, 28, 0.62, 'sawtooth', 0.42);
+        this.noise(0.45, 0.34, 1100);
+      }
+
+      swordSlash() {
+        this.tone(620, 190, 0.22, 'triangle', 0.26);
+        this.noise(0.2, 0.22, 2400);
+      }
+
+      cryoBlast() {
+        this.noise(0.45, 0.28, 3200);
+        this.tone(1200, 320, 0.4, 'sine', 0.2);
+      }
+
+      nuclearEmp() {
+        this.tone(150, 28, 0.85, 'sawtooth', 0.4);
+        this.tone(300, 42, 0.8, 'sine', 0.36);
+        this.noise(0.75, 0.38, 600);
+      }
+
+      bomberFlyby() {
+        this.tone(115, 48, 1.4, 'sawtooth', 0.26);
+        this.noise(1.2, 0.22, 480);
+      }
+
+      chestBeam() {
+        this.tone(360, 95, 0.9, 'sawtooth', 0.34);
+        this.tone(720, 180, 0.85, 'sine', 0.28);
+        this.noise(0.85, 0.3, 1800);
+      }
+
+      godzillaRoar() {
+        this.tone(160, 42, 0.9, 'sawtooth', 0.36);
+        this.tone(240, 64, 0.85, 'square', 0.2);
+        this.noise(0.7, 0.25, 700);
+      }
+
+      atomicBeam() {
+        this.tone(220, 85, 1.3, 'sawtooth', 0.35);
+        this.noise(1.3, 0.34, 1500);
+      }
+
+      explosion() {
+        this.noise(0.55, 0.36, 520);
+        this.tone(110, 24, 0.5, 'sine', 0.38);
+      }
+    }
+
+    const sfx = new SoundEngine();
+
+    // -------------------------------------------------------------------------
+    // 2. JAEGER ROSTER & GADGET ARSENAL DEFINITIONS
+    // -------------------------------------------------------------------------
+    const JAEGERS = [
+      {
+        id: 'gipsy',
+        name: 'GIPSY AVENGER',
+        mark: 'MARK-VI',
+        mass: '2,004 TONS',
+        reactor: 'DUAL VORTEX TURBINE',
+        maxHp: 1350,
+        speed: 118,
+        damageMult: 1.05,
+        energyRegen: 14,
+        primaryColor: '#1d4ed8',
+        secondaryColor: '#38bdf8',
+        visorColor: '#f59e0b',
+        coreColor: '#38bdf8',
+        perk: 'Balanced Titan • High Plasma & Chain Sword output',
+        stats: { armor: 82, speed: 75, power: 88 }
+      },
+      {
+        id: 'striker',
+        name: 'STRIKER EUREKA',
+        mark: 'MARK-V',
+        mass: '1,850 TONS',
+        reactor: 'XIG SUPERCHARGER',
+        maxHp: 1180,
+        speed: 148,
+        damageMult: 1.18,
+        energyRegen: 18,
+        primaryColor: '#475569',
+        secondaryColor: '#94a3b8',
+        visorColor: '#38bdf8',
+        coreColor: '#fbbf24',
+        perk: 'Fastest Reactor • Rapid gadget cooldowns & burst damage',
+        stats: { armor: 72, speed: 94, power: 95 }
+      },
+      {
+        id: 'cherno',
+        name: 'CHERNO ALPHA',
+        mark: 'MARK-I',
+        mass: '2,412 TONS',
+        reactor: 'TESLA FISSION CORE',
+        maxHp: 1680,
+        speed: 92,
+        damageMult: 1.12,
+        energyRegen: 12,
+        primaryColor: '#3f6212',
+        secondaryColor: '#84cc16',
+        visorColor: '#f97316',
+        coreColor: '#f97316',
+        perk: 'Colossal Tank • Widest seismic crush radius & heavy armor',
+        stats: { armor: 98, speed: 55, power: 84 }
+      }
+    ];
+
+    // PPDC (Pan Pacific Defense Corps) Progressive Rank Ladder
+    // Each new rank requires progressively more Godzilla kills & unlocks a new gadget!
+    const PPDC_RANKS = [
+      {
+        level: 1,
+        title: 'ROOKIE',
+        killsRequired: 0,
+        unlockGadgetId: null,
+        unlockLabel: 'Starter Kit: Elbow Rocket, Plasma Caster & Jet Dodge'
+      },
+      {
+        level: 2,
+        title: 'RANGER',
+        killsRequired: 1,
+        unlockGadgetId: 'chainSword',
+        unlockLabel: '⚔️ CHAIN SWORD'
+      },
+      {
+        level: 3,
+        title: 'VETERAN RANGER',
+        killsRequired: 3,
+        unlockGadgetId: 'cryoCannon',
+        unlockLabel: '❄️ CRYO CANNON'
+      },
+      {
+        level: 4,
+        title: 'SQUADRON CAPTAIN',
+        killsRequired: 6,
+        unlockGadgetId: 'nuclearEmp',
+        unlockLabel: '☢️ VORTEX EMP'
+      },
+      {
+        level: 5,
+        title: 'SHATTERDOME COMMANDER',
+        killsRequired: 10,
+        unlockGadgetId: 'b2Bomber',
+        unlockLabel: '🛩️ B-2 AIRSTRIKE'
+      },
+      {
+        level: 6,
+        title: 'FLEET ADMIRAL',
+        killsRequired: 15,
+        unlockGadgetId: 'cargoShip',
+        unlockLabel: '🚢 CARGO SHIP TOSS'
+      },
+      {
+        level: 7,
+        title: 'PPDC MARSHAL',
+        killsRequired: 21,
+        unlockGadgetId: 'chestUnibeam',
+        unlockLabel: '☀️ CORE UNIBEAM'
+      },
+      {
+        level: 8,
+        title: 'GRAND MARSHAL',
+        killsRequired: 28,
+        unlockGadgetId: 'shockwaveDisrupter',
+        unlockLabel: '💠 SHOCKWAVE DISRUPTER'
+      },
+      {
+        level: 9,
+        title: 'SUPREME COMMANDER',
+        killsRequired: 36,
+        unlockGadgetId: 'railgunBarrage',
+        unlockLabel: '⚡ ORBITAL RAILGUN'
+      },
+      {
+        level: 10,
+        title: 'APEX DEFENDER',
+        killsRequired: 45,
+        unlockGadgetId: 'teslaOverload',
+        unlockLabel: '🌩️ TESLA OVERLOAD'
+      }
+    ];
+
+    let godzillaKills = 0;
+
+    function getCurrentPPDCRank(kills = godzillaKills) {
+      let current = PPDC_RANKS[0];
+      for (const r of PPDC_RANKS) {
+        if (kills >= r.killsRequired) current = r;
+      }
+      return current;
+    }
+
+    function getNextPPDCRank(kills = godzillaKills) {
+      for (const r of PPDC_RANKS) {
+        if (kills < r.killsRequired) return r;
+      }
+      return null;
+    }
+
+    function isGadgetUnlocked(gadget) {
+      return godzillaKills >= (gadget.unlockKills || 0);
+    }
+
+    const DODGE_GADGET = {
+      id: 'thrusterDodge',
+      key: 'SPACE',
+      unlockKills: 0,
+      unlockRankName: 'ROOKIE',
+      name: 'JET DODGE',
+      short: 'DODGE',
+      icon: '💨',
+      cooldown: 2.2,
+      energyCost: 12,
+      accent: '#34d399',
+      desc: 'Dorsal thruster dash to evade claws & locked Atomic Breath'
+    };
+
+    const ARMORY_GADGETS = [
+      {
+        id: 'antiKaijuMissiles',
+        unlockKills: 0,
+        unlockRankName: 'STRIKER EXCLUSIVE',
+        exclusiveJaeger: 'striker',
+        name: 'ANTI-KAIJU MISSILES',
+        short: 'AKM POD',
+        icon: '🧨',
+        cooldown: 6.0,
+        energyCost: 26,
+        accent: '#f59e0b',
+        desc: 'Striker Eureka Exclusive: Hydraulically opens chest hatch & launches 6 Anti-Kaiju missiles'
+      },
+      {
+        id: 'rocketPunch',
+        unlockKills: 0,
+        unlockRankName: 'ROOKIE',
+        name: 'ELBOW ROCKET',
+        short: 'ROCKET',
+        icon: '🚀',
+        cooldown: 3.5,
+        energyCost: 18,
+        accent: '#f97316',
+        desc: 'Jet-propelled lunging strike that knocks Godzilla back'
+      },
+      {
+        id: 'plasmaCaster',
+        unlockKills: 0,
+        unlockRankName: 'ROOKIE',
+        name: 'PLASMA CASTER',
+        short: 'PLASMA',
+        icon: '🔵',
+        cooldown: 2.8,
+        energyCost: 22,
+        accent: '#38bdf8',
+        desc: 'Morphs gauntlet into an ion cannon & fires a superheated plasma bolt'
+      },
+      {
+        id: 'chainSword',
+        unlockKills: 1,
+        unlockRankName: 'RANGER',
+        name: 'CHAIN SWORD',
+        short: 'SWORD',
+        icon: '⚔️',
+        cooldown: 2.4,
+        energyCost: 15,
+        accent: '#fbbf24',
+        desc: 'Heated carbon-steel blade sweep for high close-range damage'
+      },
+      {
+        id: 'cryoCannon',
+        unlockKills: 3,
+        unlockRankName: 'VETERAN RANGER',
+        name: 'CRYO CANNON',
+        short: 'CRYO',
+        icon: '❄️',
+        cooldown: 7.5,
+        energyCost: 30,
+        accent: '#67e8f9',
+        desc: 'Freezes Godzilla in solid ice for 3.2s (+35% damage taken)'
+      },
+      {
+        id: 'nuclearEmp',
+        unlockKills: 6,
+        unlockRankName: 'SQUADRON CAPTAIN',
+        name: 'VORTEX EMP',
+        short: 'EMP PULSE',
+        icon: '☢️',
+        cooldown: 11.0,
+        energyCost: 45,
+        accent: '#c084fc',
+        desc: 'Reactor shockwave that cancels Godzilla’s Atomic Breath'
+      },
+      {
+        id: 'b2Bomber',
+        unlockKills: 10,
+        unlockRankName: 'SHATTERDOME COMMANDER',
+        name: 'B-2 AIRSTRIKE',
+        short: 'B-2 BOMB',
+        icon: '🛩️',
+        cooldown: 20.0,
+        energyCost: 25,
+        accent: '#f43f5e',
+        desc: 'Stealth B-2 Spirit carpet-bombs Godzilla for 25% of his Max HP'
+      },
+      {
+        id: 'cargoShip',
+        unlockKills: 15,
+        unlockRankName: 'FLEET ADMIRAL',
+        name: 'CARGO SHIP',
+        short: 'SHIP TOSS',
+        icon: '🚢',
+        cooldown: 1.5,
+        energyCost: 15,
+        accent: '#38bdf8',
+        desc: '33% Event: Pick up the Kaiju-dropped freighter & hurl it at Godzilla!'
+      },
+      {
+        id: 'chestUnibeam',
+        unlockKills: 21,
+        unlockRankName: 'PPDC MARSHAL',
+        name: 'CORE UNIBEAM',
+        short: 'UNIBEAM',
+        icon: '☀️',
+        cooldown: 16.0,
+        energyCost: 55,
+        accent: '#fbbf24',
+        desc: 'Marshal Ultimate: Fires a sustained nuclear chest-core laser across the arena'
+      },
+      {
+        id: 'shockwaveDisrupter',
+        unlockKills: 28,
+        unlockRankName: 'GRAND MARSHAL',
+        name: 'SHOCKWAVE DISRUPTER',
+        short: 'DISRUPTER',
+        icon: '💠',
+        cooldown: 6.5,
+        energyCost: 28,
+        accent: '#2dd4bf',
+        desc: 'Transforms gauntlet into a resonating shockwave plate that blasts a concussive wave'
+      },
+      {
+        id: 'railgunBarrage',
+        unlockKills: 36,
+        unlockRankName: 'SUPREME COMMANDER',
+        name: 'ORBITAL RAILGUN',
+        short: 'RAILGUN',
+        icon: '⚡',
+        cooldown: 13.0,
+        energyCost: 40,
+        accent: '#818cf8',
+        desc: 'Calls down 3 hyper-velocity tungsten rods from PPDC orbital satellites'
+      },
+      {
+        id: 'teslaOverload',
+        unlockKills: 45,
+        unlockRankName: 'APEX DEFENDER',
+        name: 'TESLA OVERLOAD',
+        short: 'TESLA ARC',
+        icon: '🌩️',
+        cooldown: 9.0,
+        energyCost: 34,
+        accent: '#a3e635',
+        desc: 'Unleashes chain lightning that stuns Godzilla and recharges 25% Hull Integrity'
+      }
+    ];
+
+    const ALL_GADGETS = [...ARMORY_GADGETS, DODGE_GADGET];
+
+    // 8-Slot Equipped Gadget Inventory (holds up to 8 gadget IDs for keys [1]..[8])
+    let equippedGadgetIds = [
+      'rocketPunch',
+      'plasmaCaster',
+      'chainSword',
+      'cryoCannon',
+      'nuclearEmp',
+      'b2Bomber',
+      'cargoShip',
+      'chestUnibeam'
+    ];
+
+    function getEquippedGadgets() {
+      return equippedGadgetIds
+        .map((id, idx) => {
+          const g = ARMORY_GADGETS.find((item) => item.id === id);
+          return g ? { ...g, key: String(idx + 1) } : null;
+        })
+        .filter(Boolean);
+    }
+
+    function toggleEquipGadget(gadgetId) {
+      const g = ARMORY_GADGETS.find((item) => item.id === gadgetId);
+      if (!g || !isGadgetUnlocked(g)) return;
+
+      const existingIdx = equippedGadgetIds.indexOf(gadgetId);
+      if (existingIdx !== -1) {
+        if (equippedGadgetIds.length > 1) {
+          equippedGadgetIds.splice(existingIdx, 1);
+          sfx.tone(320, 200, 0.14, 'sine', 0.18);
+        }
+      } else {
+        if (equippedGadgetIds.length >= 8) {
+          equippedGadgetIds[7] = gadgetId;
+        } else {
+          equippedGadgetIds.push(gadgetId);
+        }
+        sfx.tone(420, 680, 0.16, 'sine', 0.2);
+      }
+      renderLoadoutBuilder();
+    }
+
+    function removeLoadoutSlot(slotIndex) {
+      if (equippedGadgetIds.length <= 1) return;
+      equippedGadgetIds.splice(slotIndex, 1);
+      sfx.tone(320, 200, 0.14, 'sine', 0.18);
+      renderLoadoutBuilder();
+    }
+
+    function ensureExclusiveLoadoutSync() {
+      const hasAkm = equippedGadgetIds.includes('antiKaijuMissiles');
+      if (selectedJaegerSpec.id === 'striker') {
+        if (!hasAkm) {
+          if (equippedGadgetIds.length >= 8) {
+            equippedGadgetIds[7] = 'antiKaijuMissiles';
+          } else {
+            equippedGadgetIds.push('antiKaijuMissiles');
+          }
+        }
+      } else if (hasAkm) {
+        equippedGadgetIds = equippedGadgetIds.filter((id) => id !== 'antiKaijuMissiles');
+        if (equippedGadgetIds.length === 0) {
+          equippedGadgetIds.push('rocketPunch');
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. GAME STATE & CANVAS SETUP
+    // -------------------------------------------------------------------------
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    if (ctx && !ctx.roundRect) {
+      ctx.roundRect = function (x, y, w, h, r) {
+        const radius = Array.isArray(r) ? r[0] : (r || 0);
+        this.beginPath();
+        this.moveTo(x + radius, y);
+        this.arcTo(x + w, y, x + w, y + h, radius);
+        this.arcTo(x + w, y + h, x, y + h, radius);
+        this.arcTo(x, y + h, x, y, radius);
+        this.arcTo(x, y, x + w, y, radius);
+        this.closePath();
+        return this;
+      };
+    }
+
+    let width = 1280;
+    let height = 720;
+    let groundY = 600;
+
+    let selectedJaegerSpec = JAEGERS[0];
+    let gameState = 'MENU'; // 'MENU' | 'INTRO' | 'PLAYING' | 'PAUSED' | 'VICTORY' | 'DEFEAT'
+    let elapsedTime = 0;
+    let gadgetsUsedCount = 0;
+    let timeScale = 1.0;
+
+    let shakeTimer = 0;
+    let shakeIntensity = 0;
+
+    let buildings = [];
+    let groundCracks = [];
+    let helicopters = [];
+    let chinookSquadron = [];
+    let flyingKaijuEvent = null;
+    let cargoShipObj = null;
+    let bombers = [];
+    let particles = [];
+    let projectiles = [];
+    let shockwaves = [];
+    let floatingTexts = [];
+    let stars = [];
+
+    let jaeger = null;
+    let godzilla = null;
+    let introState = null;
+
+    const keys = { left: false, right: false, up: false };
+    const cooldowns = {};
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const oldGroundY = groundY;
+      groundY = Math.max(360, height - Math.max(90, height * 0.14));
+
+      if (jaeger && Math.abs(jaeger.y - oldGroundY) < 40) {
+        jaeger.y = groundY;
+      }
+      if (godzilla) {
+        godzilla.y = groundY;
+      }
+      if (cargoShipObj && cargoShipObj.onGround) {
+        cargoShipObj.y = groundY;
+      }
+      if (buildings.length === 0) {
+        generateCityAndStars();
+      }
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // -------------------------------------------------------------------------
+    // 4. CITY, SKYLINE & BACKGROUND HELICOPTERS GENERATION
+    // -------------------------------------------------------------------------
+    function generateCityAndStars() {
+      stars = [];
+      for (let i = 0; i < 90; i++) {
+        stars.push({
+          x: Math.random() * width,
+          y: Math.random() * (groundY * 0.65),
+          r: Math.random() * 1.6 + 0.4,
+          alpha: Math.random() * 0.7 + 0.2
+        });
+      }
+
+      buildings = [];
+      groundCracks = [];
+      const count = Math.max(12, Math.floor(width / 82));
+      const spacing = width / count;
+
+      for (let i = 0; i < count; i++) {
+        const bw = spacing * (0.72 + Math.random() * 0.22);
+        const bh = 120 + Math.random() * (groundY * 0.44);
+        const bx = i * spacing + (spacing - bw) * 0.5;
+        const rows = Math.floor(bh / 22);
+        const cols = Math.max(3, Math.floor(bw / 16));
+        const windows = [];
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            windows.push({
+              rx: 5 + c * ((bw - 10) / cols),
+              ry: 10 + r * ((bh - 16) / rows),
+              lit: Math.random() > 0.38,
+              broken: false
+            });
+          }
+        }
+
+        const rubbleProfile = [];
+        for (let p = 0; p <= 8; p++) {
+          rubbleProfile.push({
+            rx: (p / 8) * bw,
+            ry: (p === 0 || p === 8) ? 0 : (14 + Math.random() * 24)
+          });
+        }
+
+        buildings.push({
+          x: bx,
+          w: bw,
+          h: bh,
+          maxHp: 110,
+          hp: 110,
+          collapsed: false,
+          collapseProgress: 0,
+          tiltAngle: 0,
+          tiltDir: Math.random() < 0.5 ? -1 : 1,
+          hasAntenna: Math.random() > 0.55,
+          windows,
+          cracks: [],
+          fires: [],
+          rubbleProfile
+        });
+      }
+
+      generateHelicopters();
+    }
+
+    function generateHelicopters() {
+      helicopters = [];
+      const count = 8;
+      for (let i = 0; i < count; i++) {
+        const dir = i % 2 === 0 ? 1 : -1;
+        helicopters.push({
+          x: Math.random() * width,
+          y: 65 + Math.random() * (groundY * 0.36),
+          vx: dir * (28 + Math.random() * 34),
+          dir,
+          scale: 0.65 + Math.random() * 0.5,
+          rotorPhase: Math.random() * Math.PI * 2,
+          bobPhase: Math.random() * Math.PI * 2,
+          strobePhase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. REALISTIC DESTRUCTION & SEISMIC EFFECTS HELPERS
+    // -------------------------------------------------------------------------
+    function spawnParticles(x, y, color, count = 16, speed = 220, size = 3.5) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const spd = (0.25 + Math.random() * 0.75) * speed;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * spd,
+          vy: Math.sin(angle) * spd - 45,
+          gravity: 340,
+          life: 0.4 + Math.random() * 0.5,
+          maxLife: 0.9,
+          color,
+          size: size * (0.6 + Math.random() * 0.8),
+          type: 'SPARK'
+        });
+      }
+    }
+
+    function spawnGlassAndDebris(x, y, count = 18) {
+      for (let i = 0; i < count; i++) {
+        const isGlass = Math.random() < 0.58;
+        particles.push({
+          x: x + (Math.random() - 0.5) * 32,
+          y: y + (Math.random() - 0.5) * 40,
+          vx: (Math.random() - 0.5) * 260,
+          vy: -60 - Math.random() * 210,
+          gravity: 540,
+          life: 0.9 + Math.random() * 0.8,
+          maxLife: 1.7,
+          color: isGlass ? '#bae6fd' : '#475569',
+          size: isGlass ? 3.5 + Math.random() * 3.5 : 5 + Math.random() * 6,
+          angle: Math.random() * Math.PI * 2,
+          vAngle: (Math.random() - 0.5) * 14,
+          type: isGlass ? 'GLASS' : 'CONCRETE'
+        });
+      }
+    }
+
+    function spawnDustPlume(x, y, spread = 90, count = 14) {
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: x + (Math.random() - 0.5) * spread,
+          y: y - Math.random() * 14,
+          vx: (Math.random() - 0.5) * 95,
+          vy: -25 - Math.random() * 65,
+          gravity: -18,
+          life: 1.1 + Math.random() * 0.9,
+          maxLife: 2.0,
+          color: Math.random() < 0.5 ? 'rgba(148, 163, 184, 0.36)' : 'rgba(100, 116, 139, 0.32)',
+          size: 16 + Math.random() * 22,
+          type: 'SMOKE'
+        });
+      }
+    }
+
+    function spawnShockwave(x, y, color, maxRadius = 160) {
+      shockwaves.push({
+        x,
+        y,
+        radius: 12,
+        maxRadius,
+        color,
+        life: 0.42,
+        maxLife: 0.42
+      });
+    }
+
+    function addFloatingText(x, y, text, color = '#38bdf8') {
+      floatingTexts.push({
+        x,
+        y,
+        text,
+        color,
+        vy: -52,
+        life: 1.15
+      });
+    }
+
+    function triggerShake(duration, intensity) {
+      shakeTimer = Math.max(shakeTimer, duration);
+      shakeIntensity = Math.max(shakeIntensity, intensity);
+    }
+
+    function addGroundCrack(x, radius = 120) {
+      const segments = [];
+      let cx = x - radius * 0.5;
+      let cy = groundY + 3;
+      for (let i = 0; i <= 7; i++) {
+        segments.push({ x: cx, y: cy });
+        cx += radius / 7;
+        cy = groundY + 2 + Math.random() * 14;
+      }
+      groundCracks.push({
+        segments,
+        life: 7.5,
+        maxLife: 7.5
+      });
+    }
+
+    function addBuildingStructuralFracture(b, impactX, impactY) {
+      if (b.cracks.length < 7) {
+        const startX = Math.max(6, Math.min(b.w - 6, impactX - b.x));
+        const startY = Math.max(12, Math.min(b.h - 12, impactY - (groundY - b.h)));
+        const pts = [{ rx: startX, ry: startY }];
+        let cx = startX;
+        let cy = startY;
+        for (let s = 0; s < 4; s++) {
+          cx = Math.max(4, Math.min(b.w - 4, cx + (Math.random() - 0.5) * 26));
+          cy = Math.max(8, Math.min(b.h - 8, cy + (Math.random() - 0.35) * 34));
+          pts.push({ rx: cx, ry: cy });
+        }
+        b.cracks.push({ pts, hasRebar: Math.random() < 0.65 });
+      }
+
+      if (b.hp < b.maxHp * 0.68 && b.fires.length < 4) {
+        b.fires.push({
+          rx: 12 + Math.random() * (b.w - 24),
+          ry: 20 + Math.random() * (b.h - 36),
+          size: 8 + Math.random() * 10,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function damageCityAt(x, radius, dmg) {
+      for (const b of buildings) {
+        if (b.collapsed) continue;
+        const center = b.x + b.w * 0.5;
+        const dist = Math.abs(center - x);
+        if (dist <= radius) {
+          const factor = 1 - dist / radius;
+          b.hp = Math.max(0, b.hp - dmg * factor);
+
+          for (const w of b.windows) {
+            if (!w.broken && Math.random() < 0.25 * factor) {
+              w.broken = true;
+            }
+          }
+
+          if (Math.random() < 0.45 * factor) {
+            addBuildingStructuralFracture(b, x, groundY - Math.random() * b.h * 0.75);
+          }
+
+          if (b.hp <= 0) {
+            b.hp = 0;
+            b.collapsed = true;
+            b.collapseProgress = 0.05;
+            sfx.metallicCrash();
+            triggerShake(0.35, 13);
+            spawnGlassAndDebris(center, groundY - b.h * 0.5, 22);
+            spawnDustPlume(center, groundY, b.w * 1.3, 18);
+          }
+        }
+      }
+    }
+
+    function getCityIntegrity() {
+      if (buildings.length === 0) return 100;
+      let total = 0;
+      let maxTotal = 0;
+      for (const b of buildings) {
+        total += b.hp;
+        maxTotal += b.maxHp;
+      }
+      return Math.max(0, Math.round((total / maxTotal) * 100));
+    }
+
+    function triggerSeismicImpact(x, power = 1.0, label = null) {
+      const massBonus = selectedJaegerSpec.id === 'cherno' ? 1.28 : 1.0;
+      const radius = 145 * power * massBonus;
+      sfx.seismicThud();
+      triggerShake(0.32 * power, 13 * power);
+      addGroundCrack(x, radius * 1.2);
+      spawnShockwave(x, groundY - 4, '#94a3b8', radius * 1.15);
+      spawnDustPlume(x, groundY, radius * 1.2, Math.round(14 * power));
+      spawnGlassAndDebris(x, groundY - 35, Math.round(12 * power));
+      damageCityAt(x, radius, 54 * power * massBonus);
+
+      if (label) {
+        addFloatingText(x, groundY - 42, label, '#fbbf24');
+      }
+
+      if (godzilla && godzilla.hp > 0 && Math.abs(godzilla.x - x) < radius * 0.85) {
+        godzilla.vx = Math.sign(godzilla.x - x || 1) * 145 * power;
+        damageGodzilla(42 * power * massBonus, '#fbbf24', 'SEISMIC SLAM!');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. BATTLE START & CH-47 CHINOOK AIRLIFT DROP INTRO
+    // -------------------------------------------------------------------------
+    function startBattle() {
+      sfx.init();
+      document.getElementById('hangarModal').classList.add('hidden');
+      document.getElementById('pauseModal').classList.add('hidden');
+      document.getElementById('endModal').classList.add('hidden');
+      document.getElementById('battleHud').classList.remove('hidden');
+      document.getElementById('atomicWarningBanner').classList.add('hidden');
+      document.getElementById('shutdownBanner').classList.add('hidden');
+      document.getElementById('criticalVignette').classList.add('hidden');
+
+      generateCityAndStars();
+
+      const dropX = Math.max(150, width * 0.24);
+      const dropStartY = 235;
+
+      jaeger = {
+        spec: selectedJaegerSpec,
+        x: dropX,
+        y: dropStartY,
+        vx: 0,
+        vy: 0,
+        width: 66,
+        height: 158,
+        facing: 1,
+        hp: selectedJaegerSpec.maxHp,
+        maxHp: selectedJaegerSpec.maxHp,
+        energy: 100,
+        maxEnergy: 100,
+        grounded: false,
+        walkCycle: 0,
+        stepTimer: 0,
+        kneeCompression: 0,
+        jumpThrusterTimer: 0,
+        plasmaMorph: 0,
+        plateMorph: 0,
+        chestBayMorph: 0,
+        missilesFired: false,
+        invulnTimer: 0,
+        dodgeTimer: 0,
+        shutdownTimer: 0,
+        collapseStage: 0,
+        tiltAngle: 0,
+        victoryStage: 0,
+        victoryTimer: 0,
+        swordDeploy: 0,
+        unibeamTimer: 0,
+        activeAction: null,
+        actionTimer: 0,
+        actionDuration: 0
+      };
+
+      godzilla = {
+        x: Math.min(width - 150, width * 0.78),
+        y: groundY,
+        vx: 0,
+        width: 112,
+        height: 205,
+        facing: -1,
+        hp: 2600,
+        maxHp: 2600,
+        atomicCharge: 0,
+        enraged: false,
+        frozenTimer: 0,
+        hurtFlash: 0,
+        walkCycle: 0,
+        aiState: 'ADVANCE',
+        aiTimer: 1.4,
+        beamProgress: 0,
+        beamLockedDir: -1,
+        collapseAngle: 0,
+        finisherStage: 0,
+        finisherTimer: 0
+      };
+
+      // Initialize 4-Chopper CH-47 Chinook Carrier Squadron
+      chinookSquadron = [
+        { offsetX: -95, offsetY: -225, anchorX: -24, anchorY: -138, rotorPhase: 0.0, scale: 0.92 },
+        { offsetX: -32, offsetY: -248, anchorX: -12, anchorY: -146, rotorPhase: 1.4, scale: 1.0 },
+        { offsetX:  32, offsetY: -248, anchorX:  12, anchorY: -146, rotorPhase: 2.8, scale: 1.0 },
+        { offsetX:  95, offsetY: -225, anchorX:  24, anchorY: -138, rotorPhase: 4.1, scale: 0.92 }
+      ];
+
+      introState = {
+        phase: 'CARRY',
+        timer: 2.3,
+        formationX: -140,
+        formationY: 235,
+        targetX: dropX,
+        cablesAttached: true,
+        cables: []
+      };
+
+      document.getElementById('introBanner').classList.remove('hidden');
+      document.getElementById('introSubtext').textContent = 'CH-47 Chinook squadron approaching coastal perimeter...';
+
+      // 33% chance per battle for a Winged Kaiju to drop a throwable Cargo Ship
+      cargoShipObj = null;
+      if (Math.random() < 0.33) {
+        flyingKaijuEvent = {
+          triggerDelay: 4.5 + Math.random() * 5.5,
+          active: false,
+          x: width + 180,
+          y: 118,
+          vx: -340,
+          dropTargetX: Math.max(180, Math.min(width * 0.44, dropX + 140)),
+          dropped: false,
+          wingPhase: 0
+        };
+      } else {
+        flyingKaijuEvent = null;
+      }
+
+      bombers = [];
+      particles = [];
+      projectiles = [];
+      shockwaves = [];
+      floatingTexts = [];
+      elapsedTime = 0;
+      gadgetsUsedCount = 0;
+      timeScale = 1.0;
+      shakeTimer = 0;
+      shakeIntensity = 0;
+
+      for (const g of ALL_GADGETS) {
+        cooldowns[g.id] = 0;
+      }
+
+      document.getElementById('hudJaegerBadge').textContent = selectedJaegerSpec.mark;
+      document.getElementById('hudJaegerName').textContent = selectedJaegerSpec.name;
+      document.getElementById('hudReactorLabel').textContent = selectedJaegerSpec.reactor;
+      document.getElementById('hudPhaseBadge').textContent = 'TITANUS GOJIRA';
+
+      renderGadgetDock();
+      updateHud();
+
+      gameState = 'INTRO';
+      sfx.bomberFlyby();
+    }
+
+    function endBattle(victory) {
+      gameState = victory ? 'VICTORY' : 'DEFEAT';
+      timeScale = 1.0;
+      document.getElementById('atomicWarningBanner').classList.add('hidden');
+      document.getElementById('shutdownBanner').classList.add('hidden');
+      document.getElementById('criticalVignette').classList.add('hidden');
+      document.getElementById('introBanner').classList.add('hidden');
+      document.getElementById('endModal').classList.remove('hidden');
+
+      const badge = document.getElementById('endBadge');
+      const title = document.getElementById('endTitle');
+      const sub = document.getElementById('endSubtitle');
+      const rankStatus = document.getElementById('endRankStatus');
+      const unlockNotice = document.getElementById('endUnlockNotice');
+
+      if (victory) {
+        const prevRank = getCurrentPPDCRank(godzillaKills);
+        godzillaKills += 1;
+        const newRank = getCurrentPPDCRank(godzillaKills);
+        const nextRank = getNextPPDCRank(godzillaKills);
+
+        badge.textContent = 'MISSION ACCOMPLISHED';
+        badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-orbitron font-bold tracking-widest mb-3 bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+        title.textContent = 'GODZILLA DEFEATED';
+        sub.textContent = `${selectedJaegerSpec.name} impaled the Alpha Predator and secured the perimeter.`;
+
+        if (newRank.level > prevRank.level) {
+          sfx.powerUp();
+          rankStatus.textContent = `🎖️ PROMOTED TO PPDC ${newRank.title} (${godzillaKills} KILLS)!`;
+          unlockNotice.textContent = `NEW GADGET UNLOCKED: ${newRank.unlockLabel} (Swap in Hangar!)`;
+        } else if (nextRank) {
+          const remaining = nextRank.killsRequired - godzillaKills;
+          rankStatus.textContent = `PPDC ${newRank.title} • ${godzillaKills} TOTAL KILLS`;
+          unlockNotice.textContent = `${remaining} more Godzilla kill${remaining > 1 ? 's' : ''} to reach ${nextRank.title} & unlock ${nextRank.unlockLabel}`;
+        } else {
+          rankStatus.textContent = `MAX RANK: PPDC ${newRank.title} (${godzillaKills} KILLS)`;
+          unlockNotice.textContent = 'All PPDC Jaeger weaponry unlocked!';
+        }
+      } else {
+        const currRank = getCurrentPPDCRank(godzillaKills);
+        const nextRank = getNextPPDCRank(godzillaKills);
+        badge.textContent = 'CRITICAL HULL FAILURE';
+        badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-orbitron font-bold tracking-widest mb-3 bg-rose-500/20 text-rose-300 border border-rose-400/40';
+        title.textContent = 'JAEGER DESTROYED';
+        sub.textContent = 'Godzilla vaporized the fallen hull with his Atomic Breath.';
+        rankStatus.textContent = `PPDC ${currRank.title} • ${godzillaKills} GODZILLA KILLS`;
+        unlockNotice.textContent = nextRank
+          ? `Defeat Godzilla (${nextRank.killsRequired - godzillaKills} kills left) to reach ${nextRank.title}`
+          : 'Maximum PPDC Marshal rank achieved.';
+      }
+
+      renderPPDCRankBanner();
+
+      const mins = String(Math.floor(elapsedTime / 60)).padStart(2, '0');
+      const secs = String(Math.floor(elapsedTime % 60)).padStart(2, '0');
+      document.getElementById('statTime').textContent = `${mins}:${secs}`;
+      document.getElementById('statCity').textContent = `${getCityIntegrity()}%`;
+      document.getElementById('statGadgets').textContent = `${gadgetsUsedCount}`;
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. INTRO SEQUENCE UPDATE (CH-47 CHINOOK SQUADRON DROP)
+    // -------------------------------------------------------------------------
+    function updateIntro(dt) {
+      if (!introState || !jaeger) return;
+
+      for (const ch of chinookSquadron) {
+        ch.rotorPhase += 28 * dt;
+      }
+
+      if (introState.phase === 'CARRY') {
+        introState.formationX += (introState.targetX - introState.formationX) * Math.min(1, 2.2 * dt);
+        jaeger.x = introState.formationX;
+        jaeger.y = introState.formationY + Math.sin(elapsedTime * 4) * 5;
+        jaeger.kneeCompression = 8;
+
+        if (Math.abs(introState.formationX - introState.targetX) < 6) {
+          introState.phase = 'RELEASE';
+          introState.cablesAttached = false;
+          sfx.powerUp();
+          document.getElementById('introSubtext').textContent = 'HARNESS DETACHED — STANDBY FOR SEISMIC IMPACT!';
+          addFloatingText(jaeger.x, jaeger.y - 165, 'CABLES RELEASED!', '#38bdf8');
+
+          for (const ch of chinookSquadron) {
+            const sx = introState.formationX + ch.offsetX;
+            const sy = introState.formationY + ch.offsetY + 12;
+            spawnParticles(sx, sy, '#fbbf24', 10, 140, 3.0);
+            introState.cables.push({
+              topX: sx,
+              topY: sy,
+              botX: jaeger.x + ch.anchorX,
+              botY: jaeger.y + ch.anchorY,
+              vy: 90,
+              life: 1.2
+            });
+          }
+        }
+      } else if (introState.phase === 'RELEASE') {
+        introState.formationY -= 95 * dt;
+        introState.formationX += 110 * dt;
+
+        jaeger.vy += 1280 * dt;
+        jaeger.y += jaeger.vy * dt;
+
+        for (const c of introState.cables) {
+          c.topX += 110 * dt;
+          c.topY -= 95 * dt;
+          c.botX += 110 * dt;
+          c.botY -= 165 * dt;
+          c.life -= dt;
+        }
+        introState.cables = introState.cables.filter((c) => c.life > 0);
+
+        if (jaeger.y >= groundY) {
+          jaeger.y = groundY;
+          jaeger.vy = 0;
+          jaeger.grounded = true;
+          jaeger.kneeCompression = 18;
+          introState.phase = 'LANDED';
+          introState.timer = 1.1;
+          document.getElementById('introSubtext').textContent = 'TOUCHDOWN CONFIRMED — ENGAGING KAIJU!';
+          triggerSeismicImpact(jaeger.x, 1.35, 'JAEGER DEPLOYED!');
+          sfx.godzillaRoar();
+        }
+      } else if (introState.phase === 'LANDED') {
+        introState.formationY -= 140 * dt;
+        introState.formationX += 180 * dt;
+        for (const c of introState.cables) {
+          c.topX += 180 * dt;
+          c.topY -= 140 * dt;
+          c.botX += 180 * dt;
+          c.botY -= 210 * dt;
+          c.life -= dt;
+        }
+        introState.cables = introState.cables.filter((c) => c.life > 0);
+        jaeger.kneeCompression = Math.max(0, jaeger.kneeCompression - 18 * dt);
+        introState.timer -= dt;
+        if (introState.timer <= 0) {
+          introState.cables = [];
+          chinookSquadron = [];
+          document.getElementById('introBanner').classList.add('hidden');
+          gameState = 'PLAYING';
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. JAEGER UPDATE, GADGETS & COMBAT
+    // -------------------------------------------------------------------------
+    function updateJaeger(dt) {
+      if (!jaeger) return;
+
+      if (jaeger.invulnTimer > 0) jaeger.invulnTimer = Math.max(0, jaeger.invulnTimer - dt);
+      if (jaeger.dodgeTimer > 0) jaeger.dodgeTimer = Math.max(0, jaeger.dodgeTimer - dt);
+      if (jaeger.jumpThrusterTimer > 0) jaeger.jumpThrusterTimer = Math.max(0, jaeger.jumpThrusterTimer - dt);
+      if (jaeger.kneeCompression > 0) jaeger.kneeCompression = Math.max(0, jaeger.kneeCompression - 26 * dt);
+
+      if (jaeger.unibeamTimer > 0) {
+        jaeger.unibeamTimer = Math.max(0, jaeger.unibeamTimer - dt);
+        triggerShake(0.1, 10);
+        const beamY = jaeger.y - 110 + jaeger.kneeCompression;
+        if (godzilla && godzilla.hp > 0 && Math.sign(godzilla.x - jaeger.x) === jaeger.facing) {
+          damageGodzilla(380 * jaeger.spec.damageMult * dt, '#fbbf24');
+          if (Math.random() < 0.6) {
+            spawnParticles(godzilla.x - godzilla.facing * 24, beamY, '#fbbf24', 4, 240, 3.8);
+          }
+        }
+        damageCityAt(jaeger.x + jaeger.facing * 320, 280, 48 * dt);
+      }
+
+      // Victory Cutscene: Godzilla falls, Jaeger idles 2s, pulls Chain Sword & stabs chest!
+      if (godzilla && godzilla.hp <= 0 && jaeger.hp > 0) {
+        jaeger.vx = 0;
+        jaeger.activeAction = null;
+        jaeger.plasmaMorph = Math.max(0, jaeger.plasmaMorph - 5 * dt);
+        if (!jaeger.grounded) {
+          jaeger.vy += 1120 * dt;
+          jaeger.y += jaeger.vy * dt;
+          if (jaeger.y >= groundY) {
+            jaeger.y = groundY;
+            jaeger.vy = 0;
+            jaeger.grounded = true;
+          }
+        }
+
+        const dirToGodzilla = Math.sign(godzilla.x - jaeger.x || jaeger.facing);
+        jaeger.facing = dirToGodzilla;
+
+        if (jaeger.victoryStage === 1) {
+          // Stage 1: Wait for Godzilla to fall & stand idle for 2.0 seconds
+          jaeger.victoryTimer -= dt;
+          if (jaeger.victoryTimer <= 0) {
+            jaeger.victoryStage = 2;
+            jaeger.victoryTimer = 0.75;
+            sfx.swordSlash();
+            addFloatingText(jaeger.x, jaeger.y - jaeger.height - 20, 'CHAIN SWORD DEPLOYED', '#fbbf24');
+          }
+        } else if (jaeger.victoryStage === 2) {
+          // Stage 2: Pull out & ignite Chain Sword
+          jaeger.swordDeploy = Math.min(1, jaeger.swordDeploy + 2.4 * dt);
+          jaeger.victoryTimer -= dt;
+          if (jaeger.victoryTimer <= 0) {
+            jaeger.victoryStage = 3;
+          }
+        } else if (jaeger.victoryStage === 3) {
+          // Stage 3: Stride up to the fallen Godzilla's chest
+          jaeger.swordDeploy = 1;
+          const targetX = godzilla.x - dirToGodzilla * 68;
+          const dist = targetX - jaeger.x;
+          if (Math.abs(dist) > 10) {
+            jaeger.x += Math.sign(dist) * 145 * dt;
+            jaeger.walkCycle += 4.5 * dt;
+            jaeger.stepTimer += dt;
+            if (jaeger.stepTimer >= 0.65) {
+              jaeger.stepTimer = 0;
+              jaeger.kneeCompression = 6;
+              sfx.heavyStep();
+              triggerShake(0.12, 4.5);
+            }
+          } else {
+            jaeger.x = targetX;
+            jaeger.victoryStage = 4;
+            jaeger.victoryTimer = 0.55;
+            jaeger.kneeCompression = 15;
+            sfx.swordSlash();
+            sfx.explosion();
+            triggerShake(0.65, 22);
+            spawnShockwave(godzilla.x - dirToGodzilla * 15, groundY - 26, '#fbbf24', 240);
+            spawnParticles(godzilla.x - dirToGodzilla * 15, groundY - 26, '#fbbf24', 45, 320, 4.8);
+            spawnParticles(godzilla.x - dirToGodzilla * 15, groundY - 26, '#38bdf8', 35, 280, 4.2);
+            addFloatingText(godzilla.x, groundY - 75, 'FINISHING STRIKE!', '#fbbf24');
+          }
+        } else if (jaeger.victoryStage === 4) {
+          // Stage 4: Hold chest-stab pose briefly before Victory screen
+          jaeger.victoryTimer -= dt;
+          if (jaeger.victoryTimer <= 0) {
+            jaeger.victoryStage = 5;
+            endBattle(true);
+          }
+        }
+        return;
+      }
+
+      // Fatal Collapse Sequence (when HP === 0)
+      if (jaeger.hp <= 0) {
+        jaeger.vx = 0;
+        jaeger.activeAction = null;
+        jaeger.plasmaMorph = Math.max(0, jaeger.plasmaMorph - 5 * dt);
+        if (!jaeger.grounded) {
+          jaeger.vy += 1120 * dt;
+          jaeger.y += jaeger.vy * dt;
+          if (jaeger.y >= groundY) {
+            jaeger.y = groundY;
+            jaeger.vy = 0;
+            jaeger.grounded = true;
+          }
+        }
+        if (jaeger.collapseStage === 1) {
+          jaeger.tiltAngle += jaeger.facing * 1.35 * dt;
+          if (Math.abs(jaeger.tiltAngle) >= Math.PI * 0.47) {
+            jaeger.tiltAngle = jaeger.facing * Math.PI * 0.47;
+            jaeger.collapseStage = 2;
+            sfx.metallicCrash();
+            sfx.seismicThud();
+            triggerShake(0.55, 20);
+            addGroundCrack(jaeger.x + jaeger.facing * 50, 175);
+            spawnDustPlume(jaeger.x + jaeger.facing * 50, groundY, 170, 22);
+            damageCityAt(jaeger.x + jaeger.facing * 50, 130, 55);
+            if (godzilla && godzilla.hp > 0) {
+              godzilla.finisherStage = 1;
+              godzilla.finisherTimer = 1.45;
+              godzilla.aiState = 'FINISHER_CHARGE';
+              sfx.godzillaRoar();
+            }
+          }
+        }
+        return;
+      }
+
+      // Reactor Shutdown Recovery
+      if (jaeger.shutdownTimer > 0) {
+        jaeger.shutdownTimer -= dt;
+        jaeger.vx *= Math.max(0, 1 - 6 * dt);
+        jaeger.kneeCompression = 12;
+        if (Math.random() < 0.35) {
+          spawnParticles(jaeger.x + (Math.random() - 0.5) * 34, jaeger.y - 95, '#fbbf24', 2, 95, 2.5);
+        }
+        if (jaeger.shutdownTimer <= 0) {
+          jaeger.shutdownTimer = 0;
+          jaeger.kneeCompression = 0;
+          document.getElementById('shutdownBanner').classList.add('hidden');
+          document.getElementById('criticalVignette').classList.add('hidden');
+          sfx.powerUp();
+          addFloatingText(jaeger.x, jaeger.y - jaeger.height - 16, 'REACTOR ONLINE!', '#38bdf8');
+        }
+      } else {
+        // Regenerate reactor energy
+        jaeger.energy = Math.min(jaeger.maxEnergy, jaeger.energy + jaeger.spec.energyRegen * dt);
+      }
+
+      // Active Gadget Animation State
+      if (jaeger.activeAction) {
+        jaeger.actionTimer -= dt;
+        if (jaeger.activeAction === 'PLASMA_MORPH') {
+          const progress = 1 - Math.max(0, jaeger.actionTimer / (jaeger.actionDuration || 0.44));
+          jaeger.plasmaMorph = progress < 0.72 ? Math.min(1, progress / 0.42) : Math.max(0, (1 - progress) / 0.28);
+          jaeger.plateMorph = Math.max(0, jaeger.plateMorph - 5.5 * dt);
+          jaeger.chestBayMorph = Math.max(0, jaeger.chestBayMorph - 4.5 * dt);
+          if (!jaeger.plasmaFired && progress >= 0.45) {
+            jaeger.plasmaFired = true;
+            firePlasmaBolt();
+          }
+        } else if (jaeger.activeAction === 'SHOCKWAVE_MORPH') {
+          const progress = 1 - Math.max(0, jaeger.actionTimer / (jaeger.actionDuration || 0.52));
+          jaeger.plateMorph = progress < 0.74 ? Math.min(1, progress / 0.38) : Math.max(0, (1 - progress) / 0.26);
+          jaeger.plasmaMorph = Math.max(0, jaeger.plasmaMorph - 5.5 * dt);
+          jaeger.chestBayMorph = Math.max(0, jaeger.chestBayMorph - 4.5 * dt);
+          if (!jaeger.shockwaveFired && progress >= 0.44) {
+            jaeger.shockwaveFired = true;
+            fireShockwaveDisrupterWave();
+          }
+        } else if (jaeger.activeAction === 'CHEST_MISSILES') {
+          const progress = 1 - Math.max(0, jaeger.actionTimer / (jaeger.actionDuration || 0.78));
+          jaeger.chestBayMorph = progress < 0.76 ? Math.min(1, progress / 0.34) : Math.max(0, (1 - progress) / 0.24);
+          jaeger.plasmaMorph = Math.max(0, jaeger.plasmaMorph - 5.5 * dt);
+          jaeger.plateMorph = Math.max(0, jaeger.plateMorph - 5.5 * dt);
+          if (!jaeger.missilesFired && progress >= 0.40) {
+            jaeger.missilesFired = true;
+            fireAntiKaijuSalvo();
+          }
+        } else {
+          jaeger.plasmaMorph = Math.max(0, jaeger.plasmaMorph - 5.5 * dt);
+          jaeger.plateMorph = Math.max(0, jaeger.plateMorph - 5.5 * dt);
+          jaeger.chestBayMorph = Math.max(0, jaeger.chestBayMorph - 4.5 * dt);
+        }
+
+        if (jaeger.actionTimer <= 0) {
+          jaeger.activeAction = null;
+        }
+      } else {
+        jaeger.plasmaMorph = Math.max(0, jaeger.plasmaMorph - 5.5 * dt);
+        jaeger.plateMorph = Math.max(0, jaeger.plateMorph - 5.5 * dt);
+        jaeger.chestBayMorph = Math.max(0, jaeger.chestBayMorph - 4.5 * dt);
+      }
+
+      // Heavy Multi-Million-Ton Horizontal Momentum & Stride
+      if (jaeger.shutdownTimer <= 0 && jaeger.dodgeTimer <= 0 && jaeger.activeAction !== 'ROCKET_PUNCH') {
+        let moveDir = 0;
+        if (keys.left) moveDir -= 1;
+        if (keys.right) moveDir += 1;
+
+        if (moveDir !== 0) {
+          jaeger.facing = moveDir;
+          const targetVx = moveDir * jaeger.spec.speed;
+          jaeger.vx += (targetVx - jaeger.vx) * Math.min(1, 3.4 * dt);
+
+          if (jaeger.grounded) {
+            jaeger.walkCycle += (jaeger.spec.speed / 26) * dt;
+            jaeger.stepTimer += dt;
+            if (jaeger.stepTimer >= 0.78) {
+              jaeger.stepTimer = 0;
+              jaeger.kneeCompression = 7;
+              sfx.heavyStep();
+              triggerShake(0.14, 5.2);
+              spawnDustPlume(jaeger.x, groundY, 44, 4);
+            }
+          }
+        } else {
+          jaeger.vx += (0 - jaeger.vx) * Math.min(1, 3.4 * dt);
+          if (Math.abs(jaeger.vx) < 2) jaeger.vx = 0;
+        }
+
+        // Jump with Dorsal Jet Thrusters
+        if (keys.up && jaeger.grounded) {
+          jaeger.grounded = false;
+          jaeger.vy = -565;
+          jaeger.jumpThrusterTimer = 0.62;
+          sfx.rocketPunch();
+          spawnParticles(jaeger.x - jaeger.facing * 18, jaeger.y - 88, '#38bdf8', 22, 220, 4.0);
+          spawnParticles(jaeger.x - jaeger.facing * 18, jaeger.y - 88, '#fbbf24', 14, 180, 3.2);
+        }
+      }
+
+      // Dorsal Jet Thruster continuous exhaust plume during ascent
+      if (!jaeger.grounded && jaeger.jumpThrusterTimer > 0 && Math.random() < 0.85) {
+        spawnParticles(
+          jaeger.x - jaeger.facing * 20 + (Math.random() - 0.5) * 8,
+          jaeger.y - 85 + jaeger.kneeCompression,
+          Math.random() < 0.6 ? '#38bdf8' : '#fbbf24',
+          2,
+          130,
+          3.4
+        );
+      }
+
+      // Integrate Position & Gravity
+      jaeger.x += jaeger.vx * dt;
+      jaeger.x = Math.max(58, Math.min(width - 58, jaeger.x));
+
+      if (!jaeger.grounded) {
+        jaeger.vy += 1120 * dt;
+        jaeger.y += jaeger.vy * dt;
+        if (jaeger.y >= groundY) {
+          jaeger.y = groundY;
+          jaeger.vy = 0;
+          jaeger.grounded = true;
+          jaeger.kneeCompression = 16;
+          triggerSeismicImpact(jaeger.x, 1.0, 'SEISMIC LANDING!');
+        }
+      }
+    }
+
+    function firePlasmaBolt() {
+      sfx.plasmaShot();
+      const muzzleX = jaeger.x + jaeger.facing * 64;
+      const muzzleY = jaeger.y - 104 + jaeger.kneeCompression;
+      jaeger.vx = -jaeger.facing * 85;
+      spawnShockwave(muzzleX, muzzleY, '#38bdf8', 68);
+      spawnParticles(muzzleX, muzzleY, '#38bdf8', 18, 220, 3.6);
+      projectiles.push({
+        type: 'PLASMA',
+        x: muzzleX,
+        y: muzzleY,
+        vx: jaeger.facing * 680,
+        vy: 0,
+        radius: 16,
+        dmg: 145 * jaeger.spec.damageMult,
+        color: '#38bdf8',
+        life: 2.0
+      });
+    }
+
+    function fireShockwaveDisrupterWave() {
+      sfx.shockwavePlate();
+      const plateX = jaeger.x + jaeger.facing * 66;
+      const plateY = jaeger.y - 104 + jaeger.kneeCompression;
+      jaeger.vx = -jaeger.facing * 145;
+      triggerShake(0.36, 15);
+      spawnShockwave(plateX, plateY, '#2dd4bf', 120);
+      spawnParticles(plateX, plateY, '#2dd4bf', 26, 260, 4.0);
+      spawnParticles(plateX, plateY, '#99f6e4', 16, 210, 3.4);
+
+      projectiles.push({
+        type: 'SHOCKWAVE_PULSE',
+        x: plateX,
+        y: plateY,
+        vx: jaeger.facing * 740,
+        vy: 0,
+        radius: 42,
+        dmg: 265 * jaeger.spec.damageMult,
+        color: '#2dd4bf',
+        life: 1.4
+      });
+    }
+
+    function fireAntiKaijuSalvo() {
+      sfx.rocketPunch();
+      sfx.plasmaMorph();
+      const chestX = jaeger.x + jaeger.facing * 20;
+      const chestY = jaeger.y - 116 + jaeger.kneeCompression;
+      jaeger.vx = -jaeger.facing * 95;
+      triggerShake(0.32, 12);
+      spawnShockwave(chestX, chestY, '#f59e0b', 75);
+      spawnParticles(chestX, chestY, '#f59e0b', 22, 210, 3.6);
+
+      for (let m = 0; m < 6; m++) {
+        const spreadAngle = (-0.28 + m * 0.11);
+        const speed = 560 + (m % 2) * 55;
+        projectiles.push({
+          type: 'AKM_MISSILE',
+          x: chestX + (m % 2) * jaeger.facing * 6,
+          y: chestY - 8 + m * 3.5,
+          vx: jaeger.facing * Math.cos(spreadAngle) * speed,
+          vy: Math.sin(spreadAngle) * speed - 45,
+          dmg: 54 * jaeger.spec.damageMult,
+          color: '#f59e0b',
+          life: 2.2
+        });
+      }
+    }
+
+    function triggerGadget(id) {
+      if (gameState !== 'PLAYING' || !jaeger || jaeger.hp <= 0) return;
+      if (jaeger.shutdownTimer > 0) {
+        addFloatingText(jaeger.x, jaeger.y - 165, 'REACTOR OFFLINE!', '#f87171');
+        return;
+      }
+
+      const g = ALL_GADGETS.find((item) => item.id === id);
+      if (!g) return;
+
+      if (g.exclusiveJaeger && jaeger.spec.id !== g.exclusiveJaeger) {
+        addFloatingText(jaeger.x, jaeger.y - 168, 'STRIKER EUREKA EXCLUSIVE!', '#f59e0b');
+        return;
+      }
+
+      if (!isGadgetUnlocked(g)) {
+        addFloatingText(jaeger.x, jaeger.y - 168, `LOCKED — REACH ${g.unlockRankName}!`, '#f59e0b');
+        return;
+      }
+
+      if ((cooldowns[id] || 0) > 0) return;
+
+      // Cargo Ship Toss requires the ship to be lying on the ground beside the Jaeger
+      if (id === 'cargoShip') {
+        if (!cargoShipObj || !cargoShipObj.onGround) {
+          addFloatingText(jaeger.x, jaeger.y - 165, 'NO CARGO SHIP NEARBY!', '#94a3b8');
+          return;
+        }
+        if (Math.abs(jaeger.x - cargoShipObj.x) > 155) {
+          addFloatingText(jaeger.x, jaeger.y - 165, 'MOVE CLOSER TO SHIP!', '#38bdf8');
+          return;
+        }
+      }
+
+      if (jaeger.energy < g.energyCost) {
+        addFloatingText(jaeger.x, jaeger.y - 165, 'LOW REACTOR POWER!', '#fbbf24');
+        return;
+      }
+
+      jaeger.energy -= g.energyCost;
+      cooldowns[id] = g.cooldown;
+      gadgetsUsedCount += 1;
+
+      if (id === 'thrusterDodge') {
+        jaeger.dodgeTimer = 0.28;
+        jaeger.invulnTimer = 0.45;
+        const dodgeDir = keys.left ? -1 : keys.right ? 1 : jaeger.facing;
+        jaeger.facing = dodgeDir;
+        jaeger.vx = dodgeDir * 540;
+        sfx.rocketPunch();
+        spawnParticles(jaeger.x - dodgeDir * 24, jaeger.y - 95, '#34d399', 24, 240, 4.0);
+        addFloatingText(jaeger.x, jaeger.y - 165, 'THRUSTER DODGE!', '#34d399');
+        return;
+      }
+
+      if (id === 'antiKaijuMissiles') {
+        jaeger.activeAction = 'CHEST_MISSILES';
+        jaeger.actionDuration = 0.78;
+        jaeger.actionTimer = 0.78;
+        jaeger.missilesFired = false;
+        sfx.plasmaMorph();
+        addFloatingText(jaeger.x, jaeger.y - 170, 'CHEST LAUNCHER DEPLOYING!', '#f59e0b');
+        return;
+      }
+
+      if (id === 'rocketPunch') {
+        jaeger.activeAction = 'ROCKET_PUNCH';
+        jaeger.actionDuration = 0.36;
+        jaeger.actionTimer = 0.36;
+        jaeger.vx = jaeger.facing * 440;
+        sfx.rocketPunch();
+        spawnParticles(jaeger.x - jaeger.facing * 20, jaeger.y - 102, '#f97316', 24, 260, 4.2);
+
+        if (godzilla && godzilla.hp > 0 && Math.abs(godzilla.x - jaeger.x) <= 230) {
+          godzilla.vx = jaeger.facing * 260;
+          damageGodzilla(195 * jaeger.spec.damageMult, '#f97316', 'ELBOW ROCKET!');
+          triggerShake(0.32, 14);
+        }
+        return;
+      }
+
+      if (id === 'plasmaCaster') {
+        jaeger.activeAction = 'PLASMA_MORPH';
+        jaeger.actionDuration = 0.44;
+        jaeger.actionTimer = 0.44;
+        jaeger.plasmaFired = false;
+        sfx.plasmaMorph();
+        addFloatingText(jaeger.x, jaeger.y - 168, 'PLASMA CASTER MORPH!', '#38bdf8');
+        return;
+      }
+
+      if (id === 'chainSword') {
+        jaeger.activeAction = 'CHAIN_SWORD';
+        jaeger.actionDuration = 0.34;
+        jaeger.actionTimer = 0.34;
+        sfx.swordSlash();
+        const slashX = jaeger.x + jaeger.facing * 95;
+        spawnShockwave(slashX, jaeger.y - 95, '#fbbf24', 110);
+        spawnParticles(slashX, jaeger.y - 95, '#fbbf24', 22, 240, 3.6);
+
+        if (godzilla && godzilla.hp > 0 && Math.abs(godzilla.x - jaeger.x) <= 175) {
+          damageGodzilla(225 * jaeger.spec.damageMult, '#fbbf24', 'CHAIN SWORD SLASH!');
+          triggerShake(0.26, 11);
+        }
+        return;
+      }
+
+      if (id === 'cryoCannon') {
+        jaeger.activeAction = 'PLASMA_MORPH';
+        jaeger.actionDuration = 0.38;
+        jaeger.actionTimer = 0.38;
+        jaeger.plasmaFired = true;
+        sfx.cryoBlast();
+        projectiles.push({
+          type: 'CRYO',
+          x: jaeger.x + jaeger.facing * 60,
+          y: jaeger.y - 102,
+          vx: jaeger.facing * 620,
+          vy: 0,
+          radius: 18,
+          dmg: 95 * jaeger.spec.damageMult,
+          color: '#67e8f9',
+          life: 2.0
+        });
+        return;
+      }
+
+      if (id === 'nuclearEmp') {
+        sfx.nuclearEmp();
+        triggerShake(0.45, 17);
+        spawnShockwave(jaeger.x, jaeger.y - 90, '#c084fc', 360);
+        spawnParticles(jaeger.x, jaeger.y - 90, '#c084fc', 42, 310, 4.4);
+        addFloatingText(jaeger.x, jaeger.y - 172, 'VORTEX EMP DISCHARGE!', '#c084fc');
+
+        if (godzilla && godzilla.hp > 0 && Math.abs(godzilla.x - jaeger.x) <= 370) {
+          godzilla.atomicCharge = 0;
+          if (godzilla.aiState === 'CHARGE_BREATH' || godzilla.aiState === 'FIRE_BREATH') {
+            godzilla.aiState = 'ADVANCE';
+            godzilla.aiTimer = 1.4;
+            godzilla.beamProgress = 0;
+            document.getElementById('atomicWarningBanner').classList.add('hidden');
+            addFloatingText(godzilla.x, godzilla.y - 220, 'ATOMIC BREATH DISRUPTED!', '#c084fc');
+          }
+          damageGodzilla(150 * jaeger.spec.damageMult, '#c084fc', 'EMP SHOCK!');
+        }
+        return;
+      }
+
+      if (id === 'b2Bomber') {
+        sfx.bomberFlyby();
+        const dir = godzilla && godzilla.x >= jaeger.x ? 1 : -1;
+        bombers.push({
+          x: dir === 1 ? -140 : width + 140,
+          y: 92,
+          vx: dir * 560,
+          dir,
+          bombsDropped: 0,
+          dropTimer: 0
+        });
+        addFloatingText(jaeger.x, jaeger.y - 172, 'B-2 SPIRIT AIRSTRIKE INBOUND!', '#f43f5e');
+        return;
+      }
+
+      if (id === 'cargoShip' && cargoShipObj && cargoShipObj.onGround) {
+        jaeger.activeAction = 'THROW_SHIP';
+        jaeger.actionDuration = 0.45;
+        jaeger.actionTimer = 0.45;
+        const throwDir = godzilla ? Math.sign(godzilla.x - jaeger.x || jaeger.facing) : jaeger.facing;
+        jaeger.facing = throwDir;
+        cargoShipObj.onGround = false;
+        cargoShipObj = null;
+
+        sfx.rocketPunch();
+        sfx.seismicThud();
+        triggerShake(0.35, 14);
+        addFloatingText(jaeger.x, jaeger.y - 175, 'CARGO SHIP HURLED!', '#38bdf8');
+
+        projectiles.push({
+          type: 'CARGO_SHIP',
+          x: jaeger.x + throwDir * 55,
+          y: jaeger.y - 115,
+          vx: throwDir * 640,
+          vy: -135,
+          angle: 0,
+          vAngle: throwDir * 7.5,
+          radius: 44,
+          dmg: 480 * jaeger.spec.damageMult,
+          color: '#38bdf8',
+          life: 2.5
+        });
+        return;
+      }
+
+      if (id === 'chestUnibeam') {
+        jaeger.unibeamTimer = 1.65;
+        sfx.chestBeam();
+        triggerShake(0.55, 18);
+        addFloatingText(jaeger.x, jaeger.y - 175, 'CORE UNIBEAM FIRING!', '#fbbf24');
+        return;
+      }
+
+      if (id === 'shockwaveDisrupter') {
+        jaeger.activeAction = 'SHOCKWAVE_MORPH';
+        jaeger.actionDuration = 0.52;
+        jaeger.actionTimer = 0.52;
+        jaeger.shockwaveFired = false;
+        sfx.plasmaMorph();
+        addFloatingText(jaeger.x, jaeger.y - 172, 'SHOCKWAVE PLATE DEPLOYED!', '#2dd4bf');
+        return;
+      }
+
+      if (id === 'railgunBarrage') {
+        sfx.nuclearEmp();
+        triggerShake(0.45, 16);
+        const targetX = godzilla ? godzilla.x : jaeger.x + jaeger.facing * 260;
+        addFloatingText(jaeger.x, jaeger.y - 175, 'ORBITAL RAILGUN STRIKE!', '#818cf8');
+        for (let r = -1; r <= 1; r++) {
+          projectiles.push({
+            type: 'RAILGUN_ROD',
+            x: targetX + r * 52,
+            y: -60 - Math.abs(r) * 90,
+            vx: 0,
+            vy: 1280,
+            radius: 14,
+            dmg: 145 * jaeger.spec.damageMult,
+            color: '#818cf8',
+            life: 2.0
+          });
+        }
+        return;
+      }
+
+      if (id === 'teslaOverload') {
+        sfx.nuclearEmp();
+        sfx.powerUp();
+        triggerShake(0.4, 15);
+        const healAmt = Math.round(jaeger.maxHp * 0.25);
+        jaeger.hp = Math.min(jaeger.maxHp, jaeger.hp + healAmt);
+        spawnShockwave(jaeger.x, jaeger.y - 95, '#a3e635', 280);
+        spawnParticles(jaeger.x, jaeger.y - 95, '#a3e635', 36, 280, 4.2);
+        addFloatingText(jaeger.x, jaeger.y - 175, `TESLA OVERLOAD +${healAmt} HP!`, '#a3e635');
+        if (godzilla && godzilla.hp > 0 && Math.abs(godzilla.x - jaeger.x) <= 340) {
+          godzilla.frozenTimer = Math.max(godzilla.frozenTimer, 1.8);
+          damageGodzilla(235 * jaeger.spec.damageMult, '#a3e635', 'TESLA ARC STUN!');
+        }
+        return;
+      }
+    }
+
+    function performBasicPunch() {
+      if (gameState !== 'PLAYING' || !jaeger || jaeger.hp <= 0 || jaeger.shutdownTimer > 0) return;
+      if (jaeger.activeAction) return;
+
+      jaeger.activeAction = 'BASIC_JAB';
+      jaeger.actionDuration = 0.24;
+      jaeger.actionTimer = 0.24;
+      sfx.heavyStep();
+
+      const punchX = jaeger.x + jaeger.facing * 75;
+      spawnParticles(punchX, jaeger.y - 102, '#38bdf8', 10, 150, 3.0);
+
+      if (godzilla && godzilla.hp > 0 && Math.abs(godzilla.x - jaeger.x) <= 155) {
+        godzilla.vx = jaeger.facing * 95;
+        damageGodzilla(68 * jaeger.spec.damageMult, '#38bdf8', 'HYDRAULIC JAB');
+        triggerShake(0.16, 7);
+      }
+    }
+
+    function damageGodzilla(amount, color = '#38bdf8', label = null) {
+      if (!godzilla || godzilla.hp <= 0) return;
+
+      const mult = godzilla.frozenTimer > 0 ? 1.35 : 1.0;
+      const finalDmg = Math.round(amount * mult);
+      godzilla.hp = Math.max(0, godzilla.hp - finalDmg);
+      godzilla.hurtFlash = 0.12;
+
+      if (!godzilla.enraged && godzilla.hp > 0 && godzilla.hp <= godzilla.maxHp * 0.45) {
+        godzilla.enraged = true;
+        sfx.godzillaRoar();
+        triggerShake(0.45, 16);
+        document.getElementById('hudPhaseBadge').textContent = 'BURNING GOJIRA // ENRAGED';
+        addFloatingText(godzilla.x, godzilla.y - 225, '⚠ GODZILLA ENRAGED!', '#f43f5e');
+      }
+
+      if (label) {
+        addFloatingText(godzilla.x + (Math.random() - 0.5) * 30, godzilla.y - 195, `${label} -${finalDmg}`, color);
+      }
+
+      if (godzilla.hp <= 0 && jaeger && jaeger.victoryStage === 0) {
+        godzilla.hp = 0;
+        godzilla.aiState = 'DEFEATED';
+        godzilla.beamProgress = 0;
+        document.getElementById('atomicWarningBanner').classList.add('hidden');
+        jaeger.victoryStage = 1;
+        jaeger.victoryTimer = 2.0;
+        jaeger.swordDeploy = 0;
+        sfx.godzillaRoar();
+        addFloatingText(godzilla.x, godzilla.y - 210, 'TITAN NEUTRALIZED!', '#34d399');
+      }
+    }
+
+    function damageJaeger(amount, color = '#f43f5e', label = null, canTriggerShutdown = false) {
+      if (!jaeger || jaeger.hp <= 0 || jaeger.invulnTimer > 0) return;
+
+      const finalDmg = Math.round(amount);
+      jaeger.hp = Math.max(0, jaeger.hp - finalDmg);
+      jaeger.invulnTimer = 0.25;
+
+      if (label) {
+        addFloatingText(jaeger.x, jaeger.y - 165, `${label} -${finalDmg}`, color);
+      }
+
+      if (canTriggerShutdown && jaeger.hp > 0 && jaeger.shutdownTimer <= 0 && Math.random() < 0.35) {
+        jaeger.shutdownTimer = 1.6;
+        sfx.powerDown();
+        document.getElementById('shutdownBanner').classList.remove('hidden');
+        document.getElementById('criticalVignette').classList.remove('hidden');
+      }
+
+      if (jaeger.hp <= 0 && jaeger.collapseStage === 0) {
+        jaeger.hp = 0;
+        jaeger.collapseStage = 1;
+        jaeger.shutdownTimer = 0;
+        document.getElementById('shutdownBanner').classList.add('hidden');
+        document.getElementById('criticalVignette').classList.remove('hidden');
+        sfx.powerDown();
+        addFloatingText(jaeger.x, jaeger.y - 170, 'CRITICAL HULL FAILURE!', '#f43f5e');
+      }
+    }
+
+    function updateGodzilla(dt) {
+      if (!godzilla) return;
+
+      if (godzilla.hurtFlash > 0) godzilla.hurtFlash = Math.max(0, godzilla.hurtFlash - dt);
+
+      // Defeated Collapse Animation: Godzilla topples onto the street!
+      if (godzilla.hp <= 0) {
+        const targetAngle = Math.PI * 0.48;
+        if (godzilla.collapseAngle < targetAngle) {
+          godzilla.collapseAngle = Math.min(targetAngle, godzilla.collapseAngle + 1.25 * dt);
+          if (godzilla.collapseAngle >= targetAngle) {
+            sfx.metallicCrash();
+            sfx.seismicThud();
+            triggerShake(0.55, 19);
+            addGroundCrack(godzilla.x + godzilla.facing * 45, 180);
+            spawnDustPlume(godzilla.x + godzilla.facing * 45, groundY, 175, 22);
+            damageCityAt(godzilla.x + godzilla.facing * 45, 130, 50);
+          }
+        }
+        return;
+      }
+
+      // Death Cutscene: Godzilla blasts Atomic Breath onto the fallen Jaeger!
+      if (jaeger && jaeger.hp <= 0 && godzilla.finisherStage > 0) {
+        godzilla.facing = Math.sign(jaeger.x - godzilla.x || -1);
+        if (godzilla.finisherStage === 1) {
+          godzilla.atomicCharge = Math.min(100, godzilla.atomicCharge + 75 * dt);
+          godzilla.finisherTimer -= dt;
+          if (godzilla.finisherTimer <= 0) {
+            godzilla.finisherStage = 2;
+            godzilla.finisherTimer = 1.65;
+            sfx.atomicBeam();
+          }
+        } else if (godzilla.finisherStage === 2) {
+          godzilla.finisherTimer -= dt;
+          triggerShake(0.15, 14);
+          const targetX = jaeger.x + jaeger.facing * 40;
+          const targetY = groundY - 18;
+          spawnParticles(targetX, targetY, '#38bdf8', 8, 260, 4.2);
+          spawnParticles(targetX, targetY, '#f97316', 6, 220, 3.8);
+          if (godzilla.finisherTimer <= 0) {
+            godzilla.finisherStage = 3;
+            endBattle(false);
+          }
+        }
+        return;
+      }
+
+      // Knockback damping
+      godzilla.x += godzilla.vx * dt;
+      godzilla.vx *= Math.max(0, 1 - 6.5 * dt);
+      godzilla.x = Math.max(95, Math.min(width - 95, godzilla.x));
+
+      // Cryo Freeze State
+      if (godzilla.frozenTimer > 0) {
+        godzilla.frozenTimer = Math.max(0, godzilla.frozenTimer - dt);
+        return;
+      }
+
+      const distToJaeger = jaeger ? jaeger.x - godzilla.x : -200;
+      const absDist = Math.abs(distToJaeger);
+      const speedMult = godzilla.enraged ? 1.24 : 1.0;
+
+      // Passive radiation charge
+      if (godzilla.aiState === 'ADVANCE') {
+        godzilla.atomicCharge = Math.min(100, godzilla.atomicCharge + (godzilla.enraged ? 13 : 9.5) * dt);
+      }
+
+      if (godzilla.aiState === 'ADVANCE') {
+        godzilla.facing = Math.sign(distToJaeger || -1);
+        if (absDist > 145) {
+          godzilla.x += godzilla.facing * 78 * speedMult * dt;
+          godzilla.walkCycle += 3.6 * speedMult * dt;
+        }
+
+        godzilla.aiTimer -= dt;
+        if (godzilla.atomicCharge >= 100 && absDist > 160) {
+          godzilla.aiState = 'CHARGE_BREATH';
+          godzilla.aiTimer = 1.75;
+          godzilla.beamLockedDir = godzilla.facing;
+          sfx.godzillaRoar();
+          document.getElementById('atomicWarningBanner').classList.remove('hidden');
+        } else if (absDist <= 165 && godzilla.aiTimer <= 0) {
+          if (Math.random() < 0.55) {
+            godzilla.aiState = 'CLAW_SLASH';
+            godzilla.aiTimer = 0.65;
+          } else {
+            godzilla.aiState = 'TAIL_WHIP';
+            godzilla.aiTimer = 0.8;
+          }
+        }
+      } else if (godzilla.aiState === 'CLAW_SLASH') {
+        godzilla.aiTimer -= dt;
+        if (godzilla.aiTimer <= 0.25 && !godzilla.attackHit) {
+          godzilla.attackHit = true;
+          sfx.swordSlash();
+          if (absDist <= 185 && jaeger.grounded) {
+            jaeger.vx = godzilla.facing * 260;
+            damageJaeger(145 * speedMult, '#a855f7', 'KAIJU CLAW', Math.random() < 0.22);
+          }
+        }
+        if (godzilla.aiTimer <= 0) {
+          godzilla.attackHit = false;
+          godzilla.aiState = 'ADVANCE';
+          godzilla.aiTimer = 1.35 / speedMult;
+        }
+      } else if (godzilla.aiState === 'TAIL_WHIP') {
+        godzilla.aiTimer -= dt;
+        if (godzilla.aiTimer <= 0.3 && !godzilla.attackHit) {
+          godzilla.attackHit = true;
+          sfx.seismicThud();
+          triggerShake(0.3, 12);
+          damageCityAt(godzilla.x, 140, 35);
+          if (absDist <= 220 && jaeger.grounded) {
+            jaeger.vx = godzilla.facing * 340;
+            damageJaeger(185 * speedMult, '#f43f5e', 'TAIL SLAM!', true);
+          }
+        }
+        if (godzilla.aiTimer <= 0) {
+          godzilla.attackHit = false;
+          godzilla.aiState = 'ADVANCE';
+          godzilla.aiTimer = 1.55 / speedMult;
+        }
+      } else if (godzilla.aiState === 'CHARGE_BREATH') {
+        godzilla.aiTimer -= dt;
+        spawnParticles(
+          godzilla.x + godzilla.beamLockedDir * 45,
+          godzilla.y - 165,
+          '#38bdf8',
+          2,
+          120,
+          3.2
+        );
+        if (godzilla.aiTimer <= 0) {
+          godzilla.aiState = 'FIRE_BREATH';
+          godzilla.aiTimer = 1.35;
+          godzilla.beamProgress = 1;
+          godzilla.atomicCharge = 0;
+          document.getElementById('atomicWarningBanner').classList.add('hidden');
+          sfx.atomicBeam();
+        }
+      } else if (godzilla.aiState === 'FIRE_BREATH') {
+        godzilla.aiTimer -= dt;
+        triggerShake(0.12, 11);
+        const dir = godzilla.beamLockedDir;
+        const beamY = godzilla.y - 158;
+        const inFront = Math.sign(jaeger.x - godzilla.x) === dir;
+        const jaegerTopY = jaeger.y - jaeger.height + jaeger.kneeCompression;
+
+        if (inFront && jaegerTopY <= beamY + 34 && jaeger.y >= beamY - 28) {
+          damageJaeger(310 * speedMult * dt * 2.2, '#38bdf8', 'ATOMIC BREATH!', true);
+        }
+        damageCityAt(godzilla.x + dir * 280, 260, 42 * dt);
+
+        if (godzilla.aiTimer <= 0) {
+          godzilla.beamProgress = 0;
+          godzilla.aiState = 'ADVANCE';
+          godzilla.aiTimer = 1.6;
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. BOMBERS, FLYING KAIJU EVENT, PROJECTILES & ENVIRONMENT UPDATE
+    // -------------------------------------------------------------------------
+    function updateBombers(dt) {
+      for (let i = bombers.length - 1; i >= 0; i--) {
+        const b = bombers[i];
+        b.x += b.vx * dt;
+        b.dropTimer -= dt;
+
+        if (godzilla && godzilla.hp > 0 && Math.abs(b.x - godzilla.x) < 230 && b.bombsDropped < 5 && b.dropTimer <= 0) {
+          b.bombsDropped += 1;
+          b.dropTimer = 0.14;
+          sfx.tone(520, 140, 0.28, 'sine', 0.18);
+          projectiles.push({
+            type: 'B2_BOMB',
+            x: b.x,
+            y: b.y + 12,
+            vx: b.vx * 0.35,
+            vy: 140,
+            radius: 10,
+            dmg: godzilla.maxHp * 0.05,
+            color: '#f43f5e',
+            life: 3.0
+          });
+        }
+
+        if (b.x < -260 || b.x > width + 260) {
+          bombers.splice(i, 1);
+        }
+      }
+    }
+
+    function updateFlyingKaijuEvent(dt) {
+      if (!flyingKaijuEvent) return;
+
+      if (!flyingKaijuEvent.active) {
+        flyingKaijuEvent.triggerDelay -= dt;
+        if (flyingKaijuEvent.triggerDelay <= 0) {
+          flyingKaijuEvent.active = true;
+          sfx.godzillaRoar();
+          addFloatingText(width * 0.5, 130, '⚠ WINGED KAIJU DETECTED IN AIRSPACE!', '#34d399');
+        }
+        return;
+      }
+
+      const fk = flyingKaijuEvent;
+      fk.x += fk.vx * dt;
+      fk.wingPhase += 9.5 * dt;
+
+      if (!fk.dropped && fk.x <= fk.dropTargetX) {
+        fk.dropped = true;
+        cargoShipObj = {
+          x: fk.x,
+          y: fk.y + 34,
+          vy: 120,
+          onGround: false,
+          angle: 0.18
+        };
+        addFloatingText(fk.x, fk.y + 45, 'CARGO SHIP DROPPED — PRESS [7] TO THROW!', '#38bdf8');
+      }
+
+      if (fk.x < -260) {
+        flyingKaijuEvent = null;
+      }
+    }
+
+    function updateCargoShip(dt) {
+      if (!cargoShipObj || cargoShipObj.onGround) return;
+      cargoShipObj.vy += 980 * dt;
+      cargoShipObj.y += cargoShipObj.vy * dt;
+      cargoShipObj.angle *= 0.94;
+
+      if (cargoShipObj.y >= groundY) {
+        cargoShipObj.y = groundY;
+        cargoShipObj.vy = 0;
+        cargoShipObj.angle = 0;
+        cargoShipObj.onGround = true;
+        triggerSeismicImpact(cargoShipObj.x, 1.15, 'CARGO SHIP READY [7]!');
+      }
+    }
+
+    function updateProjectiles(dt) {
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.life -= dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+
+        if (p.type === 'B2_BOMB') {
+          p.vy += 760 * dt;
+          if (godzilla && godzilla.hp > 0 && Math.abs(p.x - godzilla.x) < 72 && p.y >= godzilla.y - godzilla.height) {
+            sfx.explosion();
+            triggerShake(0.32, 14);
+            spawnShockwave(p.x, p.y, '#f43f5e', 135);
+            spawnParticles(p.x, p.y, '#f97316', 24, 260, 4.0);
+            damageGodzilla(p.dmg, '#f43f5e', 'B-2 ORDNANCE!');
+            projectiles.splice(i, 1);
+            continue;
+          }
+          if (p.y >= groundY) {
+            sfx.explosion();
+            spawnShockwave(p.x, groundY, '#f43f5e', 110);
+            damageCityAt(p.x, 95, 28);
+            projectiles.splice(i, 1);
+            continue;
+          }
+        } else if (p.type === 'CARGO_SHIP') {
+          p.vy += 520 * dt;
+          p.angle += (p.vAngle || 6) * dt;
+          if (godzilla && godzilla.hp > 0 && Math.abs(p.x - godzilla.x) < 88 && p.y >= godzilla.y - godzilla.height) {
+            sfx.metallicCrash();
+            sfx.explosion();
+            triggerShake(0.55, 22);
+            spawnShockwave(p.x, p.y, '#38bdf8', 220);
+            spawnParticles(p.x, p.y, '#f97316', 38, 320, 4.6);
+            godzilla.vx = Math.sign(p.vx) * 340;
+            damageGodzilla(p.dmg, '#38bdf8', 'CARGO SHIP SMASH!');
+            projectiles.splice(i, 1);
+            continue;
+          }
+          if (p.y >= groundY) {
+            sfx.metallicCrash();
+            spawnShockwave(p.x, groundY, '#94a3b8', 150);
+            damageCityAt(p.x, 120, 45);
+            projectiles.splice(i, 1);
+            continue;
+          }
+        } else if (p.type === 'SHOCKWAVE_PULSE') {
+          if (Math.random() < 0.7) {
+            spawnParticles(p.x, p.y, '#2dd4bf', 2, 110, 3.2);
+          }
+          if (godzilla && godzilla.hp > 0 && Math.abs(p.x - godzilla.x) < 78 && p.y >= godzilla.y - godzilla.height) {
+            sfx.shockwavePlate();
+            triggerShake(0.48, 19);
+            spawnShockwave(p.x, p.y, '#2dd4bf', 210);
+            spawnParticles(p.x, p.y, '#2dd4bf', 38, 310, 4.6);
+            godzilla.vx = Math.sign(p.vx) * 380;
+            if (godzilla.aiState === 'CHARGE_BREATH' || godzilla.aiState === 'FIRE_BREATH') {
+              godzilla.aiState = 'ADVANCE';
+              godzilla.aiTimer = 1.5;
+              godzilla.beamProgress = 0;
+              document.getElementById('atomicWarningBanner').classList.add('hidden');
+            }
+            damageGodzilla(p.dmg, '#2dd4bf', 'SHOCKWAVE DISRUPTION!');
+            projectiles.splice(i, 1);
+            continue;
+          }
+        } else if (p.type === 'RAILGUN_ROD') {
+          if (godzilla && godzilla.hp > 0 && Math.abs(p.x - godzilla.x) < 75 && p.y >= godzilla.y - godzilla.height) {
+            sfx.explosion();
+            triggerShake(0.32, 15);
+            spawnShockwave(p.x, p.y, '#818cf8', 135);
+            spawnParticles(p.x, p.y, '#818cf8', 24, 260, 4.0);
+            damageGodzilla(p.dmg, '#818cf8', 'ORBITAL ROD!');
+            projectiles.splice(i, 1);
+            continue;
+          }
+          if (p.y >= groundY) {
+            sfx.explosion();
+            spawnShockwave(p.x, groundY, '#818cf8', 110);
+            damageCityAt(p.x, 80, 24);
+            projectiles.splice(i, 1);
+            continue;
+          }
+        } else if (p.type === 'AKM_MISSILE') {
+          if (godzilla && godzilla.hp > 0) {
+            const targetY = godzilla.y - 110;
+            const dy = targetY - p.y;
+            p.vy += Math.sign(dy) * 420 * dt;
+          }
+          if (Math.random() < 0.75) {
+            spawnParticles(p.x, p.y, '#fbbf24', 1, 60, 2.5);
+          }
+          if (godzilla && godzilla.hp > 0 && Math.abs(p.x - godzilla.x) < 66 && p.y >= godzilla.y - godzilla.height) {
+            sfx.explosion();
+            triggerShake(0.2, 9);
+            spawnShockwave(p.x, p.y, '#f59e0b', 72);
+            spawnParticles(p.x, p.y, '#f97316', 14, 210, 3.4);
+            damageGodzilla(p.dmg, '#f59e0b', 'AKM HIT!');
+            projectiles.splice(i, 1);
+            continue;
+          }
+          if (p.y >= groundY) {
+            sfx.explosion();
+            spawnShockwave(p.x, groundY, '#f59e0b', 65);
+            damageCityAt(p.x, 60, 14);
+            projectiles.splice(i, 1);
+            continue;
+          }
+        } else if (p.type === 'PLASMA' || p.type === 'CRYO') {
+          if (godzilla && godzilla.hp > 0 && Math.abs(p.x - godzilla.x) < 68 && p.y >= godzilla.y - godzilla.height) {
+            spawnShockwave(p.x, p.y, p.color, 95);
+            spawnParticles(p.x, p.y, p.color, 22, 240, 3.8);
+            if (p.type === 'CRYO') {
+              godzilla.frozenTimer = 3.2;
+              damageGodzilla(p.dmg, '#67e8f9', 'CRYO LOCKED!');
+            } else {
+              damageGodzilla(p.dmg, '#38bdf8', 'PLASMA IMPACT!');
+            }
+            projectiles.splice(i, 1);
+            continue;
+          }
+        }
+
+        if (p.life <= 0 || p.x < -120 || p.x > width + 120) {
+          projectiles.splice(i, 1);
+        }
+      }
+    }
+
+    function updateEnvironment(dt) {
+      for (const h of helicopters) {
+        h.x += h.vx * dt;
+        h.rotorPhase += 32 * dt;
+        h.bobPhase += 2.6 * dt;
+        h.strobePhase += 6.0 * dt;
+        if (h.dir === 1 && h.x > width + 60) h.x = -60;
+        if (h.dir === -1 && h.x < -60) h.x = width + 60;
+      }
+
+      for (const b of buildings) {
+        if (b.collapsed && b.collapseProgress < 1) {
+          b.collapseProgress = Math.min(1, b.collapseProgress + 1.35 * dt);
+          if (Math.random() < 0.35) {
+            spawnDustPlume(b.x + b.w * 0.5, groundY, b.w, 2);
+          }
+        }
+        for (const f of b.fires) {
+          f.phase += 9 * dt;
+        }
+      }
+
+      for (let i = groundCracks.length - 1; i >= 0; i--) {
+        groundCracks[i].life -= dt;
+        if (groundCracks[i].life <= 0) groundCracks.splice(i, 1);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.life -= dt;
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy += (pt.gravity || 0) * dt;
+        if (pt.vAngle) pt.angle += pt.vAngle * dt;
+        if ((pt.type === 'GLASS' || pt.type === 'CONCRETE') && pt.y >= groundY) {
+          pt.y = groundY;
+          pt.vy *= -0.35;
+          pt.vx *= 0.65;
+        }
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.life -= dt;
+        const progress = 1 - Math.max(0, sw.life / sw.maxLife);
+        sw.radius = 12 + (sw.maxRadius - 12) * progress;
+        if (sw.life <= 0) shockwaves.splice(i, 1);
+      }
+
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.life -= dt;
+        ft.y += ft.vy * dt;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 11. RENDERING PIPELINE (SKYLINE, HELICOPTERS, CHINOOKS, JAEGER, GODZILLA)
+    // -------------------------------------------------------------------------
+    function drawBackgroundAndCity() {
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+      skyGrad.addColorStop(0, '#040711');
+      skyGrad.addColorStop(0.55, '#0b152c');
+      skyGrad.addColorStop(1, '#162544');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, width, groundY);
+
+      // Stars
+      for (const s of stars) {
+        ctx.fillStyle = `rgba(226, 232, 240, ${s.alpha})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Coastal Ocean Horizon
+      ctx.fillStyle = '#071326';
+      ctx.fillRect(0, groundY - 26, width, 26);
+
+      // Background Military Helicopters
+      for (const h of helicopters) {
+        ctx.save();
+        ctx.translate(h.x, h.y + Math.sin(h.bobPhase) * 3);
+        ctx.scale(h.dir * h.scale, h.scale);
+
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 18, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(-28, -2, 16, 3);
+        ctx.fillRect(-30, -6, 3, 9);
+
+        // Cockpit canopy
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.ellipse(9, -1, 6, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Main rotor blur
+        const rotorW = 24 * Math.abs(Math.cos(h.rotorPhase));
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.7)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-rotorW, -8);
+        ctx.lineTo(rotorW, -8);
+        ctx.stroke();
+
+        // Navigation strobe
+        if (Math.sin(h.strobePhase) > 0.6) {
+          ctx.fillStyle = '#f43f5e';
+          ctx.beginPath();
+          ctx.arc(-28, -6, 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Skyscrapers & Realistic Structural Destruction
+      for (const b of buildings) {
+        if (b.collapsed) {
+          // Pancaked Rubble Mound & Smoldering Embers
+          const sink = b.h * (1 - b.collapseProgress * 0.85);
+          ctx.fillStyle = '#1e293b';
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(b.x, groundY);
+          for (const pt of b.rubbleProfile) {
+            ctx.lineTo(b.x + pt.rx, groundY - pt.ry * b.collapseProgress);
+          }
+          ctx.lineTo(b.x + b.w, groundY);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          if (b.collapseProgress < 1) {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+            ctx.fillRect(b.x + 4, groundY - sink, b.w - 8, sink);
+          }
+          continue;
+        }
+
+        const topY = groundY - b.h;
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2;
+        ctx.fillRect(b.x, topY, b.w, b.h);
+        ctx.strokeRect(b.x, topY, b.w, b.h);
+
+        if (b.hasAntenna) {
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(b.x + b.w * 0.5, topY);
+          ctx.lineTo(b.x + b.w * 0.5, topY - 22);
+          ctx.stroke();
+        }
+
+        // Windows
+        for (const w of b.windows) {
+          if (w.broken) {
+            ctx.fillStyle = '#020617';
+          } else if (w.lit) {
+            ctx.fillStyle = 'rgba(253, 224, 71, 0.35)';
+          } else {
+            ctx.fillStyle = 'rgba(30, 41, 59, 0.55)';
+          }
+          ctx.fillRect(b.x + w.rx, topY + w.ry, 6, 8);
+        }
+
+        // Structural Crack Lines & Exposed Rebar
+        for (const cr of b.cracks) {
+          ctx.strokeStyle = '#020617';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          cr.pts.forEach((pt, idx) => {
+            if (idx === 0) ctx.moveTo(b.x + pt.rx, topY + pt.ry);
+            else ctx.lineTo(b.x + pt.rx, topY + pt.ry);
+          });
+          ctx.stroke();
+
+          if (cr.hasRebar && cr.pts.length > 1) {
+            ctx.strokeStyle = '#f97316';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(b.x + cr.pts[0].rx, topY + cr.pts[0].ry);
+            ctx.lineTo(b.x + cr.pts[1].rx, topY + cr.pts[1].ry);
+            ctx.stroke();
+          }
+        }
+
+        // Internal Fires
+        for (const f of b.fires) {
+          const flicker = Math.sin(f.phase) * 3;
+          ctx.fillStyle = 'rgba(249, 115, 22, 0.78)';
+          ctx.beginPath();
+          ctx.arc(b.x + f.rx, topY + f.ry, Math.max(3, f.size + flicker), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Coastal Seawall Street & Seismic Ground Cracks
+      const roadGrad = ctx.createLinearGradient(0, groundY, 0, height);
+      roadGrad.addColorStop(0, '#1e293b');
+      roadGrad.addColorStop(0.15, '#0f172a');
+      roadGrad.addColorStop(1, '#050811');
+      ctx.fillStyle = roadGrad;
+      ctx.fillRect(0, groundY, width, height - groundY);
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      ctx.lineTo(width, groundY);
+      ctx.stroke();
+
+      for (const gc of groundCracks) {
+        const alpha = Math.max(0, gc.life / gc.maxLife);
+        ctx.strokeStyle = `rgba(148, 163, 184, ${alpha * 0.75})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        gc.segments.forEach((seg, idx) => {
+          if (idx === 0) ctx.moveTo(seg.x, seg.y);
+          else ctx.lineTo(seg.x, seg.y);
+        });
+        ctx.stroke();
+      }
+    }
+
+    function drawChinooks() {
+      if (!introState || chinookSquadron.length === 0) return;
+
+      for (const ch of chinookSquadron) {
+        const cx = introState.formationX + ch.offsetX;
+        const cy = introState.formationY + ch.offsetY;
+
+        if (introState.cablesAttached && jaeger) {
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy + 12);
+          ctx.lineTo(jaeger.x + ch.anchorX, jaeger.y + ch.anchorY);
+          ctx.stroke();
+        }
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(ch.scale, ch.scale);
+
+        // CH-47 Tandem Fuselage
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(-34, -8, 68, 16, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Cockpit Nose
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(28, -1, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Front & Rear Tandem Rotors
+        const rSpan = 28 * Math.abs(Math.cos(ch.rotorPhase));
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-24 - rSpan, -13);
+        ctx.lineTo(-24 + rSpan, -13);
+        ctx.moveTo(24 - rSpan, -13);
+        ctx.lineTo(24 + rSpan, -13);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // Retracting Detached Cables
+      for (const c of introState.cables) {
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.7)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(c.topX, c.topY);
+        ctx.lineTo(c.botX, c.botY);
+        ctx.stroke();
+      }
+    }
+
+    function drawCargoShipHull(x, y, angle) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+
+      // Red Lower Hull & Dark Upper Deck
+      ctx.fillStyle = '#b91c1c';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-62, -14);
+      ctx.lineTo(66, -14);
+      ctx.lineTo(54, 0);
+      ctx.lineTo(-56, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-56, -24, 114, 10);
+
+      // Stacked Cargo Containers
+      const containerColors = ['#0284c7', '#d97706', '#059669', '#dc2626'];
+      for (let c = 0; c < 4; c++) {
+        ctx.fillStyle = containerColors[c % containerColors.length];
+        ctx.fillRect(-44 + c * 21, -36, 19, 12);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(-44 + c * 21, -36, 19, 12);
+      }
+
+      // Bridge Tower
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(-52, -46, 12, 22);
+      ctx.restore();
+    }
+
+    function drawFlyingKaijuAndShip() {
+      // Grounded Cargo Ship waiting on the street to be thrown
+      if (cargoShipObj) {
+        drawCargoShipHull(cargoShipObj.x, cargoShipObj.y, cargoShipObj.angle);
+        if (cargoShipObj.onGround) {
+          ctx.save();
+          ctx.font = 'bold 11px Orbitron, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillText('🚢 CARGO SHIP [7]', cargoShipObj.x, cargoShipObj.y - 54);
+          ctx.restore();
+        }
+      }
+
+      // Winged Otachi-class Flying Kaiju swooping across the sky
+      if (flyingKaijuEvent && flyingKaijuEvent.active) {
+        const fk = flyingKaijuEvent;
+        if (!fk.dropped) {
+          drawCargoShipHull(fk.x, fk.y + 34, 0.12);
+        }
+
+        ctx.save();
+        ctx.translate(fk.x, fk.y);
+        const wingY = Math.sin(fk.wingPhase) * 28;
+
+        // Swept Bioluminescent Wings
+        ctx.fillStyle = '#1e1b4b';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(10, 0);
+        ctx.quadraticCurveTo(35, -34 + wingY, 72, -16 + wingY * 1.3);
+        ctx.lineTo(25, 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Kaiju Torso & Head
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 44, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Bioluminescent Eye & Tail
+        ctx.fillStyle = '#34d399';
+        ctx.beginPath();
+        ctx.arc(-32, -2, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(42, 0);
+        ctx.quadraticCurveTo(75, -10, 105, 6);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+    }
+
+    function drawJaeger() {
+      if (!jaeger) return;
+
+      const spec = jaeger.spec;
+      const stride = jaeger.grounded && Math.abs(jaeger.vx) > 5 ? Math.sin(jaeger.walkCycle) * 14 : 0;
+      const comp = jaeger.kneeCompression || 0;
+
+      ctx.save();
+      ctx.translate(jaeger.x, jaeger.y);
+      if (jaeger.tiltAngle) {
+        ctx.rotate(jaeger.tiltAngle);
+      }
+      ctx.scale(jaeger.facing, 1);
+
+      // Dorsal Jump Jet Thrusters (ignited during jump ascent)
+      if (!jaeger.grounded && jaeger.jumpThrusterTimer > 0) {
+        ctx.save();
+        ctx.fillStyle = '#38bdf8';
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.moveTo(-18, -118 + comp);
+        ctx.lineTo(-42, -92 + comp);
+        ctx.lineTo(-22, -100 + comp);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.moveTo(-18, -114 + comp);
+        ctx.lineTo(-34, -96 + comp);
+        ctx.lineTo(-21, -102 + comp);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Back Leg (Left Leg - one block for thigh, one block for calf, no feet)
+      const backHipX = -5 - stride * 0.45;
+      const backKneeX = -4 - stride * 0.65;
+      const hipY = -75 + comp;
+      const kneeY = -38 + comp * 0.5;
+
+      // Back Thigh Block
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(backHipX - 8, hipY, 16, kneeY - hipY, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Back Calf Block (extends cleanly to ground, no foot)
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.roundRect(backKneeX - 7, kneeY, 14, -kneeY, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Front Leg (Right Leg - one block for thigh, one block for calf, no feet)
+      const frontHipX = 4 + stride * 0.5;
+      const frontKneeX = 5 + stride * 0.72;
+
+      // Front Thigh Block
+      ctx.fillStyle = spec.primaryColor;
+      ctx.strokeStyle = spec.secondaryColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(frontHipX - 9, hipY, 18, kneeY - hipY, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Front Calf Block (extends cleanly to ground, no foot)
+      ctx.fillStyle = spec.primaryColor;
+      ctx.beginPath();
+      ctx.roundRect(frontKneeX - 8, kneeY, 16, -kneeY, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Blocky Waist & Pelvis Assembly
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-10, -93 + comp, 20, 13, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = spec.primaryColor;
+      ctx.strokeStyle = spec.secondaryColor;
+      ctx.beginPath();
+      ctx.roundRect(-12, -82 + comp, 24, 13, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Blocky Armored Torso
+      const torsoTopY = -138 + comp;
+      ctx.fillStyle = spec.primaryColor;
+      ctx.strokeStyle = spec.secondaryColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-14, torsoTopY, 30, 48, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Striker Eureka Signature Dorsal Back Spikes / Fin Blades (embedded cleanly into the back torso)
+      if (spec.id === 'striker') {
+        // Primary Upper Swept Dorsal Blade (base embedded inside x = -14..-10, sweeping up and back)
+        ctx.fillStyle = spec.secondaryColor;
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-10, torsoTopY + 4);
+        ctx.lineTo(-34, torsoTopY - 26);
+        ctx.lineTo(-23, torsoTopY - 26);
+        ctx.lineTo(-10, torsoTopY + 22);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Secondary Lower Parallel Dorsal Fin Stabilizer (base embedded inside mid-back x = -10)
+        ctx.fillStyle = spec.primaryColor;
+        ctx.strokeStyle = spec.secondaryColor;
+        ctx.beginPath();
+        ctx.moveTo(-10, torsoTopY + 18);
+        ctx.lineTo(-29, torsoTopY - 8);
+        ctx.lineTo(-20, torsoTopY - 8);
+        ctx.lineTo(-10, torsoTopY + 34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Dorsal Spine Housing Bracket flush on the back edge (x = -14)
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(-16, torsoTopY + 4, 6, 30, 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Striker Eureka Signature Hydraulically Opening Chest Missile Launcher Bay
+      const bayMorph = jaeger.chestBayMorph || 0;
+      if (spec.id === 'striker' && bayMorph > 0.02) {
+        const pushOut = bayMorph * 13;
+        const hatchOpen = bayMorph * 12;
+
+        // Recessed Dark Missile Silo Housing
+        ctx.fillStyle = '#090d16';
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(2, torsoTopY + 7, 13 + pushOut, 24, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        // Extending 18-Cell Anti-Kaiju Missile Pod Grid (3x3 visible side profile)
+        const podX = 6 + pushOut;
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(podX, torsoTopY + 9, 10, 20);
+        for (let row = 0; row < 3; row++) {
+          for (let col = 0; col < 2; col++) {
+            const cellX = podX + 2 + col * 4.5;
+            const cellY = torsoTopY + 12 + row * 6;
+            ctx.fillStyle = jaeger.missilesFired ? '#1e293b' : '#ef4444';
+            ctx.beginPath();
+            ctx.arc(cellX, cellY, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Upper & Lower Hydraulic Blast Doors swinging/sliding open
+        ctx.fillStyle = '#64748b';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(4 + pushOut * 0.5, torsoTopY + 4 - hatchOpen, 14, 4, 1.5);
+        ctx.roundRect(4 + pushOut * 0.5, torsoTopY + 30 + hatchOpen, 14, 4, 1.5);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Nuclear / Arc Chest Turbine Core
+      const coreX = 6;
+      const coreY = torsoTopY + 21;
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(coreX, coreY, 9, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = spec.coreColor;
+      ctx.shadowColor = spec.coreColor;
+      ctx.shadowBlur = 15;
+      ctx.beginPath();
+      ctx.arc(coreX, coreY, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(coreX, coreY, 8.2, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Blocky Conn-Pod Head & Visor Assembly
+      const headBaseY = torsoTopY - 2;
+      ctx.fillStyle = spec.primaryColor;
+      ctx.strokeStyle = spec.secondaryColor;
+      ctx.lineWidth = 2;
+
+      if (spec.id === 'cherno') {
+        // Tall Blocky Cooling-Tower Head
+        ctx.beginPath();
+        ctx.roundRect(-16, headBaseY - 32, 33, 32, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = spec.visorColor;
+        ctx.shadowColor = spec.visorColor;
+        ctx.shadowBlur = 12;
+        ctx.fillRect(-1, headBaseY - 17, 17, 5);
+        ctx.shadowBlur = 0;
+      } else {
+        // Classic Blocky Helmet & Visor
+        ctx.beginPath();
+        ctx.roundRect(-14, headBaseY - 23, 29, 23, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = spec.visorColor;
+        ctx.shadowColor = spec.visorColor;
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.roundRect(-1, headBaseY - 17, 16, 7, 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      // Articulated Front Arm & Transforming Gauntlet (Plasma Caster / Shockwave Plate)
+      const shoulderX = 10;
+      const shoulderY = torsoTopY + 10;
+      let armAngle = 0.25;
+      if (jaeger.victoryStage === 2) armAngle = -0.35;
+      else if (jaeger.victoryStage === 3) armAngle = -0.55;
+      else if (jaeger.victoryStage === 4) armAngle = -0.18;
+      else if (jaeger.activeAction === 'PLASMA_MORPH' || jaeger.activeAction === 'SHOCKWAVE_MORPH') armAngle = -Math.PI * 0.48;
+      else if (jaeger.activeAction === 'ROCKET_PUNCH' || jaeger.activeAction === 'BASIC_JAB') armAngle = -Math.PI * 0.45;
+      else if (jaeger.activeAction === 'CHAIN_SWORD') armAngle = -Math.PI * 0.25;
+      else if (jaeger.activeAction === 'THROW_SHIP') armAngle = -Math.PI * 0.65;
+
+      ctx.save();
+      ctx.translate(shoulderX, shoulderY);
+      ctx.rotate(armAngle);
+
+      // Upper Arm + Shoulder Pauldron
+      ctx.fillStyle = spec.primaryColor;
+      ctx.strokeStyle = spec.secondaryColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-8, -4, 18, 28, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      const morph = jaeger.plasmaMorph || 0;
+      const plateMorph = jaeger.plateMorph || 0;
+
+      if (plateMorph > 0.05) {
+        // Transforming Shockwave Disrupter Plate Gauntlet
+        const plateWidth = 16 + plateMorph * 34;
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#2dd4bf';
+        ctx.lineWidth = 2.2;
+
+        // Hydraulic Piston Shaft
+        ctx.beginPath();
+        ctx.roundRect(-6, 22, 14, 24, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        // Expanding Resonating Shockwave Emitter Dish / Plate
+        ctx.fillStyle = '#134e4a';
+        ctx.beginPath();
+        ctx.roundRect(1 - plateWidth * 0.5, 44, plateWidth, 9, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Glowing Teal Harmonic Rings on the Shockwave Plate
+        ctx.strokeStyle = '#99f6e4';
+        ctx.shadowColor = '#2dd4bf';
+        ctx.shadowBlur = 18;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(1 - plateWidth * 0.42, 54);
+        ctx.lineTo(1 + plateWidth * 0.42, 54);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      } else if (morph > 0.05) {
+        // Articulated Split Plasma Caster Barrel Cowls
+        const spread = morph * 7;
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+
+        // Left/Outer Cowl
+        ctx.beginPath();
+        ctx.roundRect(-8 - spread, 22, 8, 30, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        // Right/Inner Cowl
+        ctx.beginPath();
+        ctx.roundRect(2 + spread, 22, 8, 30, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        // Glowing Ion Chamber & Muzzle Orb
+        ctx.fillStyle = '#38bdf8';
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.arc(1, 36, 4 + morph * 3, 0, Math.PI * 2);
+        ctx.arc(1, 54, 5 + morph * 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      } else {
+        // Standard Armored Forearm & Fist
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = spec.secondaryColor;
+        ctx.beginPath();
+        ctx.roundRect(-7, 22, 16, 28, 4);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Heated Chain Sword Blade when active or during Victory Chest-Stab Cutscene
+      const swordLen =
+        jaeger.activeAction === 'CHAIN_SWORD'
+          ? 56
+          : (jaeger.swordDeploy || 0) * 68;
+      if (swordLen > 2) {
+        ctx.fillStyle = '#fbbf24';
+        ctx.shadowColor = '#f59e0b';
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.moveTo(-3, 52);
+        ctx.lineTo(4, 52);
+        ctx.lineTo(1, 52 + swordLen);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      ctx.restore();
+      ctx.restore();
+
+      // Marshal Core Unibeam Sustained Chest Laser
+      if (jaeger.unibeamTimer > 0) {
+        const startX = jaeger.x + jaeger.facing * 22;
+        const startY = jaeger.y - 110 + jaeger.kneeCompression;
+        const endX = jaeger.facing === 1 ? width : 0;
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+        ctx.lineWidth = 34;
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(endX, startY);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(endX, startY);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawGodzilla() {
+      if (!godzilla) return;
+
+      const stride = godzilla.hp > 0 && godzilla.frozenTimer <= 0 && godzilla.aiState === 'ADVANCE'
+        ? Math.sin(godzilla.walkCycle) * 14
+        : 0;
+      const isCharging = godzilla.aiState === 'CHARGE_BREATH' || godzilla.finisherStage === 1;
+      const isFiring = godzilla.aiState === 'FIRE_BREATH' || godzilla.finisherStage === 2;
+      const dorsalGlow = isCharging || isFiring
+        ? 1
+        : Math.max(0.15, godzilla.atomicCharge / 100);
+
+      ctx.save();
+      ctx.translate(godzilla.x, godzilla.y);
+      if (godzilla.collapseAngle > 0) {
+        ctx.rotate(godzilla.facing * godzilla.collapseAngle);
+      }
+      ctx.scale(godzilla.facing, 1);
+
+      // Sweeping Tail
+      ctx.fillStyle = godzilla.hurtFlash > 0 ? '#f8fafc' : '#1e1b2e';
+      ctx.strokeStyle = '#0f0d1a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-25, -45);
+      ctx.quadraticCurveTo(-85, -35, -135, -75 + Math.sin(godzilla.walkCycle) * 10);
+      ctx.quadraticCurveTo(-85, -12, -20, -20);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Jagged Dorsal Spines (Glowing Cyan/Purple as Radiation Builds)
+      const spineColor = godzilla.enraged && !isCharging && !isFiring ? '#f43f5e' : '#38bdf8';
+      ctx.fillStyle = spineColor;
+      ctx.shadowColor = spineColor;
+      ctx.shadowBlur = 18 * dorsalGlow;
+      const spinePositions = [
+        { x: -34, y: -155, s: 18 },
+        { x: -42, y: -130, s: 24 },
+        { x: -46, y: -102, s: 26 },
+        { x: -44, y: -74, s: 22 },
+        { x: -38, y: -48, s: 16 }
+      ];
+      for (const sp of spinePositions) {
+        ctx.beginPath();
+        ctx.moveTo(sp.x + 8, sp.y - sp.s * 0.5);
+        ctx.lineTo(sp.x - sp.s, sp.y);
+        ctx.lineTo(sp.x + 8, sp.y + sp.s * 0.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+
+      // Heavy Legs
+      ctx.fillStyle = godzilla.hurtFlash > 0 ? '#f8fafc' : '#1e1b2e';
+      ctx.beginPath();
+      ctx.roundRect(-24 - stride * 0.6, -72, 24, 72, 8);
+      ctx.roundRect(2 + stride * 0.7, -74, 26, 74, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Massive Kaiju Torso
+      ctx.beginPath();
+      ctx.moveTo(-36, -42);
+      ctx.quadraticCurveTo(-44, -125, -14, -172);
+      ctx.lineTo(26, -168);
+      ctx.quadraticCurveTo(46, -110, 32, -40);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Kaiju Head & Jaw
+      ctx.beginPath();
+      ctx.roundRect(-10, -196, 48, 32, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing Eye
+      ctx.fillStyle = isCharging || isFiring ? '#38bdf8' : godzilla.enraged ? '#f43f5e' : '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(22, -184, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Forearm & Claws
+      const clawReach = godzilla.aiState === 'CLAW_SLASH' ? 24 : 0;
+      ctx.fillStyle = godzilla.hurtFlash > 0 ? '#f8fafc' : '#27233a';
+      ctx.beginPath();
+      ctx.roundRect(14 + clawReach, -138, 34, 16, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cryo Freeze Ice Block Overlay
+      if (godzilla.frozenTimer > 0) {
+        ctx.fillStyle = 'rgba(103, 232, 249, 0.36)';
+        ctx.strokeStyle = '#67e8f9';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(-56, -205, 112, 205, 14);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.restore();
+
+      // Atomic Breath Beam (Normal Combat Horizontal Beam OR Death Finisher Angled Beam)
+      if (godzilla.aiState === 'FIRE_BREATH') {
+        const dir = godzilla.beamLockedDir;
+        const startX = godzilla.x + dir * 36;
+        const startY = godzilla.y - 174;
+        const endX = dir === 1 ? width : 0;
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
+        ctx.lineWidth = 44;
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(endX, startY);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 18;
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(endX, startY);
+        ctx.stroke();
+        ctx.restore();
+      } else if (godzilla.finisherStage === 2 && jaeger) {
+        const startX = godzilla.x + godzilla.facing * 36;
+        const startY = godzilla.y - 174;
+        const targetX = jaeger.x + jaeger.facing * 40;
+        const targetY = groundY - 18;
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.48)';
+        ctx.lineWidth = 48;
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(targetX, targetY);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 20;
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(targetX, targetY);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawBombersAndEffects() {
+      // B-2 Spirit Stealth Bombers
+      for (const b of bombers) {
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.scale(b.dir, 1);
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(48, 0);
+        ctx.lineTo(-34, -22);
+        ctx.lineTo(-22, 0);
+        ctx.lineTo(-34, 22);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Projectiles
+      for (const p of projectiles) {
+        if (p.type === 'CARGO_SHIP') {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.angle);
+          drawCargoShipHull(0, 0, 0);
+          ctx.restore();
+        } else if (p.type === 'SHOCKWAVE_PULSE') {
+          const dir = Math.sign(p.vx || 1);
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.scale(dir, 1);
+          ctx.strokeStyle = '#2dd4bf';
+          ctx.shadowColor = '#2dd4bf';
+          ctx.shadowBlur = 18;
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.arc(-18, 0, 44, -Math.PI * 0.42, Math.PI * 0.42);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#ccfbf1';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(-8, 0, 32, -Math.PI * 0.36, Math.PI * 0.36);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+          ctx.restore();
+        } else if (p.type === 'RAILGUN_ROD') {
+          ctx.save();
+          ctx.strokeStyle = '#818cf8';
+          ctx.shadowColor = '#818cf8';
+          ctx.shadowBlur = 16;
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y - 45);
+          ctx.lineTo(p.x, p.y + 15);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+          ctx.restore();
+        } else if (p.type === 'AKM_MISSILE') {
+          const angle = Math.atan2(p.vy, p.vx);
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(angle);
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(-9, -2.5, 14, 5);
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.moveTo(5, -2.5);
+          ctx.lineTo(10, 0);
+          ctx.lineTo(5, 2.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.arc(-10, 0, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else {
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius || 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+      }
+
+      // Shockwave Rings
+      for (const sw of shockwaves) {
+        const alpha = Math.max(0, sw.life / sw.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = sw.color;
+        ctx.lineWidth = 4 * alpha + 1;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Particles (Sparks, Smoke, Glass, Concrete)
+      for (const pt of particles) {
+        const alpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = pt.color;
+        if (pt.type === 'GLASS' || pt.type === 'CONCRETE') {
+          ctx.save();
+          ctx.translate(pt.x, pt.y);
+          ctx.rotate(pt.angle || 0);
+          ctx.fillRect(-pt.size * 0.5, -pt.size * 0.5, pt.size, pt.size * 0.7);
+          ctx.restore();
+        } else {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      // Floating Combat Callouts
+      for (const ft of floatingTexts) {
+        ctx.globalAlpha = Math.min(1, ft.life);
+        ctx.font = 'bold 14px Orbitron, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // -------------------------------------------------------------------------
+    // 12. HUD, HANGAR UI & INPUT BINDINGS
+    // -------------------------------------------------------------------------
+    function renderPPDCRankBanner() {
+      const curr = getCurrentPPDCRank(godzillaKills);
+      const next = getNextPPDCRank(godzillaKills);
+
+      const badge = document.getElementById('hangarRankBadge');
+      const killsEl = document.getElementById('hangarKillsText');
+      const nextEl = document.getElementById('hangarNextRankText');
+      const barEl = document.getElementById('hangarRankBar');
+      const stripEl = document.getElementById('hangarUnlockStrip');
+
+      if (!badge) return;
+
+      badge.textContent = `RANK ${curr.level} • ${curr.title}`;
+      killsEl.textContent = `${godzillaKills} GODZILLA KILL${godzillaKills === 1 ? '' : 'S'}`;
+
+      if (next) {
+        const span = next.killsRequired - curr.killsRequired;
+        const progress = godzillaKills - curr.killsRequired;
+        const pct = Math.max(0, Math.min(100, (progress / span) * 100));
+        barEl.style.width = `${pct}%`;
+        nextEl.textContent = `Next Rank: ${next.title} (${next.killsRequired} Kills • Unlocks ${next.unlockLabel})`;
+      } else {
+        barEl.style.width = '100%';
+        nextEl.textContent = 'MAXIMUM PPDC RANK ACHIEVED — ALL GADGETS UNLOCKED!';
+      }
+
+      stripEl.innerHTML = '';
+      for (const r of PPDC_RANKS) {
+        const unlocked = godzillaKills >= r.killsRequired;
+        const pill = document.createElement('span');
+        pill.className = unlocked
+          ? 'px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-orbitron text-[10px]'
+          : 'px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-slate-400 font-orbitron text-[10px]';
+        pill.textContent = unlocked
+          ? `✓ ${r.title}`
+          : `🔒 ${r.title} (${r.killsRequired})`;
+        stripEl.appendChild(pill);
+      }
+    }
+
+    function renderHangarCards() {
+      renderPPDCRankBanner();
+      renderLoadoutBuilder();
+      const grid = document.getElementById('jaegerGrid');
+      grid.innerHTML = '';
+
+      for (const spec of JAEGERS) {
+        const isSelected = selectedJaegerSpec.id === spec.id;
+        const card = document.createElement('div');
+        card.className = `jaeger-card visor-panel rounded-2xl p-4 cursor-pointer border ${
+          isSelected ? 'selected border-sky-400' : 'border-slate-700/80'
+        }`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <span class="px-2 py-0.5 text-[10px] font-orbitron font-bold rounded bg-sky-500/20 text-sky-300 border border-sky-400/30">${spec.mark}</span>
+            <span class="text-xs font-orbitron text-slate-400">${spec.mass}</span>
+          </div>
+          <h3 class="font-orbitron font-black text-lg text-white tracking-wider mb-1">${spec.name}</h3>
+          <p class="text-xs text-sky-300/90 font-semibold mb-3">${spec.perk}</p>
+          <div class="space-y-1.5 text-xs">
+            <div>
+              <div class="flex justify-between text-slate-300 mb-0.5"><span>ARMOR</span><span>${spec.maxHp} HP</span></div>
+              <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden"><div class="h-full bg-sky-400" style="width:${spec.stats.armor}%"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-slate-300 mb-0.5"><span>MOBILITY</span><span>${spec.stats.speed}%</span></div>
+              <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden"><div class="h-full bg-emerald-400" style="width:${spec.stats.speed}%"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-slate-300 mb-0.5"><span>OUTPUT</span><span>${spec.stats.power}%</span></div>
+              <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden"><div class="h-full bg-amber-400" style="width:${spec.stats.power}%"></div></div>
+            </div>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          selectedJaegerSpec = spec;
+          ensureExclusiveLoadoutSync();
+          sfx.tone(360, 540, 0.14, 'sine', 0.18);
+          renderHangarCards();
+        });
+        grid.appendChild(card);
+      }
+    }
+
+    function renderLoadoutBuilder() {
+      const slotRow = document.getElementById('equippedLoadoutRow');
+      const armoryGrid = document.getElementById('armoryGrid');
+      const countBadge = document.getElementById('loadoutCountBadge');
+      if (!slotRow || !armoryGrid) return;
+
+      countBadge.textContent = `${equippedGadgetIds.length} / 8 SLOTS EQUIPPED`;
+
+      // Render 8 Equipped Loadout Slots [1]..[8]
+      slotRow.innerHTML = '';
+      for (let i = 0; i < 8; i++) {
+        const gId = equippedGadgetIds[i];
+        const g = ARMORY_GADGETS.find((item) => item.id === gId);
+        const slotEl = document.createElement('div');
+        if (g) {
+          slotEl.className = 'bg-slate-800/90 border border-sky-400/60 rounded-lg p-1.5 text-center cursor-pointer hover:border-rose-400 transition relative';
+          slotEl.title = `Slot [${i + 1}]: ${g.name} (Click to unequip)`;
+          slotEl.innerHTML = `
+            <div class="text-[9px] font-orbitron text-sky-300 font-bold">SLOT [${i + 1}]</div>
+            <div class="text-base my-0.5">${g.icon}</div>
+            <div class="text-[9px] font-orbitron font-bold text-white truncate">${g.short}</div>
+          `;
+          slotEl.addEventListener('click', () => removeLoadoutSlot(i));
+        } else {
+          slotEl.className = 'bg-slate-950/80 border border-dashed border-slate-700 rounded-lg p-1.5 text-center';
+          slotEl.innerHTML = `
+            <div class="text-[9px] font-orbitron text-slate-500">SLOT [${i + 1}]</div>
+            <div class="text-base my-0.5 text-slate-600">+</div>
+            <div class="text-[9px] font-orbitron text-slate-500">EMPTY</div>
+          `;
+        }
+        slotRow.appendChild(slotEl);
+      }
+
+      // Render Full Armory Grid
+      armoryGrid.innerHTML = '';
+      for (const g of ARMORY_GADGETS) {
+        const isWrongJaeger = g.exclusiveJaeger && selectedJaegerSpec.id !== g.exclusiveJaeger;
+        const unlocked = isGadgetUnlocked(g);
+        const equippedIdx = equippedGadgetIds.indexOf(g.id);
+        const isEquipped = equippedIdx !== -1;
+
+        const itemEl = document.createElement('button');
+        itemEl.type = 'button';
+        if (isWrongJaeger) {
+          itemEl.className = 'bg-slate-950/75 border border-slate-800 rounded-lg p-2 text-left opacity-55 cursor-not-allowed';
+          itemEl.title = `${g.name} — Exclusive to Striker Eureka`;
+          itemEl.innerHTML = `
+            <div class="flex items-center justify-between text-[9px] font-orbitron text-amber-400 mb-0.5">
+              <span>🔒 EXCLUSIVE</span>
+              <span>STRIKER ONLY</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-base grayscale">${g.icon}</span>
+              <span class="font-orbitron font-bold text-[10px] text-slate-400 truncate">${g.short}</span>
+            </div>
+          `;
+        } else if (!unlocked) {
+          itemEl.className = 'bg-slate-950/75 border border-slate-800 rounded-lg p-2 text-left opacity-60 cursor-not-allowed';
+          itemEl.title = `Locked — Reach PPDC ${g.unlockRankName} (${g.unlockKills} Godzilla Kills)`;
+          itemEl.innerHTML = `
+            <div class="flex items-center justify-between text-[9px] font-orbitron text-amber-400 mb-0.5">
+              <span>🔒 ${g.unlockKills} KILLS</span>
+              <span>${g.unlockRankName}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-base grayscale">${g.icon}</span>
+              <span class="font-orbitron font-bold text-[10px] text-slate-400 truncate">${g.short}</span>
+            </div>
+          `;
+        } else {
+          itemEl.className = isEquipped
+            ? 'bg-sky-950/70 border border-emerald-400/80 rounded-lg p-2 text-left cursor-pointer hover:brightness-110 transition'
+            : 'bg-slate-800/85 border border-slate-600/80 rounded-lg p-2 text-left cursor-pointer hover:border-sky-400 transition';
+          itemEl.title = `${g.name}: ${g.desc} (Click to ${isEquipped ? 'unequip' : 'equip'})`;
+          itemEl.innerHTML = `
+            <div class="flex items-center justify-between text-[9px] font-orbitron mb-0.5">
+              <span class="${isEquipped ? 'text-emerald-300 font-bold' : 'text-sky-300'}">${isEquipped ? `✓ SLOT [${equippedIdx + 1}]` : '+ EQUIP'}</span>
+              <span class="text-slate-400">${g.energyCost} EN</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-base">${g.icon}</span>
+              <span class="font-orbitron font-bold text-[10px] text-white truncate">${g.short}</span>
+            </div>
+          `;
+          itemEl.addEventListener('click', () => toggleEquipGadget(g.id));
+        }
+        armoryGrid.appendChild(itemEl);
+      }
+    }
+
+    function renderGadgetDock() {
+      const dock = document.getElementById('gadgetDock');
+      dock.innerHTML = '';
+      const activeBar = [...getEquippedGadgets(), DODGE_GADGET];
+      for (const g of activeBar) {
+        const isWrongJaeger = g.exclusiveJaeger && selectedJaegerSpec.id !== g.exclusiveJaeger;
+        const unlocked = isGadgetUnlocked(g);
+        const btn = document.createElement('button');
+        btn.id = `gadget-${g.id}`;
+        btn.className = unlocked
+          ? 'gadget-btn gadget-ready visor-panel rounded-xl p-1.5 sm:p-2 flex flex-col items-center justify-center text-center cursor-pointer relative overflow-hidden'
+          : 'gadget-btn visor-panel rounded-xl p-1.5 sm:p-2 flex flex-col items-center justify-center text-center opacity-55 border-slate-700 cursor-not-allowed relative overflow-hidden';
+        btn.title = unlocked
+          ? `${g.name} (${g.energyCost} Energy) — ${g.desc}`
+          : isWrongJaeger
+          ? `LOCKED — Exclusive to Striker Eureka`
+          : `LOCKED — Reach PPDC ${g.unlockRankName} (${g.unlockKills} Godzilla Kills) to unlock ${g.name}`;
+        btn.innerHTML = unlocked
+          ? `
+            <div class="text-[9px] sm:text-[10px] font-orbitron text-slate-400">[${g.key}]</div>
+            <div class="text-base sm:text-xl my-0.5">${g.icon}</div>
+            <div class="text-[9px] sm:text-[11px] font-orbitron font-bold text-white truncate w-full">${g.short}</div>
+            <div id="cd-${g.id}" class="hidden absolute inset-0 bg-slate-950/80 flex items-center justify-center font-orbitron font-bold text-xs text-sky-300"></div>
+          `
+          : `
+            <div class="text-[9px] font-orbitron text-amber-400">${isWrongJaeger ? '🔒 STRIKER' : `🔒 ${g.unlockKills} KILLS`}</div>
+            <div class="text-base sm:text-lg my-0.5 grayscale">${g.icon}</div>
+            <div class="text-[8px] sm:text-[10px] font-orbitron font-bold text-slate-400 truncate w-full">${isWrongJaeger ? 'EXCLUSIVE' : g.unlockRankName}</div>
+          `;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          triggerGadget(g.id);
+        });
+        dock.appendChild(btn);
+      }
+    }
+
+    function updateHud() {
+      if (!jaeger || !godzilla) return;
+
+      const jHpPct = Math.max(0, (jaeger.hp / jaeger.maxHp) * 100);
+      document.getElementById('hudJaegerHpText').textContent = `${Math.ceil(jaeger.hp)} / ${jaeger.maxHp}`;
+      document.getElementById('hudJaegerHpBar').style.width = `${jHpPct}%`;
+
+      const energyPct = Math.max(0, Math.round(jaeger.energy));
+      document.getElementById('hudEnergyText').textContent = `${energyPct}%`;
+      document.getElementById('hudEnergyBar').style.width = `${energyPct}%`;
+
+      const gHpPct = Math.max(0, (godzilla.hp / godzilla.maxHp) * 100);
+      document.getElementById('hudGodzillaHpText').textContent = `${Math.ceil(godzilla.hp)} / ${godzilla.maxHp}`;
+      document.getElementById('hudGodzillaHpBar').style.width = `${gHpPct}%`;
+
+      const atomPct = Math.min(100, Math.round(godzilla.atomicCharge));
+      document.getElementById('hudAtomicText').textContent = `${atomPct}%`;
+      document.getElementById('hudAtomicBar').style.width = `${atomPct}%`;
+
+      const cityPct = getCityIntegrity();
+      const cityEl = document.getElementById('hudCityText');
+      cityEl.textContent = `${cityPct}%`;
+      cityEl.className = `font-orbitron font-bold text-sm sm:text-base ${
+        cityPct > 60 ? 'text-emerald-400' : cityPct > 30 ? 'text-amber-400' : 'text-rose-400'
+      }`;
+
+      for (const g of ALL_GADGETS) {
+        const cd = cooldowns[g.id] || 0;
+        const overlay = document.getElementById(`cd-${g.id}`);
+        if (overlay) {
+          if (cd > 0) {
+            overlay.classList.remove('hidden');
+            overlay.textContent = `${cd.toFixed(1)}s`;
+          } else {
+            overlay.classList.add('hidden');
+          }
+        }
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      const code = e.code;
+      if (code === 'ArrowLeft' || code === 'KeyA') keys.left = true;
+      if (code === 'ArrowRight' || code === 'KeyD') keys.right = true;
+      if (code === 'ArrowUp' || code === 'KeyW') keys.up = true;
+
+      if (gameState !== 'PLAYING') return;
+
+      if (code === 'KeyJ') performBasicPunch();
+      if (code === 'Space' || code === 'ShiftLeft' || code === 'ShiftRight') {
+        e.preventDefault();
+        triggerGadget('thrusterDodge');
+      }
+      if (code.startsWith('Digit')) {
+        const slotIdx = parseInt(code.replace('Digit', ''), 10) - 1;
+        if (slotIdx >= 0 && slotIdx < 8 && equippedGadgetIds[slotIdx]) {
+          triggerGadget(equippedGadgetIds[slotIdx]);
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const code = e.code;
+      if (code === 'ArrowLeft' || code === 'KeyA') keys.left = false;
+      if (code === 'ArrowRight' || code === 'KeyD') keys.right = false;
+      if (code === 'ArrowUp' || code === 'KeyW') keys.up = false;
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button === 0 && gameState === 'PLAYING') {
+        performBasicPunch();
+      }
+    });
+
+    // Touch D-Pad Controls
+    function bindHoldButton(id, keyName) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        keys[keyName] = true;
+      });
+      el.addEventListener('pointerup', () => (keys[keyName] = false));
+      el.addEventListener('pointerleave', () => (keys[keyName] = false));
+      el.addEventListener('pointercancel', () => (keys[keyName] = false));
+    }
+
+    bindHoldButton('touchLeft', 'left');
+    bindHoldButton('touchRight', 'right');
+    bindHoldButton('touchJump', 'up');
+
+    document.getElementById('touchPunch').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      performBasicPunch();
+    });
+
+    // Modal & Top Bar Buttons
+    document.getElementById('deployBtn').addEventListener('click', startBattle);
+    document.getElementById('rematchBtn').addEventListener('click', startBattle);
+
+    document.getElementById('quitToHangarBtn').addEventListener('click', () => {
+      document.getElementById('pauseModal').classList.add('hidden');
+      document.getElementById('battleHud').classList.add('hidden');
+      document.getElementById('hangarModal').classList.remove('hidden');
+      renderHangarCards();
+      gameState = 'MENU';
+    });
+
+    document.getElementById('endHangarBtn').addEventListener('click', () => {
+      document.getElementById('endModal').classList.add('hidden');
+      document.getElementById('battleHud').classList.add('hidden');
+      document.getElementById('hangarModal').classList.remove('hidden');
+      renderHangarCards();
+      gameState = 'MENU';
+    });
+
+    document.getElementById('endHangarBtn').addEventListener('click', () => {
+      document.getElementById('endModal').classList.add('hidden');
+      document.getElementById('battleHud').classList.add('hidden');
+      document.getElementById('hangarModal').classList.remove('hidden');
+      gameState = 'MENU';
+    });
+
+    document.getElementById('pauseBtn').addEventListener('click', () => {
+      if (gameState === 'PLAYING') {
+        gameState = 'PAUSED';
+        document.getElementById('pauseModal').classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('resumeBtn').addEventListener('click', () => {
+      if (gameState === 'PAUSED') {
+        gameState = 'PLAYING';
+        document.getElementById('pauseModal').classList.add('hidden');
+      }
+    });
+
+    document.getElementById('muteBtn').addEventListener('click', () => {
+      sfx.muted = !sfx.muted;
+      document.getElementById('muteBtn').textContent = sfx.muted ? '🔇 MUTED' : '🔊 SFX';
+    });
+
+    // -------------------------------------------------------------------------
+    // 13. MAIN ANIMATION & GAME LOOP
+    // -------------------------------------------------------------------------
+    let lastTimestamp = 0;
+
+    function gameLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const rawDt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      if (gameState === 'INTRO' || gameState === 'PLAYING') {
+        const dt = rawDt * timeScale;
+        elapsedTime += dt;
+
+        for (const id in cooldowns) {
+          if (cooldowns[id] > 0) {
+            cooldowns[id] = Math.max(0, cooldowns[id] - dt);
+          }
+        }
+
+        if (shakeTimer > 0) {
+          shakeTimer = Math.max(0, shakeTimer - dt);
+        } else {
+          shakeIntensity = 0;
+        }
+
+        if (gameState === 'INTRO') {
+          updateIntro(dt);
+        } else {
+          updateJaeger(dt);
+          updateGodzilla(dt);
+          updateBombers(dt);
+          updateFlyingKaijuEvent(dt);
+          updateCargoShip(dt);
+          updateProjectiles(dt);
+        }
+
+        updateEnvironment(dt);
+        updateHud();
+      } else if (gameState === 'MENU') {
+        elapsedTime += rawDt;
+        updateEnvironment(rawDt);
+      }
+
+      // Render Frame with Screen Shake
+      ctx.save();
+      if (shakeTimer > 0 && shakeIntensity > 0) {
+        const sx = (Math.random() - 0.5) * shakeIntensity * 2;
+        const sy = (Math.random() - 0.5) * shakeIntensity * 2;
+        ctx.translate(sx, sy);
+      }
+
+      drawBackgroundAndCity();
+      drawFlyingKaijuAndShip();
+      drawGodzilla();
+      drawJaeger();
+      drawChinooks();
+      drawBombersAndEffects();
+
+      ctx.restore();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function initApp() {
+      resizeCanvas();
+      renderHangarCards();
+      requestAnimationFrame(gameLoop);
+    }
+
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+      initApp();
+    } else {
+      window.addEventListener('load', initApp);
+    }
+  </script>
+</body>
+</html>
