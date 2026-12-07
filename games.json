@@ -27,5 +27,9 @@
     {
         "Name" : "Pacific-Rim",
         "Folder" : "Pacific-Rim"
+    },
+    {
+        "Name" : "Huss-Simulator",
+        "Folder" : "Huss-Simulator"
     }
 ]
