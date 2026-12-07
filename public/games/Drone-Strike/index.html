@@ -1,0 +1,2973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OVERWATCH: UNDEAD PROTOCOL</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;800;900&display=swap');
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #050709;
+            font-family: 'JetBrains Mono', monospace;
+            color: #e2e8f0;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            cursor: none;
+        }
+
+        /* CRT Scanline & Vignette Overlay */
+        .scanlines {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.25) 50%
+            ), radial-gradient(circle at center, transparent 55%, rgba(0, 0, 0, 0.65) 100%);
+            background-size: 100% 4px, 100% 100%;
+            z-index: 10;
+        }
+
+        .hud-panel {
+            background: rgba(8, 12, 16, 0.78);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            backdrop-filter: blur(4px);
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.6);
+        }
+
+        .hud-glow-green {
+            text-shadow: 0 0 8px rgba(52, 211, 153, 0.75);
+        }
+
+        .hud-glow-red {
+            text-shadow: 0 0 10px rgba(248, 113, 113, 0.85);
+        }
+
+        .hud-glow-amber {
+            text-shadow: 0 0 8px rgba(251, 191, 36, 0.8);
+        }
+
+        .tactical-btn {
+            transition: all 0.15s ease;
+            border: 1px solid rgba(148, 163, 184, 0.4);
+            background: rgba(15, 23, 32, 0.85);
+        }
+
+        .tactical-btn:hover:not(:disabled) {
+            background: rgba(30, 41, 59, 0.95);
+            border-color: #38bdf8;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+        }
+
+        .tactical-btn:active:not(:disabled) {
+            transform: scale(0.97);
+        }
+
+        .tactical-btn.active-weapon {
+            border-color: #f59e0b;
+            background: rgba(120, 53, 15, 0.45);
+            box-shadow: 0 0 14px rgba(245, 158, 11, 0.45);
+        }
+
+        .tactical-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        @keyframes pulseAlert {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.35; }
+        }
+
+        .animate-alert {
+            animation: pulseAlert 0.8s infinite;
+        }
+
+        /* Custom Scrollbar for Armory */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.6);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="relative select-none">
+
+    <!-- Main Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Scanline & Vignette Effect -->
+    <div class="scanlines"></div>
+
+    <!-- TOP HUD BAR -->
+    <div id="topHud" class="fixed top-0 left-0 right-0 z-20 p-2 sm:p-3 flex flex-wrap items-start justify-between gap-2 pointer-events-none hidden">
+        <!-- Left Telemetry & Wave Info -->
+        <div class="hud-panel rounded-lg p-2.5 sm:px-4 pointer-events-auto flex flex-col gap-1.5 min-w-[210px] sm:min-w-[260px]">
+            <div class="flex items-center justify-between border-b border-slate-700/80 pb-1">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span class="text-xs font-bold tracking-widest text-emerald-400">MQ-9 REAPER // LIVE</span>
+                </div>
+                <span id="hudClock" class="text-[11px] text-slate-400">02:41:19Z</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-xs pt-0.5">
+                <div>
+                    <div class="text-[10px] text-slate-400">WAVE</div>
+                    <div id="hudWave" class="font-bold text-sm sm:text-base text-white">01</div>
+                </div>
+                <div>
+                    <div class="text-[10px] text-slate-400">HOSTILES</div>
+                    <div id="hudHostiles" class="font-bold text-sm sm:text-base text-rose-400">0</div>
+                </div>
+                <div>
+                    <div class="text-[10px] text-slate-400">COINS</div>
+                    <div id="hudCredits" class="font-bold text-sm sm:text-base text-amber-400 hud-glow-amber">0</div>
+                </div>
+            </div>
+            <div class="flex items-center justify-between text-[10px] text-slate-400 border-t border-slate-800 pt-1">
+                <span>SCORE: <strong id="hudScore" class="text-slate-200">0</strong></span>
+                <span id="hudCombo" class="text-amber-400 font-bold opacity-0 transition-opacity">COMBO x1</span>
+            </div>
+        </div>
+
+        <!-- Center Outpost Integrity & Banner -->
+        <div class="flex flex-col items-center gap-1.5 mx-auto order-3 sm:order-2 w-full sm:w-auto">
+            <div class="hud-panel rounded-lg px-4 py-2 w-full sm:w-80 md:w-96 pointer-events-auto">
+                <div class="flex justify-between items-center text-xs mb-1">
+                    <span class="font-bold tracking-wider text-slate-300">OUTPOST ALPHA INTEGRITY</span>
+                    <span id="hudHpText" class="font-bold text-emerald-400">100%</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+                    <div id="hudHpBar" class="h-full bg-emerald-500 transition-all duration-200" style="width: 100%"></div>
+                </div>
+            </div>
+            <!-- Tactical Alert Banner -->
+            <div id="tacticalBanner" class="hidden px-4 py-1 rounded bg-rose-950/90 border border-rose-500 text-rose-200 text-xs font-bold tracking-widest uppercase shadow-lg animate-alert">
+                PERIMETER BREACH DETECTED
+            </div>
+        </div>
+
+        <!-- Right Optics, Zoom, Audio & Radar -->
+        <div class="flex items-start gap-2 pointer-events-auto order-2 sm:order-3">
+            <!-- Quick Controls -->
+            <div class="hud-panel rounded-lg p-2 flex flex-col gap-1.5">
+                <div class="flex items-center justify-between gap-1">
+                    <span class="text-slate-400 text-[10px]">OPTICS [V / F1-F4]</span>
+                    <span id="hudOpticsLabel" class="font-bold text-[11px] text-emerald-300">EO-COLOR</span>
+                </div>
+                <div class="grid grid-cols-4 gap-1">
+                    <button id="optBtn0" onclick="setOptics(0)" class="tactical-btn active-weapon rounded px-1.5 py-1 text-[10px] font-bold text-amber-300" title="Daylight Full-Color EO Optics">EO</button>
+                    <button id="optBtn1" onclick="setOptics(1)" class="tactical-btn rounded px-1.5 py-1 text-[10px] font-bold text-emerald-400" title="Night Vision Phosphor (Reveals Stealth)">NVG</button>
+                    <button id="optBtn2" onclick="setOptics(2)" class="tactical-btn rounded px-1.5 py-1 text-[10px] font-bold text-slate-100" title="FLIR White-Hot Thermal (Reveals Stealth)">W-HOT</button>
+                    <button id="optBtn3" onclick="setOptics(3)" class="tactical-btn rounded px-1.5 py-1 text-[10px] font-bold text-slate-300" title="FLIR Black-Hot Thermal (Reveals Stealth)">B-HOT</button>
+                </div>
+                <div class="flex gap-1.5">
+                    <button id="btnZoom" onclick="toggleZoom()" class="tactical-btn rounded px-2 py-1 text-[11px] font-bold text-slate-200 flex-1" title="Cycle Optical Zoom (Key: Z / Scroll)">
+                        1.0x STD
+                    </button>
+                    <button id="btnMute" onclick="toggleMute()" class="tactical-btn rounded px-2 py-1 text-[11px] font-bold text-slate-200" title="Toggle Audio">
+                        SFX: ON
+                    </button>
+                </div>
+                <button id="btnOpenShop" onclick="openShopModal(true)" class="tactical-btn rounded px-2.5 py-1 text-[11px] font-bold text-amber-300 border-amber-500/60 bg-amber-950/40 hover:bg-amber-900/60">
+                    [B] TACTICAL ARMORY
+                </button>
+            </div>
+
+            <!-- Live Tactical Minimap -->
+            <div class="hud-panel rounded-lg p-1.5 hidden md:block">
+                <div id="radarHeader" class="text-[9px] text-slate-400 tracking-widest text-center mb-1">TACTICAL RADAR</div>
+                <canvas id="radarCanvas" width="132" height="132" class="rounded bg-black/80 border border-slate-700/80 block"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOTTOM WEAPON ARSENAL BAR -->
+    <div id="bottomHud" class="fixed bottom-0 left-0 right-0 z-20 p-2 sm:p-3 flex justify-center pointer-events-none hidden">
+        <div class="hud-panel rounded-xl p-2 flex items-center gap-1.5 sm:gap-2 pointer-events-auto max-w-full overflow-x-auto">
+            
+            <!-- Weapon 1: 25mm Autocannon -->
+            <button id="wpnBtn1" onclick="selectWeapon(1)" class="tactical-btn active-weapon rounded-lg p-2 sm:px-2.5 sm:py-1.5 flex flex-col min-w-[102px] sm:min-w-[118px] text-left">
+                <div class="flex justify-between items-center w-full">
+                    <span class="text-[10px] font-bold px-1 rounded bg-slate-800 text-amber-400">[1]</span>
+                    <span id="cannonHeatText" class="text-[10px] text-slate-300">HEAT 0%</span>
+                </div>
+                <div class="font-bold text-xs text-white mt-0.5 truncate">25MM CANNON</div>
+                <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden mt-1 border border-slate-700">
+                    <div id="cannonHeatBar" class="h-full bg-amber-400 transition-all duration-75" style="width: 0%"></div>
+                </div>
+            </button>
+
+            <!-- Weapon 2: AGM-114 Hellfire -->
+            <button id="wpnBtn2" onclick="selectWeapon(2)" class="tactical-btn rounded-lg p-2 sm:px-2.5 sm:py-1.5 flex flex-col min-w-[102px] sm:min-w-[118px] text-left">
+                <div class="flex justify-between items-center w-full">
+                    <span class="text-[10px] font-bold px-1 rounded bg-slate-800 text-sky-400">[2]</span>
+                    <span id="hellfireStatus" class="text-[10px] font-bold text-emerald-400">READY</span>
+                </div>
+                <div class="font-bold text-xs text-white mt-0.5 truncate">HELLFIRE AGM</div>
+                <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden mt-1 border border-slate-700">
+                    <div id="hellfireBar" class="h-full bg-sky-400 transition-all duration-75" style="width: 100%"></div>
+                </div>
+            </button>
+
+            <!-- Weapon 3: Napalm Cluster Strike -->
+            <button id="wpnBtn3" onclick="selectWeapon(3)" class="tactical-btn rounded-lg p-2 sm:px-2.5 sm:py-1.5 flex flex-col min-w-[102px] sm:min-w-[118px] text-left opacity-55">
+                <div class="flex justify-between items-center w-full">
+                    <span class="text-[10px] font-bold px-1 rounded bg-slate-800 text-rose-400">[3]</span>
+                    <span id="napalmStatus" class="text-[10px] font-bold text-amber-400">LOCKED</span>
+                </div>
+                <div class="font-bold text-xs text-white mt-0.5 truncate">NAPALM RUN</div>
+                <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden mt-1 border border-slate-700">
+                    <div id="napalmBar" class="h-full bg-rose-500 transition-all duration-75" style="width: 0%"></div>
+                </div>
+            </button>
+
+            <!-- Weapon 4: 105mm Howitzer Shell -->
+            <button id="wpnBtn4" onclick="selectWeapon(4)" class="tactical-btn rounded-lg p-2 sm:px-2.5 sm:py-1.5 flex flex-col min-w-[102px] sm:min-w-[118px] text-left opacity-55">
+                <div class="flex justify-between items-center w-full">
+                    <span class="text-[10px] font-bold px-1 rounded bg-slate-800 text-orange-400">[4]</span>
+                    <span id="howitzerStatus" class="text-[10px] font-bold text-amber-400">LOCKED</span>
+                </div>
+                <div class="font-bold text-xs text-white mt-0.5 truncate">105MM SHELL</div>
+                <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden mt-1 border border-slate-700">
+                    <div id="howitzerBar" class="h-full bg-orange-400 transition-all duration-75" style="width: 0%"></div>
+                </div>
+            </button>
+
+            <!-- Weapon 5: Swarm Micro-Missiles -->
+            <button id="wpnBtn5" onclick="selectWeapon(5)" class="tactical-btn rounded-lg p-2 sm:px-2.5 sm:py-1.5 flex flex-col min-w-[102px] sm:min-w-[118px] text-left opacity-55">
+                <div class="flex justify-between items-center w-full">
+                    <span class="text-[10px] font-bold px-1 rounded bg-slate-800 text-purple-400">[5]</span>
+                    <span id="swarmStatus" class="text-[10px] font-bold text-amber-400">LOCKED</span>
+                </div>
+                <div class="font-bold text-xs text-white mt-0.5 truncate">SWARM POD</div>
+                <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden mt-1 border border-slate-700">
+                    <div id="swarmBar" class="h-full bg-purple-400 transition-all duration-75" style="width: 0%"></div>
+                </div>
+            </button>
+
+            <!-- Weapon 6: Orbital Helios Laser -->
+            <button id="wpnBtn6" onclick="selectWeapon(6)" class="tactical-btn rounded-lg p-2 sm:px-2.5 sm:py-1.5 flex flex-col min-w-[102px] sm:min-w-[118px] text-left opacity-55">
+                <div class="flex justify-between items-center w-full">
+                    <span class="text-[10px] font-bold px-1 rounded bg-slate-800 text-cyan-400">[6]</span>
+                    <span id="laserStatus" class="text-[10px] font-bold text-amber-400">LOCKED</span>
+                </div>
+                <div class="font-bold text-xs text-white mt-0.5 truncate">HELIOS BEAM</div>
+                <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden mt-1 border border-slate-700">
+                    <div id="laserBar" class="h-full bg-cyan-400 transition-all duration-75" style="width: 0%"></div>
+                </div>
+            </button>
+        </div>
+    </div>
+
+    <!-- MISSION BRIEFING START MODAL -->
+    <div id="startModal" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+        <div class="hud-panel rounded-2xl max-w-2xl w-full p-6 sm:p-8 border-slate-600 shadow-2xl relative overflow-hidden">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-4 mb-4">
+                <div>
+                    <div class="text-xs font-bold tracking-widest text-amber-400 mb-1">CLASSIFIED // UAV TACTICAL UPLINK</div>
+                    <h1 class="text-2xl sm:text-4xl font-black tracking-wider text-white" style="font-family: 'Orbitron', sans-serif;">
+                        OVERWATCH:<br><span class="text-emerald-400">UNDEAD PROTOCOL</span>
+                    </h1>
+                </div>
+                <div class="hidden sm:flex flex-col items-end text-right text-xs text-slate-400">
+                    <span class="text-emerald-400 font-bold">CALLSIGN: REAPER-01</span>
+                    <span>ALTITUDE: 14,500 FT</span>
+                    <span>SECTOR: DESERT OUTPOST ALPHA</span>
+                </div>
+            </div>
+
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4">
+                Mutated <strong class="text-emerald-400">necrotic-green zombie soldiers</strong> are storming <strong class="text-white">Outpost Alpha</strong> across the desert sector. Eliminate hostiles to collect <strong class="text-amber-400">Coins</strong>, unlock devastating air-strike weapons, deploy <strong class="text-sky-400">Wingman Helper Drones</strong>, and fortify the base.
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5 text-xs">
+                <div class="bg-slate-900/90 border border-emerald-700/60 rounded-lg p-3">
+                    <div class="font-bold text-emerald-400 mb-1">STEALTH PHANTOMS</div>
+                    <p class="text-slate-400 text-[11px]">Cloaked stalkers are <strong class="text-slate-200">invisible in EO-Color</strong> except for periodic <strong class="text-amber-300">sand puffs</strong>! Switch to <strong class="text-emerald-300">NVG or FLIR</strong> to reveal them.</p>
+                </div>
+                <div class="bg-slate-900/90 border border-amber-700/60 rounded-lg p-3">
+                    <div class="font-bold text-amber-400 mb-1">6-WEAPON ARSENAL</div>
+                    <p class="text-slate-400 text-[11px]">Spend Coins in the Armory (<strong class="text-slate-200">[B]</strong>) to unlock <strong class="text-slate-200">Napalm, 105mm Howitzer, Swarm Missiles &amp; Helios Laser</strong>.</p>
+                </div>
+                <div class="bg-slate-900/90 border border-sky-700/60 rounded-lg p-3">
+                    <div class="font-bold text-sky-400 mb-1">DRONES &amp; SENSORS</div>
+                    <p class="text-slate-400 text-[11px]">Deploy orbiting <strong class="text-slate-200">MQ-9 Wingman Drones</strong>, Sentry Turrets, Wide-Field Lenses &amp; Seismic Sand Sensors.</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800">
+                <div class="text-[11px] text-slate-400">
+                    <span class="text-cyan-300 font-bold">[1-6]</span> Weapons &nbsp;|&nbsp; <span class="text-cyan-300 font-bold">[V]</span> Cycle Optics &nbsp;|&nbsp; <span class="text-cyan-300 font-bold">[WASD]</span> Pan &nbsp;|&nbsp; <span class="text-cyan-300 font-bold">[Z]</span> Zoom
+                </div>
+                <button onclick="startGame()" class="w-full sm:w-auto px-7 py-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold tracking-wider text-sm shadow-lg shadow-emerald-900/50 transition cursor-pointer">
+                    ESTABLISH UPLINK &amp; ENGAGE
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TACTICAL ARMORY UPGRADE MODAL (3-TAB SHOP) -->
+    <div id="shopModal" class="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm hidden">
+        <div class="hud-panel rounded-2xl max-w-3xl w-full p-4 sm:p-6 border-amber-500/50 shadow-2xl max-h-[92vh] flex flex-col">
+            <!-- Shop Header -->
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-3 mb-3">
+                <div>
+                    <div id="shopSubtitle" class="text-[11px] font-bold text-emerald-400 tracking-widest">WAVE CLEARED // RESUPPLY WINDOW</div>
+                    <h2 class="text-xl sm:text-2xl font-black text-white" style="font-family: 'Orbitron', sans-serif;">TACTICAL ARMORY</h2>
+                </div>
+                <div class="px-4 py-1.5 rounded-lg bg-slate-900 border border-amber-500/60 text-amber-400 font-bold text-sm flex items-center gap-2">
+                    <span>COINS:</span>
+                    <span id="shopCredits" class="text-base">0</span>
+                </div>
+            </div>
+
+            <!-- 3 Category Tabs -->
+            <div class="grid grid-cols-3 gap-2 mb-3">
+                <button id="tabBtn_weapons" onclick="switchShopTab('weapons')" class="tactical-btn active-weapon py-2 px-2 rounded-lg text-xs font-bold text-center cursor-pointer">
+                    WEAPONS &amp; ORDNANCE
+                </button>
+                <button id="tabBtn_base" onclick="switchShopTab('base')" class="tactical-btn py-2 px-2 rounded-lg text-xs font-bold text-center cursor-pointer">
+                    BASE &amp; HELPER DRONES
+                </button>
+                <button id="tabBtn_vision" onclick="switchShopTab('vision')" class="tactical-btn py-2 px-2 rounded-lg text-xs font-bold text-center cursor-pointer">
+                    VISION &amp; SENSORS
+                </button>
+            </div>
+
+            <!-- Scrollable Upgrade Cards Container -->
+            <div id="upgradeGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4 overflow-y-auto pr-1 flex-1">
+                <!-- Populated dynamically via JS -->
+            </div>
+
+            <!-- Shop Footer -->
+            <div class="flex items-center justify-between gap-3 pt-3 border-t border-slate-700">
+                <span id="nextWavePreview" class="text-xs text-slate-300">Next Wave: Incoming Hostiles</span>
+                <button id="shopContinueBtn" onclick="closeShopAndResume()" class="px-6 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-slate-950 font-extrabold tracking-wider text-xs sm:text-sm shadow-lg transition cursor-pointer">
+                    DEPLOY NEXT WAVE &gt;&gt;
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MISSION DEBRIEF GAME OVER MODAL -->
+    <div id="gameOverModal" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md hidden">
+        <div class="hud-panel rounded-2xl max-w-lg w-full p-6 sm:p-8 border-rose-500/60 text-center shadow-2xl">
+            <div class="text-xs font-bold tracking-widest text-rose-400 mb-1">SIGNAL LOST // OUTPOST OVERRUN</div>
+            <h2 class="text-2xl sm:text-4xl font-black text-white mb-4" style="font-family: 'Orbitron', sans-serif;">MISSION FAILED</h2>
+            
+            <div class="grid grid-cols-2 gap-3 bg-slate-900/90 border border-slate-700 rounded-xl p-4 mb-6 text-left">
+                <div>
+                    <div class="text-[10px] text-slate-400">WAVES SURVIVED</div>
+                    <div id="finalWave" class="text-xl font-bold text-white">0</div>
+                </div>
+                <div>
+                    <div class="text-[10px] text-slate-400">FINAL SCORE</div>
+                    <div id="finalScore" class="text-xl font-bold text-amber-400">0</div>
+                </div>
+                <div>
+                    <div class="text-[10px] text-slate-400">HOSTILES NEUTRALIZED</div>
+                    <div id="finalKills" class="text-xl font-bold text-emerald-400">0</div>
+                </div>
+                <div>
+                    <div class="text-[10px] text-slate-400">HIGHEST COMBO</div>
+                    <div id="finalCombo" class="text-xl font-bold text-sky-400">x1</div>
+                </div>
+            </div>
+
+            <button onclick="resetAndStart()" class="w-full py-3 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold tracking-wider text-sm shadow-lg shadow-rose-950 transition cursor-pointer">
+                RELAUNCH UAV MISSION
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * OVERWATCH: UNDEAD PROTOCOL
+         * Complete Top-Down Tactical Military UAV Drone Strike Action Game
+         * ============================================================================
+         */
+
+        // --- CANVAS & CONTEXT SETUP ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const radarCanvas = document.getElementById('radarCanvas');
+        const radarCtx = radarCanvas.getContext('2d');
+
+        // World Dimensions (Large desert tactical battlefield)
+        const WORLD = {
+            width: 2600,
+            height: 1950,
+            outpostX: 1300,
+            outpostY: 1650,
+            outpostWidth: 560,
+            outpostHeight: 165
+        };
+
+        // --- PROCEDURAL WEB AUDIO SYNTHESIZER ---
+        class TacticalAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+                this.lastWarningTime = 0;
+                this.lastSandTime = 0;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            playCannon(pitchOffset = 0, vol = 0.16) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(165 + pitchOffset + Math.random() * 20, now);
+                osc.frequency.exponentialRampToValueAtTime(38, now + 0.085);
+
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.09);
+            }
+
+            playMissileLaunch() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const bufferSize = Math.floor(this.ctx.sampleRate * 0.42);
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(920, now);
+                filter.frequency.exponentialRampToValueAtTime(260, now + 0.42);
+                filter.Q.value = 2.4;
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.01, now);
+                gain.gain.linearRampToValueAtTime(0.22, now + 0.07);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+
+            playExplosion(scale = 1.0) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const duration = Math.min(1.1, 0.52 * scale);
+
+                const osc = this.ctx.createOscillator();
+                const oscGain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(98, now);
+                osc.frequency.exponentialRampToValueAtTime(18, now + duration);
+                oscGain.gain.setValueAtTime(Math.min(0.45, 0.3 * scale), now);
+                oscGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(oscGain);
+                oscGain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+
+                const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.42));
+                }
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(680, now);
+                filter.frequency.exponentialRampToValueAtTime(85, now + duration);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(Math.min(0.42, 0.26 * scale), now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+
+            playLaserBeam() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.linearRampToValueAtTime(110, now + 0.35);
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.36);
+            }
+
+            playCoin() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1180, now);
+                osc.frequency.setValueAtTime(1580, now + 0.045);
+                gain.gain.setValueAtTime(0.07, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.15);
+            }
+
+            playSandRustle() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                if (now - this.lastSandTime < 0.65) return;
+                this.lastSandTime = now;
+
+                const bufferSize = Math.floor(this.ctx.sampleRate * 0.16);
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
+                }
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(1800, now);
+                filter.Q.value = 1.5;
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.055, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+
+            playClick(freq = 1100) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.045);
+            }
+
+            playAlert() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                if (now - this.lastWarningTime < 2.2) return;
+                this.lastWarningTime = now;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(680, now);
+                osc.frequency.setValueAtTime(520, now + 0.14);
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.31);
+            }
+        }
+
+        const audio = new TacticalAudio();
+
+        // --- GAME STATE & CONFIGURATION ---
+        const OPTICS_MODES = ['EO_COLOR', 'NVG_GREEN', 'FLIR_WHITE', 'FLIR_BLACK'];
+        const OPTICS_NAMES = {
+            EO_COLOR: 'EO-COLOR',
+            NVG_GREEN: 'NVG PHOSPHOR',
+            FLIR_WHITE: 'FLIR W-HOT',
+            FLIR_BLACK: 'FLIR B-HOT'
+        };
+
+        let gameState = {
+            status: 'MENU', // MENU, PLAYING, SHOP, GAMEOVER
+            shopTab: 'weapons',
+            shopMidWave: false,
+            opticsIndex: 0, // 0: EO-COLOR, 1: NVG, 2: FLIR_WHITE, 3: FLIR_BLACK
+            zoomMode: 'STD', // 'WIDE', 'STD', 'TACT'
+            zoom: 1.0,
+            camera: { x: WORLD.width / 2, y: WORLD.height * 0.62 },
+            mouse: { screenX: window.innerWidth / 2, screenY: window.innerHeight / 2, worldX: 1300, worldY: 1200, leftDown: false, rightDown: false },
+            keys: {},
+            shake: 0,
+            
+            // Progression & Economy
+            wave: 1,
+            score: 0,
+            coins: 150,
+            kills: 0,
+            combo: 1,
+            maxCombo: 1,
+            comboTimer: 0,
+
+            // Main Base & Helper Drones
+            outpostHp: 1000,
+            outpostMaxHp: 1000,
+            wallLevel: 1,
+            nanobotLevel: 0, // Passive HP regen
+            turretCount: 2,
+            turretLevel: 1,
+            turrets: [],
+            helperDrones: [],
+            droneFireLevel: 1,
+
+            // Vision & Sensors
+            wideLensLevel: 0, // Expands max zoom-out FOV
+            radarLevel: 1,    // Expands radar coverage & warning info
+            seismicLevel: 0,  // Makes Phantom sand puffs larger, faster & pings radar
+
+            // 6-Weapon Arsenal
+            selectedWeapon: 1,
+            cannon: {
+                unlocked: true,
+                heat: 0,
+                overheated: false,
+                cooldownTimer: 0,
+                fireRateLevel: 1,
+                damageLevel: 1
+            },
+            hellfire: {
+                unlocked: true,
+                cooldown: 0,
+                maxCooldown: 4.4,
+                radiusLevel: 1,
+                reloadLevel: 1
+            },
+            napalm: {
+                unlocked: false,
+                cooldown: 0,
+                maxCooldown: 13.5,
+                payloadLevel: 1
+            },
+            howitzer: {
+                unlocked: false,
+                cooldown: 0,
+                maxCooldown: 9.5,
+                powerLevel: 1
+            },
+            swarm: {
+                unlocked: false,
+                cooldown: 0,
+                maxCooldown: 11.0,
+                countLevel: 1
+            },
+            laser: {
+                unlocked: false,
+                cooldown: 0,
+                maxCooldown: 16.0,
+                durationLevel: 1
+            },
+
+            // Wave Spawning
+            waveQueue: [],
+            spawnTimer: 0
+        };
+
+        // Entities & Environment Arrays
+        let zombies = [];
+        let projectiles = [];
+        let incomingStrikes = [];
+        let homingMissiles = [];
+        let orbitalLasers = [];
+        let fireZones = [];
+        let sandPuffs = [];
+        let particles = [];
+        let craters = [];
+        let greenSplatters = [];
+        let floatingTexts = [];
+        let terrainProps = [];
+
+        // --- INITIALIZE DESERT TERRAIN & BASE DEFENSES ---
+        function generateTerrain() {
+            terrainProps = [];
+            craters = [];
+            greenSplatters = [];
+
+            const roadX = WORLD.width / 2;
+            // Ruined desert highway convoys & sandbag checkpoints
+            for (let y = 180; y < 1450; y += 220) {
+                terrainProps.push({
+                    type: 'wreck',
+                    x: roadX + (Math.random() > 0.5 ? 62 : -68),
+                    y: y + (Math.random() * 50 - 25),
+                    angle: (Math.random() - 0.5) * 0.85,
+                    w: 50,
+                    h: 25
+                });
+            }
+
+            // Desert boulders, scrub bushes, and sand dunes
+            for (let i = 0; i < 110; i++) {
+                const x = 90 + Math.random() * (WORLD.width - 180);
+                const y = 80 + Math.random() * (WORLD.height - 460);
+                if (Math.abs(x - roadX) < 135) continue;
+
+                const roll = Math.random();
+                terrainProps.push({
+                    type: roll < 0.45 ? 'scrub' : roll < 0.8 ? 'rock' : 'ruin',
+                    x,
+                    y,
+                    radius: 14 + Math.random() * 20,
+                    angle: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function setupOutpostTurrets() {
+            const slots = [
+                { x: WORLD.outpostX - 220, y: WORLD.outpostY - 62 },
+                { x: WORLD.outpostX + 220, y: WORLD.outpostY - 62 },
+                { x: WORLD.outpostX - 110, y: WORLD.outpostY - 68 },
+                { x: WORLD.outpostX + 110, y: WORLD.outpostY - 68 },
+                { x: WORLD.outpostX - 265, y: WORLD.outpostY - 20 },
+                { x: WORLD.outpostX + 265, y: WORLD.outpostY - 20 }
+            ];
+            gameState.turrets = [];
+            for (let i = 0; i < Math.min(gameState.turretCount, slots.length); i++) {
+                gameState.turrets.push({
+                    x: slots[i].x,
+                    y: slots[i].y,
+                    angle: -Math.PI / 2,
+                    cooldown: 0
+                });
+            }
+        }
+
+        function addHelperDrone() {
+            const idx = gameState.helperDrones.length;
+            gameState.helperDrones.push({
+                id: idx,
+                x: WORLD.outpostX + (idx - 1) * 180,
+                y: WORLD.outpostY - 320,
+                orbitAngle: (idx * Math.PI * 2) / 3,
+                rotorAngle: 0,
+                cooldown: 0.3
+            });
+        }
+
+        // --- RESIZE HANDLING ---
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // --- INPUT LISTENERS ---
+        window.addEventListener('mousemove', (e) => {
+            gameState.mouse.screenX = e.clientX;
+            gameState.mouse.screenY = e.clientY;
+        });
+
+        window.addEventListener('mousedown', (e) => {
+            if (gameState.status !== 'PLAYING') return;
+            if (e.target.closest('.hud-panel') || e.target.closest('button')) return;
+
+            audio.init();
+            if (e.button === 0) {
+                gameState.mouse.leftDown = true;
+                triggerSelectedWeaponOnce(gameState.mouse.worldX, gameState.mouse.worldY);
+            } else if (e.button === 2) {
+                gameState.mouse.rightDown = true;
+                launchHellfire(gameState.mouse.worldX, gameState.mouse.worldY);
+            }
+        });
+
+        window.addEventListener('mouseup', (e) => {
+            if (e.button === 0) gameState.mouse.leftDown = false;
+            if (e.button === 2) gameState.mouse.rightDown = false;
+        });
+
+        window.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        window.addEventListener('wheel', (e) => {
+            if (gameState.status !== 'PLAYING') return;
+            if (e.deltaY < 0) stepZoom(1);
+            if (e.deltaY > 0) stepZoom(-1);
+        });
+
+        // Touch Support
+        canvas.addEventListener('touchstart', (e) => {
+            if (gameState.status !== 'PLAYING') return;
+            e.preventDefault();
+            audio.init();
+            const touch = e.touches[0];
+            gameState.mouse.screenX = touch.clientX;
+            gameState.mouse.screenY = touch.clientY;
+            updateMouseWorldCoords();
+            gameState.mouse.leftDown = true;
+            triggerSelectedWeaponOnce(gameState.mouse.worldX, gameState.mouse.worldY);
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (gameState.status !== 'PLAYING') return;
+            e.preventDefault();
+            const touch = e.touches[0];
+            gameState.mouse.screenX = touch.clientX;
+            gameState.mouse.screenY = touch.clientY;
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', () => {
+            gameState.mouse.leftDown = false;
+        });
+
+        window.addEventListener('keydown', (e) => {
+            const key = e.key.toLowerCase();
+            gameState.keys[key] = true;
+
+            if (gameState.status === 'PLAYING') {
+                if (key === '1') selectWeapon(1);
+                if (key === '2') selectWeapon(2);
+                if (key === '3') selectWeapon(3);
+                if (key === '4') selectWeapon(4);
+                if (key === '5') selectWeapon(5);
+                if (key === '6') selectWeapon(6);
+                if (key === 'e') callNapalmStrike(gameState.mouse.worldX, gameState.mouse.worldY);
+                if (key === ' ') {
+                    e.preventDefault();
+                    launchHellfire(gameState.mouse.worldX, gameState.mouse.worldY);
+                }
+                if (key === 'v') cycleOptics();
+                if (e.key === 'F1') { e.preventDefault(); setOptics(0); }
+                if (e.key === 'F2') { e.preventDefault(); setOptics(1); }
+                if (e.key === 'F3') { e.preventDefault(); setOptics(2); }
+                if (e.key === 'F4') { e.preventDefault(); setOptics(3); }
+                if (key === 'z') toggleZoom();
+                if (key === 'b') openShopModal(true);
+            } else if (gameState.status === 'SHOP' && (key === 'escape' || key === 'b')) {
+                closeShopAndResume();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            gameState.keys[e.key.toLowerCase()] = false;
+        });
+
+        // --- OPTICS & ZOOM CONTROLS ---
+        function setOptics(idx) {
+            gameState.opticsIndex = idx;
+            const mode = OPTICS_MODES[idx];
+            document.getElementById('hudOpticsLabel').textContent = OPTICS_NAMES[mode];
+            [0, 1, 2, 3].forEach(i => {
+                const btn = document.getElementById(`optBtn${i}`);
+                if (i === idx) btn.classList.add('active-weapon');
+                else btn.classList.remove('active-weapon');
+            });
+            audio.playClick(1350);
+        }
+
+        function cycleOptics() {
+            setOptics((gameState.opticsIndex + 1) % OPTICS_MODES.length);
+        }
+
+        function getWideZoomValue() {
+            // Wide-Field Optical Lens upgrade lets the UAV zoom out much wider!
+            return Math.max(0.55, 0.85 - gameState.wideLensLevel * 0.08);
+        }
+
+        function applyZoomState() {
+            const btn = document.getElementById('btnZoom');
+            if (gameState.zoomMode === 'WIDE') {
+                gameState.zoom = getWideZoomValue();
+                btn.textContent = `${gameState.zoom.toFixed(2)}x WIDE`;
+            } else if (gameState.zoomMode === 'TACT') {
+                gameState.zoom = 1.65;
+                btn.textContent = '1.65x TACT';
+            } else {
+                gameState.zoom = 1.0;
+                btn.textContent = '1.0x STD';
+            }
+        }
+
+        function toggleZoom() {
+            if (gameState.zoomMode === 'STD') {
+                gameState.zoomMode = gameState.wideLensLevel > 0 ? 'WIDE' : 'TACT';
+            } else if (gameState.zoomMode === 'WIDE') {
+                gameState.zoomMode = 'TACT';
+            } else {
+                gameState.zoomMode = 'STD';
+            }
+            applyZoomState();
+            audio.playClick(950);
+        }
+
+        function stepZoom(dir) {
+            const order = gameState.wideLensLevel > 0 ? ['WIDE', 'STD', 'TACT'] : ['STD', 'TACT'];
+            let idx = order.indexOf(gameState.zoomMode);
+            if (idx === -1) idx = 0;
+            idx = Math.max(0, Math.min(order.length - 1, idx + dir));
+            gameState.zoomMode = order[idx];
+            applyZoomState();
+            audio.playClick(950);
+        }
+
+        function toggleMute() {
+            const isMuted = audio.toggleMute();
+            document.getElementById('btnMute').textContent = isMuted ? 'SFX: OFF' : 'SFX: ON';
+        }
+
+        function selectWeapon(num) {
+            const unlockedMap = {
+                1: gameState.cannon.unlocked,
+                2: gameState.hellfire.unlocked,
+                3: gameState.napalm.unlocked,
+                4: gameState.howitzer.unlocked,
+                5: gameState.swarm.unlocked,
+                6: gameState.laser.unlocked
+            };
+            if (!unlockedMap[num]) {
+                audio.playClick(320);
+                addFloatingText(gameState.mouse.worldX, gameState.mouse.worldY - 15, 'UNLOCK IN ARMORY [B]', '#fbbf24');
+                return;
+            }
+            gameState.selectedWeapon = num;
+            [1, 2, 3, 4, 5, 6].forEach(id => {
+                const btn = document.getElementById(`wpnBtn${id}`);
+                if (id === num) btn.classList.add('active-weapon');
+                else btn.classList.remove('active-weapon');
+            });
+            audio.playClick(1200);
+        }
+
+        function triggerSelectedWeaponOnce(tx, ty) {
+            const w = gameState.selectedWeapon;
+            if (w === 2) launchHellfire(tx, ty);
+            else if (w === 3) callNapalmStrike(tx, ty);
+            else if (w === 4) fireHowitzerShell(tx, ty);
+            else if (w === 5) launchSwarmMissiles(tx, ty);
+            else if (w === 6) fireOrbitalLaser(tx, ty);
+        }
+
+        // --- 6 WEAPON FIRING IMPLEMENTATIONS ---
+        function fireAutocannon(targetX, targetY) {
+            const c = gameState.cannon;
+            if (c.overheated || c.cooldownTimer > 0) return;
+
+            const fireInterval = Math.max(0.042, 0.11 - (c.fireRateLevel - 1) * 0.015);
+            c.cooldownTimer = fireInterval;
+            c.heat = Math.min(100, c.heat + Math.max(3.2, 7.5 - (c.fireRateLevel - 1) * 0.8));
+
+            if (c.heat >= 100) {
+                c.overheated = true;
+                addFloatingText(targetX, targetY - 20, 'BARREL OVERHEAT!', '#f87171');
+            }
+
+            const spread = 16;
+            const destX = targetX + (Math.random() - 0.5) * spread;
+            const destY = targetY + (Math.random() - 0.5) * spread;
+
+            projectiles.push({
+                type: 'cannon',
+                x: destX + (Math.random() - 0.5) * 90,
+                y: destY - 400,
+                destX,
+                destY,
+                speed: 2300,
+                damage: 28 + (c.damageLevel - 1) * 12,
+                fromTurret: false
+            });
+
+            audio.playCannon();
+        }
+
+        function launchHellfire(targetX, targetY) {
+            const hf = gameState.hellfire;
+            if (hf.cooldown > 0) {
+                audio.playClick(350);
+                return;
+            }
+
+            hf.cooldown = Math.max(1.7, hf.maxCooldown - (hf.reloadLevel - 1) * 0.55);
+            const blastRadius = 115 + (hf.radiusLevel - 1) * 24;
+
+            incomingStrikes.push({
+                type: 'hellfire',
+                targetX,
+                targetY,
+                x: targetX + (Math.random() - 0.5) * 240,
+                y: targetY - 760,
+                delay: 0.62,
+                maxDelay: 0.62,
+                radius: blastRadius,
+                damage: 270 + (hf.radiusLevel - 1) * 50
+            });
+
+            audio.playMissileLaunch();
+            addFloatingText(targetX, targetY - 25, 'AGM-114 HELLFIRE INBOUND', '#38bdf8');
+        }
+
+        function callNapalmStrike(targetX, targetY) {
+            const np = gameState.napalm;
+            if (!np.unlocked) return;
+            if (np.cooldown > 0) {
+                audio.playClick(350);
+                return;
+            }
+
+            np.cooldown = Math.max(7.0, np.maxCooldown - (np.payloadLevel - 1) * 1.4);
+            const count = 4 + (np.payloadLevel - 1);
+            const spacing = 85;
+            const startX = targetX - ((count - 1) * spacing) / 2;
+
+            for (let i = 0; i < count; i++) {
+                const dropX = startX + i * spacing + (Math.random() - 0.5) * 20;
+                const dropY = targetY + (Math.random() - 0.5) * 35;
+
+                incomingStrikes.push({
+                    type: 'napalm',
+                    targetX: dropX,
+                    targetY: dropY,
+                    x: dropX - 180,
+                    y: dropY - 820,
+                    delay: 0.72 + i * 0.13,
+                    maxDelay: 0.72 + i * 0.13,
+                    radius: 95,
+                    damage: 115
+                });
+            }
+
+            audio.playMissileLaunch();
+            addFloatingText(targetX, targetY - 30, 'NAPALM CLUSTER RUN', '#fb7185');
+        }
+
+        function fireHowitzerShell(targetX, targetY) {
+            const hw = gameState.howitzer;
+            if (!hw.unlocked) return;
+            if (hw.cooldown > 0) {
+                audio.playClick(350);
+                return;
+            }
+
+            hw.cooldown = Math.max(5.0, hw.maxCooldown - (hw.powerLevel - 1) * 0.9);
+            const radius = 210 + (hw.powerLevel - 1) * 32;
+
+            incomingStrikes.push({
+                type: 'howitzer',
+                targetX,
+                targetY,
+                x: targetX,
+                y: targetY - 980,
+                delay: 0.85,
+                maxDelay: 0.85,
+                radius,
+                damage: 520 + (hw.powerLevel - 1) * 120
+            });
+
+            audio.playMissileLaunch();
+            addFloatingText(targetX, targetY - 30, '105MM ARTILLERY INBOUND', '#fb923c');
+        }
+
+        function launchSwarmMissiles(targetX, targetY) {
+            const sw = gameState.swarm;
+            if (!sw.unlocked) return;
+            if (sw.cooldown > 0) {
+                audio.playClick(350);
+                return;
+            }
+
+            sw.cooldown = Math.max(5.5, sw.maxCooldown - (sw.countLevel - 1) * 1.1);
+            const count = 8 + (sw.countLevel - 1) * 2;
+
+            // Gather zombies near cursor (including cloaked Phantom Stalkers!)
+            const candidates = zombies
+                .map(z => ({ z, dist: Math.hypot(z.x - targetX, z.y - targetY) }))
+                .filter(item => item.dist < 480)
+                .sort((a, b) => a.dist - b.dist);
+
+            for (let i = 0; i < count; i++) {
+                const spreadAng = (i / count) * Math.PI * 2;
+                const lockedZombie = candidates.length > 0 ? candidates[i % candidates.length].z : null;
+                homingMissiles.push({
+                    x: targetX + Math.cos(spreadAng) * 260,
+                    y: targetY - 520 + Math.sin(spreadAng) * 120,
+                    vx: Math.cos(spreadAng) * 180,
+                    vy: 280,
+                    targetZombie: lockedZombie,
+                    fallbackX: targetX + (Math.random() - 0.5) * 160,
+                    fallbackY: targetY + (Math.random() - 0.5) * 160,
+                    speed: 740,
+                    damage: 145 + (sw.countLevel - 1) * 25,
+                    radius: 68,
+                    life: 2.5
+                });
+            }
+
+            audio.playMissileLaunch();
+            addFloatingText(targetX, targetY - 30, `SWARM POD (${count}X LOCKED)`, '#c084fc');
+        }
+
+        function fireOrbitalLaser(targetX, targetY) {
+            const lz = gameState.laser;
+            if (!lz.unlocked) return;
+            if (lz.cooldown > 0) {
+                audio.playClick(350);
+                return;
+            }
+
+            lz.cooldown = Math.max(9.0, lz.maxCooldown - (lz.durationLevel - 1) * 1.3);
+            const duration = 2.5 + (lz.durationLevel - 1) * 0.45;
+
+            orbitalLasers.push({
+                x: targetX,
+                y: targetY,
+                life: duration,
+                maxLife: duration,
+                radius: 62 + (lz.durationLevel - 1) * 10,
+                tickTimer: 0
+            });
+
+            audio.playLaserBeam();
+            addFloatingText(targetX, targetY - 35, 'HELIOS ORBITAL BEAM ONLINE', '#22d3ee');
+        }
+
+        // --- 5 ZOMBIE GREEN SOLDIER ARCHETYPES ---
+        const ZOMBIE_TYPES = {
+            SHAMBLER: {
+                name: 'Infantry Shambler',
+                hp: 55,
+                speed: 36,
+                radius: 13,
+                coins: 12,
+                score: 100,
+                damage: 14,
+                skinColor: '#4ade80',   // Necrotic vibrant green
+                uniformColor: '#166534',
+                helmetColor: '#14532d'
+            },
+            RUNNER: {
+                name: 'Recon Runner',
+                hp: 38,
+                speed: 80,
+                radius: 11,
+                coins: 16,
+                score: 140,
+                damage: 12,
+                skinColor: '#a3e635',   // Toxic lime green
+                uniformColor: '#3f6212',
+                helmetColor: '#365314'
+            },
+            JUGGERNAUT: {
+                name: 'Armored Juggernaut',
+                hp: 350,
+                speed: 23,
+                radius: 19,
+                coins: 45,
+                score: 350,
+                damage: 38,
+                skinColor: '#22c55e',   // Heavy emerald-green brute
+                uniformColor: '#064e3b',
+                helmetColor: '#022c22'
+            },
+            HAZMAT: {
+                name: 'Volatile Hazmat',
+                hp: 65,
+                speed: 44,
+                radius: 14,
+                coins: 24,
+                score: 200,
+                damage: 25,
+                skinColor: '#34d399',   // Bio-luminescent mint green
+                uniformColor: '#15803d',
+                helmetColor: '#bbf7d0'
+            },
+            PHANTOM: {
+                name: 'Phantom Stalker',
+                hp: 62,
+                speed: 52,
+                radius: 13,
+                coins: 32,
+                score: 260,
+                damage: 22,
+                skinColor: '#10b981',   // Spectral green (visible in NVG/FLIR)
+                uniformColor: '#047857',
+                helmetColor: '#6ee7b7',
+                stealth: true
+            }
+        };
+
+        function buildWaveQueue(waveNum) {
+            const queue = [];
+            const totalCount = 14 + waveNum * 6;
+
+            for (let i = 0; i < totalCount; i++) {
+                const roll = Math.random();
+                if (waveNum >= 2 && roll < Math.min(0.24, 0.08 + waveNum * 0.02)) {
+                    queue.push('PHANTOM');
+                } else if (waveNum >= 3 && roll < 0.42) {
+                    queue.push('JUGGERNAUT');
+                } else if (waveNum >= 2 && roll < 0.58) {
+                    queue.push('HAZMAT');
+                } else if (roll < 0.78) {
+                    queue.push('RUNNER');
+                } else {
+                    queue.push('SHAMBLER');
+                }
+            }
+            return queue;
+        }
+
+        function spawnZombie(typeKey) {
+            const base = ZOMBIE_TYPES[typeKey];
+            const hpScale = 1 + (gameState.wave - 1) * 0.14;
+
+            let x, y;
+            if (Math.random() < 0.78) {
+                x = 180 + Math.random() * (WORLD.width - 360);
+                y = -30 - Math.random() * 80;
+            } else {
+                x = Math.random() < 0.5 ? -30 : WORLD.width + 30;
+                y = 100 + Math.random() * 600;
+            }
+
+            zombies.push({
+                type: typeKey,
+                x,
+                y,
+                hp: Math.round(base.hp * hpScale),
+                maxHp: Math.round(base.hp * hpScale),
+                speed: base.speed * (0.9 + Math.random() * 0.2),
+                radius: base.radius,
+                coins: base.coins,
+                score: base.score,
+                damage: base.damage,
+                skinColor: base.skinColor,
+                uniformColor: base.uniformColor,
+                helmetColor: base.helmetColor,
+                stealth: !!base.stealth,
+                sandTimer: 0.6 + Math.random() * 1.2,
+                wobble: Math.random() * Math.PI * 2,
+                hitFlash: 0,
+                attackTimer: 0
+            });
+        }
+
+        // --- EXPLOSIONS, DAMAGE & COIN DROPS ---
+        function triggerExplosion(x, y, radius, damage, options = {}) {
+            const { isNapalm = false, isToxic = false, isHowitzer = false } = options;
+            gameState.shake = Math.min(28, gameState.shake + (radius / 7.5));
+            audio.playExplosion(radius / 95);
+
+            // Scorch crater on desert floor
+            if (craters.length > 75) craters.shift();
+            craters.push({
+                x,
+                y,
+                radius: radius * (0.5 + Math.random() * 0.2),
+                isToxic
+            });
+
+            if (isNapalm) {
+                fireZones.push({
+                    x,
+                    y,
+                    radius: radius * 0.95,
+                    life: 7.5,
+                    maxLife: 7.5,
+                    tickTimer: 0
+                });
+            }
+
+            const particleCount = isHowitzer ? 60 : isNapalm ? 28 : 40;
+            for (let i = 0; i < particleCount; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const spd = 45 + Math.random() * (radius * 2.5);
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd,
+                    size: 3 + Math.random() * (isHowitzer ? 9 : 7),
+                    life: 0.4 + Math.random() * 0.55,
+                    maxLife: 0.95,
+                    kind: isToxic ? 'toxic' : i % 3 === 0 ? 'smoke' : 'fire'
+                });
+            }
+
+            let killsInBlast = 0;
+            for (let i = zombies.length - 1; i >= 0; i--) {
+                const z = zombies[i];
+                const dist = Math.hypot(z.x - x, z.y - y);
+                if (dist <= radius + z.radius) {
+                    const falloff = 1 - (dist / (radius + z.radius)) * 0.42;
+                    // Howitzer knockback shockwave
+                    if (isHowitzer && dist > 1) {
+                        z.x += ((z.x - x) / dist) * 55;
+                        z.y += ((z.y - y) / dist) * 55;
+                    }
+                    const killed = damageZombie(z, damage * falloff);
+                    if (killed) killsInBlast++;
+                }
+            }
+
+            if (killsInBlast >= 3) {
+                const bonus = killsInBlast * 12;
+                gameState.coins += bonus;
+                audio.playCoin();
+                addFloatingText(x, y - 35, `MULTI-KILL x${killsInBlast} (+${bonus} COINS)`, '#fbbf24');
+            }
+        }
+
+        function damageZombie(z, amount) {
+            z.hp -= amount;
+            z.hitFlash = 0.12;
+
+            // Green bio-splatter particle
+            particles.push({
+                x: z.x,
+                y: z.y,
+                vx: (Math.random() - 0.5) * 95,
+                vy: (Math.random() - 0.5) * 95,
+                size: 3 + Math.random() * 3,
+                life: 0.35,
+                maxLife: 0.35,
+                kind: 'splatter'
+            });
+
+            if (z.hp <= 0) {
+                const idx = zombies.indexOf(z);
+                if (idx !== -1) {
+                    zombies.splice(idx, 1);
+                    onZombieKilled(z);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function onZombieKilled(z) {
+            gameState.kills++;
+            gameState.comboTimer = 3.2;
+            gameState.combo = Math.min(25, gameState.combo + 1);
+            if (gameState.combo > gameState.maxCombo) gameState.maxCombo = gameState.combo;
+
+            const coinGain = z.coins;
+            const scoreGain = Math.round(z.score * (1 + (gameState.combo - 1) * 0.1));
+            gameState.coins += coinGain;
+            gameState.score += scoreGain;
+
+            audio.playCoin();
+            addFloatingText(z.x, z.y - 14, `+${coinGain} COIN`, '#facc15');
+
+            // Persistent green zombie splatter decal on desert sand
+            if (greenSplatters.length > 110) greenSplatters.shift();
+            greenSplatters.push({
+                x: z.x,
+                y: z.y,
+                radius: z.radius * (0.9 + Math.random() * 0.6),
+                angle: Math.random() * Math.PI * 2
+            });
+
+            // Volatile Hazmat toxic green chain explosion!
+            if (z.type === 'HAZMAT') {
+                addFloatingText(z.x, z.y - 28, 'TOXIC DETONATION!', '#4ade80');
+                triggerExplosion(z.x, z.y, 105, 145, { isToxic: true });
+            }
+        }
+
+        function addFloatingText(x, y, text, color = '#ffffff') {
+            floatingTexts.push({
+                x,
+                y,
+                text,
+                color,
+                life: 1.3,
+                maxLife: 1.3
+            });
+        }
+
+        // --- COORDINATE HELPERS ---
+        function updateMouseWorldCoords() {
+            const viewW = canvas.width / gameState.zoom;
+            const viewH = canvas.height / gameState.zoom;
+            const left = gameState.camera.x - viewW / 2;
+            const top = gameState.camera.y - viewH / 2;
+
+            gameState.mouse.worldX = left + (gameState.mouse.screenX / canvas.width) * viewW;
+            gameState.mouse.worldY = top + (gameState.mouse.screenY / canvas.height) * viewH;
+        }
+
+        // --- MAIN UPDATE LOOP ---
+        function update(dt) {
+            if (gameState.status !== 'PLAYING') return;
+
+            // Camera Panning (WASD / Arrows / Screen Edge)
+            const panSpeed = 700 / gameState.zoom;
+            if (gameState.keys['w'] || gameState.keys['arrowup']) gameState.camera.y -= panSpeed * dt;
+            if (gameState.keys['s'] || gameState.keys['arrowdown']) gameState.camera.y += panSpeed * dt;
+            if (gameState.keys['a'] || gameState.keys['arrowleft']) gameState.camera.x -= panSpeed * dt;
+            if (gameState.keys['d'] || gameState.keys['arrowright']) gameState.camera.x += panSpeed * dt;
+
+            const edgeMargin = 34;
+            if (gameState.mouse.screenX < edgeMargin) gameState.camera.x -= panSpeed * 0.75 * dt;
+            if (gameState.mouse.screenX > canvas.width - edgeMargin) gameState.camera.x += panSpeed * 0.75 * dt;
+            if (gameState.mouse.screenY < edgeMargin) gameState.camera.y -= panSpeed * 0.75 * dt;
+            if (gameState.mouse.screenY > canvas.height - edgeMargin) gameState.camera.y += panSpeed * 0.75 * dt;
+
+            const halfW = (canvas.width / gameState.zoom) / 2;
+            const halfH = (canvas.height / gameState.zoom) / 2;
+            gameState.camera.x = Math.max(halfW - 120, Math.min(WORLD.width - halfW + 120, gameState.camera.x));
+            gameState.camera.y = Math.max(halfH - 120, Math.min(WORLD.height - halfH + 120, gameState.camera.y));
+
+            updateMouseWorldCoords();
+
+            if (gameState.shake > 0) gameState.shake = Math.max(0, gameState.shake - 42 * dt);
+
+            if (gameState.comboTimer > 0) {
+                gameState.comboTimer -= dt;
+                if (gameState.comboTimer <= 0) gameState.combo = 1;
+            }
+
+            // Auto-Repair Nanobots Base Regeneration
+            if (gameState.nanobotLevel > 0 && gameState.outpostHp < gameState.outpostMaxHp) {
+                const regenRate = gameState.nanobotLevel * 8; // HP per sec
+                gameState.outpostHp = Math.min(gameState.outpostMaxHp, gameState.outpostHp + regenRate * dt);
+            }
+
+            // Weapon Cooldowns & Heat
+            const c = gameState.cannon;
+            if (c.cooldownTimer > 0) c.cooldownTimer -= dt;
+            const ventRate = c.overheated ? 26 : (22 + (c.fireRateLevel - 1) * 4);
+            if (!gameState.mouse.leftDown || c.overheated) {
+                c.heat = Math.max(0, c.heat - ventRate * dt);
+                if (c.overheated && c.heat <= 15) c.overheated = false;
+            }
+
+            if (gameState.mouse.leftDown && gameState.selectedWeapon === 1) {
+                fireAutocannon(gameState.mouse.worldX, gameState.mouse.worldY);
+            }
+
+            if (gameState.hellfire.cooldown > 0) gameState.hellfire.cooldown = Math.max(0, gameState.hellfire.cooldown - dt);
+            if (gameState.napalm.cooldown > 0) gameState.napalm.cooldown = Math.max(0, gameState.napalm.cooldown - dt);
+            if (gameState.howitzer.cooldown > 0) gameState.howitzer.cooldown = Math.max(0, gameState.howitzer.cooldown - dt);
+            if (gameState.swarm.cooldown > 0) gameState.swarm.cooldown = Math.max(0, gameState.swarm.cooldown - dt);
+            if (gameState.laser.cooldown > 0) gameState.laser.cooldown = Math.max(0, gameState.laser.cooldown - dt);
+
+            // Wave Spawning
+            if (gameState.waveQueue.length > 0) {
+                gameState.spawnTimer -= dt;
+                if (gameState.spawnTimer <= 0) {
+                    const nextType = gameState.waveQueue.shift();
+                    spawnZombie(nextType);
+                    gameState.spawnTimer = Math.max(0.26, 1.15 - gameState.wave * 0.07);
+                }
+            } else if (zombies.length === 0 && incomingStrikes.length === 0 && homingMissiles.length === 0 && orbitalLasers.length === 0) {
+                const waveBonus = 80 + gameState.wave * 25;
+                gameState.coins += waveBonus;
+                gameState.score += waveBonus * 10;
+                audio.playCoin();
+                openShopModal(false);
+                return;
+            }
+
+            // Automated Outpost Perimeter Sentry Turrets
+            for (const turret of gameState.turrets) {
+                turret.cooldown = Math.max(0, turret.cooldown - dt);
+                let nearest = null;
+                let minDist = 560;
+                for (const z of zombies) {
+                    // Turrets struggle to lock onto stealth Phantoms unless close or Seismic Sensors upgraded
+                    const detectRange = z.stealth ? (190 + gameState.seismicLevel * 90) : 560;
+                    const d = Math.hypot(z.x - turret.x, z.y - turret.y);
+                    if (d < detectRange && d < minDist) {
+                        minDist = d;
+                        nearest = z;
+                    }
+                }
+
+                if (nearest) {
+                    turret.angle = Math.atan2(nearest.y - turret.y, nearest.x - turret.x);
+                    if (turret.cooldown <= 0) {
+                        turret.cooldown = Math.max(0.22, 0.54 - (gameState.turretLevel - 1) * 0.07);
+                        projectiles.push({
+                            type: 'turret',
+                            x: turret.x + Math.cos(turret.angle) * 18,
+                            y: turret.y + Math.sin(turret.angle) * 18,
+                            destX: nearest.x + (Math.random() - 0.5) * 14,
+                            destY: nearest.y + (Math.random() - 0.5) * 14,
+                            speed: 1500,
+                            damage: 18 + (gameState.turretLevel - 1) * 7,
+                            fromTurret: true
+                        });
+                    }
+                }
+            }
+
+            // Update Autonomous Wingman Helper Drones
+            for (const drone of gameState.helperDrones) {
+                drone.rotorAngle += dt * 28;
+                drone.orbitAngle += dt * 0.45;
+                drone.cooldown = Math.max(0, drone.cooldown - dt);
+
+                // Orbit figure-eight patrol pattern across mid-battlefield
+                const targetDroneX = WORLD.outpostX + Math.cos(drone.orbitAngle + drone.id * 2.1) * (460 + drone.id * 90);
+                const targetDroneY = (WORLD.outpostY - 480) + Math.sin(drone.orbitAngle * 2 + drone.id) * 260;
+
+                drone.x += (targetDroneX - drone.x) * Math.min(1, dt * 2.5);
+                drone.y += (targetDroneY - drone.y) * Math.min(1, dt * 2.5);
+
+                // Helper drones have onboard thermal sensors and engage zombies within 440px
+                let targetZ = null;
+                let bestDist = 440;
+                for (const z of zombies) {
+                    const d = Math.hypot(z.x - drone.x, z.y - drone.y);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        targetZ = z;
+                    }
+                }
+
+                if (targetZ && drone.cooldown <= 0) {
+                    drone.cooldown = Math.max(0.18, 0.42 - (gameState.droneFireLevel - 1) * 0.05);
+                    projectiles.push({
+                        type: 'drone',
+                        x: drone.x,
+                        y: drone.y,
+                        destX: targetZ.x + (Math.random() - 0.5) * 12,
+                        destY: targetZ.y + (Math.random() - 0.5) * 12,
+                        speed: 1750,
+                        damage: 22 + (gameState.droneFireLevel - 1) * 9,
+                        fromTurret: true
+                    });
+                    audio.playCannon(110, 0.06);
+                }
+            }
+
+            // Update Projectiles
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                const p = projectiles[i];
+                const dx = p.destX - p.x;
+                const dy = p.destY - p.y;
+                const dist = Math.hypot(dx, dy);
+                const step = p.speed * dt;
+
+                if (dist <= step) {
+                    const splash = p.fromTurret ? 20 : 35;
+                    for (let j = zombies.length - 1; j >= 0; j--) {
+                        const z = zombies[j];
+                        if (Math.hypot(z.x - p.destX, z.y - p.destY) <= splash + z.radius) {
+                            damageZombie(z, p.damage);
+                        }
+                    }
+
+                    for (let s = 0; s < (p.fromTurret ? 3 : 6); s++) {
+                        const ang = Math.random() * Math.PI * 2;
+                        const spd = 40 + Math.random() * 110;
+                        particles.push({
+                            x: p.destX,
+                            y: p.destY,
+                            vx: Math.cos(ang) * spd,
+                            vy: Math.sin(ang) * spd,
+                            size: 2,
+                            life: 0.18,
+                            maxLife: 0.18,
+                            kind: 'spark'
+                        });
+                    }
+                    projectiles.splice(i, 1);
+                } else {
+                    p.x += (dx / dist) * step;
+                    p.y += (dy / dist) * step;
+                }
+            }
+
+            // Update Incoming Ordnance (Hellfire, Napalm, 105mm Howitzer)
+            for (let i = incomingStrikes.length - 1; i >= 0; i--) {
+                const s = incomingStrikes[i];
+                s.delay -= dt;
+                const progress = 1 - Math.max(0, s.delay / s.maxDelay);
+
+                if (Math.random() < 0.75) {
+                    const curX = s.x + (s.targetX - s.x) * progress;
+                    const curY = s.y + (s.targetY - s.y) * progress;
+                    particles.push({
+                        x: curX,
+                        y: curY,
+                        vx: (Math.random() - 0.5) * 20,
+                        vy: (Math.random() - 0.5) * 20,
+                        size: s.type === 'howitzer' ? 6 : 4,
+                        life: 0.45,
+                        maxLife: 0.45,
+                        kind: 'smoke'
+                    });
+                }
+
+                if (s.delay <= 0) {
+                    triggerExplosion(s.targetX, s.targetY, s.radius, s.damage, {
+                        isNapalm: s.type === 'napalm',
+                        isHowitzer: s.type === 'howitzer'
+                    });
+                    incomingStrikes.splice(i, 1);
+                }
+            }
+
+            // Update Homing Swarm Micro-Missiles
+            for (let i = homingMissiles.length - 1; i >= 0; i--) {
+                const hm = homingMissiles[i];
+                hm.life -= dt;
+
+                // Re-acquire if target died
+                if (!hm.targetZombie || zombies.indexOf(hm.targetZombie) === -1) {
+                    let closest = null;
+                    let dMin = 420;
+                    for (const z of zombies) {
+                        const d = Math.hypot(z.x - hm.x, z.y - hm.y);
+                        if (d < dMin) {
+                            dMin = d;
+                            closest = z;
+                        }
+                    }
+                    hm.targetZombie = closest;
+                }
+
+                const tx = hm.targetZombie ? hm.targetZombie.x : hm.fallbackX;
+                const ty = hm.targetZombie ? hm.targetZombie.y : hm.fallbackY;
+                const dx = tx - hm.x;
+                const dy = ty - hm.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist < 22 || hm.life <= 0) {
+                    triggerExplosion(hm.x, hm.y, hm.radius, hm.damage);
+                    homingMissiles.splice(i, 1);
+                    continue;
+                }
+
+                const desiredVx = (dx / dist) * hm.speed;
+                const desiredVy = (dy / dist) * hm.speed;
+                hm.vx += (desiredVx - hm.vx) * Math.min(1, dt * 7.5);
+                hm.vy += (desiredVy - hm.vy) * Math.min(1, dt * 7.5);
+                hm.x += hm.vx * dt;
+                hm.y += hm.vy * dt;
+
+                if (Math.random() < 0.65) {
+                    particles.push({
+                        x: hm.x,
+                        y: hm.y,
+                        vx: (Math.random() - 0.5) * 15,
+                        vy: (Math.random() - 0.5) * 15,
+                        size: 2.5,
+                        life: 0.25,
+                        maxLife: 0.25,
+                        kind: 'smoke'
+                    });
+                }
+            }
+
+            // Update Orbital Helios Lasers (Tracks cursor smoothly while active)
+            for (let i = orbitalLasers.length - 1; i >= 0; i--) {
+                const lz = orbitalLasers[i];
+                lz.life -= dt;
+                lz.tickTimer -= dt;
+
+                // Slowly track toward player reticle
+                lz.x += (gameState.mouse.worldX - lz.x) * Math.min(1, dt * 2.4);
+                lz.y += (gameState.mouse.worldY - lz.y) * Math.min(1, dt * 2.4);
+
+                if (Math.random() < 0.75) {
+                    const ang = Math.random() * Math.PI * 2;
+                    const spd = 60 + Math.random() * 140;
+                    particles.push({
+                        x: lz.x,
+                        y: lz.y,
+                        vx: Math.cos(ang) * spd,
+                        vy: Math.sin(ang) * spd,
+                        size: 3.5,
+                        life: 0.25,
+                        maxLife: 0.25,
+                        kind: 'spark'
+                    });
+                }
+
+                if (lz.tickTimer <= 0) {
+                    lz.tickTimer = 0.12;
+                    gameState.shake = Math.max(gameState.shake, 4.5);
+                    for (let j = zombies.length - 1; j >= 0; j--) {
+                        const z = zombies[j];
+                        if (Math.hypot(z.x - lz.x, z.y - lz.y) <= lz.radius + z.radius) {
+                            damageZombie(z, 48);
+                        }
+                    }
+                }
+
+                if (lz.life <= 0) orbitalLasers.splice(i, 1);
+            }
+
+            // Update Napalm Burning Zones
+            for (let i = fireZones.length - 1; i >= 0; i--) {
+                const fz = fireZones[i];
+                fz.life -= dt;
+                fz.tickTimer -= dt;
+
+                if (Math.random() < 0.45) {
+                    const ang = Math.random() * Math.PI * 2;
+                    const r = Math.random() * fz.radius * 0.85;
+                    particles.push({
+                        x: fz.x + Math.cos(ang) * r,
+                        y: fz.y + Math.sin(ang) * r,
+                        vx: (Math.random() - 0.5) * 25,
+                        vy: -25 - Math.random() * 35,
+                        size: 5 + Math.random() * 6,
+                        life: 0.45,
+                        maxLife: 0.45,
+                        kind: 'fire'
+                    });
+                }
+
+                if (fz.tickTimer <= 0) {
+                    fz.tickTimer = 0.25;
+                    for (let j = zombies.length - 1; j >= 0; j--) {
+                        const z = zombies[j];
+                        if (Math.hypot(z.x - fz.x, z.y - fz.y) <= fz.radius) {
+                            damageZombie(z, 26);
+                        }
+                    }
+                }
+
+                if (fz.life <= 0) fireZones.splice(i, 1);
+            }
+
+            // Update Zombies & Stealth Sand Disturbance Puffs
+            let perimeterUnderAttack = false;
+            const wallTopY = WORLD.outpostY - WORLD.outpostHeight / 2;
+
+            for (let i = zombies.length - 1; i >= 0; i--) {
+                const z = zombies[i];
+                z.wobble += dt * (z.speed * 0.14);
+                if (z.hitFlash > 0) z.hitFlash -= dt;
+
+                // Stealth Phantom Stalker kicks up desert sand puffs every ~1.8 - 2.4s (faster with Seismic Sensors)
+                if (z.stealth) {
+                    z.sandTimer -= dt;
+                    if (z.sandTimer <= 0) {
+                        const interval = Math.max(0.85, (1.85 + Math.random() * 0.55) - gameState.seismicLevel * 0.35);
+                        z.sandTimer = interval;
+
+                        // Slight random offset so player knows the general area, not pinpoint pixel
+                        const offsetMag = Math.max(4, 16 - gameState.seismicLevel * 4);
+                        const puffX = z.x + (Math.random() - 0.5) * offsetMag * 2;
+                        const puffY = z.y + (Math.random() - 0.5) * offsetMag * 2;
+
+                        sandPuffs.push({
+                            x: puffX,
+                            y: puffY,
+                            radius: 8,
+                            maxRadius: 34 + gameState.seismicLevel * 12,
+                            life: 1.25,
+                            maxLife: 1.25,
+                            radarPing: gameState.seismicLevel > 0
+                        });
+                        audio.playSandRustle();
+                    }
+                }
+
+                const targetX = Math.max(WORLD.outpostX - 250, Math.min(WORLD.outpostX + 250, z.x));
+                const targetY = wallTopY - z.radius;
+
+                const dx = targetX - z.x;
+                const dy = targetY - z.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist > 6) {
+                    const perpX = -dy / dist;
+                    const perpY = dx / dist;
+                    const weave = Math.sin(z.wobble) * 0.22;
+
+                    z.x += ((dx / dist) + perpX * weave) * z.speed * dt;
+                    z.y += ((dy / dist) + perpY * weave) * z.speed * dt;
+                } else {
+                    perimeterUnderAttack = true;
+                    z.attackTimer -= dt;
+                    if (z.attackTimer <= 0) {
+                        z.attackTimer = 1.0;
+                        gameState.outpostHp = Math.max(0, gameState.outpostHp - z.damage);
+                        gameState.shake = Math.max(gameState.shake, 4);
+                        audio.playAlert();
+
+                        if (gameState.outpostHp <= 0) {
+                            triggerGameOver();
+                            return;
+                        }
+                    }
+                }
+            }
+
+            // Update Sand Disturbance Puffs
+            for (let i = sandPuffs.length - 1; i >= 0; i--) {
+                const sp = sandPuffs[i];
+                sp.life -= dt;
+                const prog = 1 - Math.max(0, sp.life / sp.maxLife);
+                sp.radius = 8 + (sp.maxRadius - 8) * prog;
+                if (sp.life <= 0) sandPuffs.splice(i, 1);
+            }
+
+            const banner = document.getElementById('tacticalBanner');
+            if (perimeterUnderAttack) banner.classList.remove('hidden');
+            else banner.classList.add('hidden');
+
+            // Update Particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.vx *= 0.94;
+                pt.vy *= 0.94;
+                pt.life -= dt;
+                if (pt.life <= 0) particles.splice(i, 1);
+            }
+
+            // Update Floating Texts
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y -= 28 * dt;
+                ft.life -= dt;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            updateHUD();
+        }
+
+        // --- RENDERING PIPELINE (4 OPTIC MODES) ---
+        function getPalette() {
+            const mode = OPTICS_MODES[gameState.opticsIndex];
+            if (mode === 'EO_COLOR') {
+                return {
+                    ground: '#9c7c54',        // Warm desert sand
+                    duneShade: '#8a6b46',
+                    road: '#4b4944',          // Asphalt desert highway
+                    roadLine: '#d6b85a',
+                    scrub: '#4d5e36',
+                    rock: '#63584c',
+                    wreck: '#38342f',
+                    crater: '#3d3124',
+                    outpostFill: '#475569',
+                    outpostStroke: '#cbd5e1',
+                    isThermalOrNvg: false
+                };
+            } else if (mode === 'NVG_GREEN') {
+                return {
+                    ground: '#051a0e',
+                    duneShade: '#082615',
+                    road: '#0b2b18',
+                    roadLine: '#154729',
+                    scrub: '#031109',
+                    rock: '#04140b',
+                    wreck: '#020d07',
+                    crater: '#020a05',
+                    outpostFill: '#123d23',
+                    outpostStroke: '#34d399',
+                    zombieCore: '#4ade80',
+                    zombieOutline: '#16a34a',
+                    isThermalOrNvg: true
+                };
+            } else if (mode === 'FLIR_WHITE') {
+                return {
+                    ground: '#16191d',
+                    duneShade: '#1c2026',
+                    road: '#23282e',
+                    roadLine: '#384049',
+                    scrub: '#101215',
+                    rock: '#121519',
+                    wreck: '#0c0e11',
+                    crater: '#090b0d',
+                    outpostFill: '#2c333c',
+                    outpostStroke: '#94a3b8',
+                    zombieCore: '#ffffff',
+                    zombieOutline: '#cbd5e1',
+                    isThermalOrNvg: true
+                };
+            } else {
+                // FLIR_BLACK
+                return {
+                    ground: '#cfd6de',
+                    duneShade: '#c1c9d2',
+                    road: '#b6bfc9',
+                    roadLine: '#98a3b0',
+                    scrub: '#dce2e8',
+                    rock: '#d6dde4',
+                    wreck: '#e2e8f0',
+                    crater: '#7e8996',
+                    outpostFill: '#8b95a2',
+                    outpostStroke: '#1e293b',
+                    zombieCore: '#0a0d10',
+                    zombieOutline: '#334155',
+                    isThermalOrNvg: true
+                };
+            }
+        }
+
+        function render() {
+            const pal = getPalette();
+            const mode = OPTICS_MODES[gameState.opticsIndex];
+
+            ctx.save();
+            ctx.fillStyle = pal.ground;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const shakeX = (Math.random() - 0.5) * gameState.shake;
+            const shakeY = (Math.random() - 0.5) * gameState.shake;
+
+            ctx.translate(canvas.width / 2 + shakeX, canvas.height / 2 + shakeY);
+            ctx.scale(gameState.zoom, gameState.zoom);
+            ctx.translate(-gameState.camera.x, -gameState.camera.y);
+
+            // 1. Desert Sand Ripples & Tactical Grid
+            ctx.fillStyle = pal.duneShade;
+            for (let dy = 120; dy < WORLD.height; dy += 260) {
+                ctx.fillRect(0, dy, WORLD.width, 45);
+            }
+
+            ctx.strokeStyle = mode === 'FLIR_BLACK' ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.045)';
+            ctx.lineWidth = 1;
+            const gridSize = 150;
+            for (let gx = 0; gx <= WORLD.width; gx += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(gx, 0);
+                ctx.lineTo(gx, WORLD.height);
+                ctx.stroke();
+            }
+            for (let gy = 0; gy <= WORLD.height; gy += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, gy);
+                ctx.lineTo(WORLD.width, gy);
+                ctx.stroke();
+            }
+
+            // 2. Main Desert Military Highway
+            const roadW = 185;
+            ctx.fillStyle = pal.road;
+            ctx.fillRect(WORLD.width / 2 - roadW / 2, 0, roadW, WORLD.height);
+
+            ctx.strokeStyle = pal.roadLine;
+            ctx.lineWidth = 3;
+            ctx.setLineDash([28, 24]);
+            ctx.beginPath();
+            ctx.moveTo(WORLD.width / 2, 0);
+            ctx.lineTo(WORLD.width / 2, WORLD.height);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 3. Scorch Craters & Green Bio-Splatters
+            for (const cr of craters) {
+                ctx.fillStyle = cr.isToxic && mode === 'EO_COLOR' ? 'rgba(22, 101, 52, 0.55)' : pal.crater;
+                ctx.beginPath();
+                ctx.arc(cr.x, cr.y, cr.radius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            for (const sp of greenSplatters) {
+                ctx.fillStyle = mode === 'EO_COLOR' ? 'rgba(34, 197, 94, 0.45)' :
+                                mode === 'NVG_GREEN' ? 'rgba(74, 222, 128, 0.25)' :
+                                'rgba(100, 116, 139, 0.25)';
+                ctx.beginPath();
+                ctx.arc(sp.x, sp.y, sp.radius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 4. Desert Terrain Props
+            for (const prop of terrainProps) {
+                ctx.save();
+                ctx.translate(prop.x, prop.y);
+                ctx.rotate(prop.angle);
+
+                if (prop.type === 'scrub') {
+                    ctx.fillStyle = pal.scrub;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, prop.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (prop.type === 'rock' || prop.type === 'ruin') {
+                    ctx.fillStyle = pal.rock;
+                    ctx.fillRect(-prop.radius, -prop.radius * 0.7, prop.radius * 2, prop.radius * 1.4);
+                } else if (prop.type === 'wreck') {
+                    ctx.fillStyle = pal.wreck;
+                    ctx.fillRect(-prop.w / 2, -prop.h / 2, prop.w, prop.h);
+                }
+                ctx.restore();
+            }
+
+            // 5. Sand Disturbance Puffs (Visual Cues for Cloaked Phantom Stalkers!)
+            for (const sp of sandPuffs) {
+                const alpha = Math.max(0, (sp.life / sp.maxLife) * 0.85);
+                ctx.save();
+                ctx.strokeStyle = mode === 'EO_COLOR'
+                    ? `rgba(235, 205, 145, ${alpha})`
+                    : `rgba(74, 222, 128, ${alpha * 0.6})`;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(sp.x, sp.y, sp.radius, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.fillStyle = mode === 'EO_COLOR'
+                    ? `rgba(218, 185, 125, ${alpha * 0.35})`
+                    : `rgba(74, 222, 128, ${alpha * 0.2})`;
+                ctx.beginPath();
+                ctx.arc(sp.x, sp.y, sp.radius * 0.65, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // 6. Napalm Fire Zones
+            for (const fz of fireZones) {
+                const alpha = Math.min(0.68, (fz.life / fz.maxLife) * 0.78);
+                const grad = ctx.createRadialGradient(fz.x, fz.y, 10, fz.x, fz.y, fz.radius);
+                if (mode === 'FLIR_BLACK') {
+                    grad.addColorStop(0, `rgba(10, 10, 15, ${alpha})`);
+                    grad.addColorStop(1, 'rgba(10, 10, 15, 0)');
+                } else if (mode === 'EO_COLOR') {
+                    grad.addColorStop(0, `rgba(255, 237, 213, ${alpha})`);
+                    grad.addColorStop(0.45, `rgba(249, 115, 22, ${alpha * 0.8})`);
+                    grad.addColorStop(1, 'rgba(220, 38, 38, 0)');
+                } else {
+                    grad.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+                    grad.addColorStop(0.6, `rgba(74, 222, 128, ${alpha * 0.5})`);
+                    grad.addColorStop(1, 'rgba(74, 222, 128, 0)');
+                }
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(fz.x, fz.y, fz.radius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 7. Fortified Outpost Alpha
+            const opX = WORLD.outpostX - WORLD.outpostWidth / 2;
+            const opY = WORLD.outpostY - WORLD.outpostHeight / 2;
+
+            ctx.fillStyle = pal.outpostFill;
+            ctx.strokeStyle = pal.outpostStroke;
+            ctx.lineWidth = 3;
+            ctx.fillRect(opX, opY, WORLD.outpostWidth, WORLD.outpostHeight);
+            ctx.strokeRect(opX, opY, WORLD.outpostWidth, WORLD.outpostHeight);
+
+            // Concrete Blast Barriers along North Perimeter
+            ctx.fillStyle = mode === 'EO_COLOR' ? '#cbd5e1' : pal.outpostStroke;
+            for (let bx = opX + 10; bx < opX + WORLD.outpostWidth - 20; bx += 36) {
+                ctx.fillRect(bx, opY - 8, 28, 10);
+            }
+
+            // HQ Command Bunker
+            ctx.strokeStyle = pal.outpostStroke;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(WORLD.outpostX - 95, WORLD.outpostY - 25, 190, 75);
+            ctx.fillStyle = pal.outpostStroke;
+            ctx.font = 'bold 12px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('OUTPOST ALPHA // HQ', WORLD.outpostX, WORLD.outpostY + 18);
+
+            // Automated Sentry Turrets
+            for (const turret of gameState.turrets) {
+                ctx.save();
+                ctx.translate(turret.x, turret.y);
+                ctx.fillStyle = mode === 'EO_COLOR' ? '#334155' : pal.outpostFill;
+                ctx.strokeStyle = pal.outpostStroke;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(0, 0, 14, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.rotate(turret.angle);
+                ctx.fillStyle = mode === 'EO_COLOR' ? '#f59e0b' : pal.outpostStroke;
+                ctx.fillRect(0, -3, 22, 6);
+                ctx.restore();
+            }
+
+            // 8. Zombie Soldiers (Distinctly ZOMBIE GREEN + Stealth Phantom Optics Rules)
+            for (const z of zombies) {
+                // Phantom Stalkers are completely invisible in EO-COLOR daylight optics!
+                if (z.stealth && mode === 'EO_COLOR') {
+                    continue;
+                }
+
+                ctx.save();
+                ctx.translate(z.x, z.y);
+
+                if (mode === 'EO_COLOR') {
+                    // Ground drop shadow
+                    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+                    ctx.beginPath();
+                    ctx.arc(3, 4, z.radius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Tattered military uniform shoulders
+                    ctx.fillStyle = z.hitFlash > 0 ? '#ffffff' : z.uniformColor;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, z.radius * 1.15, z.radius * 0.85, Math.sin(z.wobble) * 0.2, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Necrotic Green Zombie Head & Arms
+                    ctx.fillStyle = z.hitFlash > 0 ? '#fecaca' : z.skinColor;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, z.radius * 0.78, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Outstretched Zombie Arms
+                    ctx.strokeStyle = z.skinColor;
+                    ctx.lineWidth = z.type === 'JUGGERNAUT' ? 5 : 3.5;
+                    ctx.beginPath();
+                    ctx.moveTo(-z.radius * 0.75, 2);
+                    ctx.lineTo(-z.radius * 0.65, z.radius * 1.1);
+                    ctx.moveTo(z.radius * 0.75, 2);
+                    ctx.lineTo(z.radius * 0.65, z.radius * 1.1);
+                    ctx.stroke();
+
+                    // Glowing Toxic Eyes
+                    ctx.fillStyle = z.type === 'HAZMAT' ? '#fef08a' : '#dc2626';
+                    ctx.fillRect(-4, 2, 2.5, 2.5);
+                    ctx.fillRect(1.5, 2, 2.5, 2.5);
+                } else {
+                    // NVG / FLIR Thermal Signature Rendering (Reveals Phantom Stalkers!)
+                    ctx.fillStyle = z.hitFlash > 0 ? '#ef4444' : pal.zombieCore;
+                    if (z.stealth) {
+                        ctx.globalAlpha = 0.88;
+                    }
+                    ctx.beginPath();
+                    ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.strokeStyle = pal.zombieOutline;
+                    ctx.lineWidth = z.type === 'JUGGERNAUT' ? 3 : 1.5;
+                    ctx.stroke();
+
+                    // Tactical ring around revealed Phantom Stalker so player spots them clearly
+                    if (z.stealth) {
+                        ctx.strokeStyle = mode === 'NVG_GREEN' ? '#86efac' : '#38bdf8';
+                        ctx.lineWidth = 1.5;
+                        ctx.setLineDash([4, 3]);
+                        ctx.beginPath();
+                        ctx.arc(0, 0, z.radius + 6, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                    }
+                }
+
+                // HP bar for Juggernauts
+                if (z.type === 'JUGGERNAUT' && z.hp < z.maxHp) {
+                    const barW = 34;
+                    ctx.fillStyle = 'rgba(0,0,0,0.75)';
+                    ctx.fillRect(-barW / 2, -z.radius - 11, barW, 4);
+                    ctx.fillStyle = '#4ade80';
+                    ctx.fillRect(-barW / 2, -z.radius - 11, barW * (z.hp / z.maxHp), 4);
+                }
+
+                ctx.restore();
+            }
+
+            // 9. Autonomous Wingman Helper Drones (Orbiting UAVs with visible rotors & shadows)
+            for (const drone of gameState.helperDrones) {
+                ctx.save();
+                // Ground shadow
+                ctx.fillStyle = 'rgba(0,0,0,0.28)';
+                ctx.beginPath();
+                ctx.ellipse(drone.x + 35, drone.y + 45, 22, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.translate(drone.x, drone.y);
+                const droneColor = mode === 'FLIR_BLACK' ? '#0f172a' : mode === 'EO_COLOR' ? '#e2e8f0' : '#4ade80';
+
+                // Fuselage & Swept Wings
+                ctx.strokeStyle = droneColor;
+                ctx.fillStyle = mode === 'EO_COLOR' ? '#334155' : droneColor;
+                ctx.lineWidth = 2.5;
+
+                // Wings
+                ctx.beginPath();
+                ctx.moveTo(-26, 0);
+                ctx.lineTo(26, 0);
+                ctx.stroke();
+
+                // Body
+                ctx.beginPath();
+                ctx.moveTo(0, -14);
+                ctx.lineTo(4, 12);
+                ctx.lineTo(-4, 12);
+                ctx.closePath();
+                ctx.fill();
+
+                // Spinning Rear Propeller
+                const propW = Math.cos(drone.rotorAngle) * 8;
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(-propW, 13);
+                ctx.lineTo(propW, 13);
+                ctx.stroke();
+
+                ctx.restore();
+            }
+
+            // 10. Projectiles & Homing Swarm Missiles
+            for (const p of projectiles) {
+                const ang = Math.atan2(p.destY - p.y, p.destX - p.x);
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(ang);
+                ctx.fillStyle = mode === 'FLIR_BLACK' ? '#000000' : p.type === 'drone' ? '#38bdf8' : '#fef08a';
+                ctx.fillRect(-16, -1.8, 32, 3.6);
+                ctx.restore();
+            }
+
+            for (const hm of homingMissiles) {
+                const ang = Math.atan2(hm.vy, hm.vx);
+                ctx.save();
+                ctx.translate(hm.x, hm.y);
+                ctx.rotate(ang);
+                ctx.fillStyle = '#c084fc';
+                ctx.fillRect(-8, -2, 16, 4);
+                ctx.restore();
+            }
+
+            // 11. Orbital Helios Laser Beams
+            for (const lz of orbitalLasers) {
+                const pulse = 0.85 + Math.sin(Date.now() * 0.04) * 0.15;
+                const r = lz.radius * pulse;
+
+                // Ground Scorch Glow
+                const grad = ctx.createRadialGradient(lz.x, lz.y, 4, lz.x, lz.y, r * 1.3);
+                grad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+                grad.addColorStop(0.45, 'rgba(34, 211, 238, 0.75)');
+                grad.addColorStop(1, 'rgba(34, 211, 238, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(lz.x, lz.y, r * 1.3, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Vertical Orbital Beam Column from Sky
+                ctx.fillStyle = 'rgba(165, 243, 252, 0.35)';
+                ctx.fillRect(lz.x - r * 0.45, lz.y - 1600, r * 0.9, 1600);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                ctx.fillRect(lz.x - r * 0.18, lz.y - 1600, r * 0.36, 1600);
+            }
+
+            // 12. Incoming Missile / Howitzer / Napalm Target Designators
+            for (const s of incomingStrikes) {
+                const progress = 1 - Math.max(0, s.delay / s.maxDelay);
+                const curX = s.x + (s.targetX - s.x) * progress;
+                const curY = s.y + (s.targetY - s.y) * progress;
+
+                ctx.strokeStyle = s.type === 'napalm' ? '#fb7185' : s.type === 'howitzer' ? '#fb923c' : '#38bdf8';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(s.targetX, s.targetY, s.radius * (1 - progress * 0.65), 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.fillStyle = mode === 'FLIR_BLACK' ? '#000000' : '#ffffff';
+                ctx.beginPath();
+                ctx.arc(curX, curY, s.type === 'howitzer' ? 6 : 4.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 13. Particles
+            for (const pt of particles) {
+                const alpha = Math.max(0, pt.life / pt.maxLife);
+                if (pt.kind === 'fire') {
+                    ctx.fillStyle = mode === 'FLIR_BLACK' ? `rgba(15,23,42,${alpha})` : `rgba(255,200,90,${alpha})`;
+                } else if (pt.kind === 'toxic') {
+                    ctx.fillStyle = `rgba(74,222,128,${alpha})`;
+                } else if (pt.kind === 'smoke') {
+                    ctx.fillStyle = `rgba(148,163,184,${alpha * 0.45})`;
+                } else if (pt.kind === 'spark') {
+                    ctx.fillStyle = `rgba(251,191,36,${alpha})`;
+                } else {
+                    // Green zombie splatter particles
+                    ctx.fillStyle = mode === 'FLIR_BLACK' ? `rgba(20,20,20,${alpha})` : `rgba(74,222,128,${alpha})`;
+                }
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 14. Floating Callouts & Coin Popups
+            ctx.font = 'bold 13px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            for (const ft of floatingTexts) {
+                const alpha = Math.min(1, ft.life / ft.maxLife);
+                ctx.fillStyle = ft.color;
+                ctx.globalAlpha = alpha;
+                ctx.fillText(ft.text, ft.x, ft.y);
+            }
+            ctx.globalAlpha = 1;
+
+            ctx.restore();
+
+            // 15. Screen-Space UAV Crosshair Reticle
+            if (gameState.status === 'PLAYING') {
+                drawUAVReticle(mode);
+            }
+
+            // 16. Update Minimap Radar
+            renderRadar();
+        }
+
+        function drawUAVReticle(mode) {
+            const mx = gameState.mouse.screenX;
+            const my = gameState.mouse.screenY;
+            const color = mode === 'FLIR_BLACK' ? 'rgba(15, 23, 42, 0.85)' :
+                          mode === 'NVG_GREEN' ? 'rgba(74, 222, 128, 0.85)' :
+                          'rgba(248, 250, 252, 0.88)';
+
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = 1.5;
+
+            // Blast / Area Preview Ring for Active Weapon
+            const w = gameState.selectedWeapon;
+            if (w === 2) {
+                const blastR = (115 + (gameState.hellfire.radiusLevel - 1) * 24) * gameState.zoom;
+                ctx.setLineDash([6, 6]);
+                ctx.beginPath();
+                ctx.arc(mx, my, blastR, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            } else if (w === 3) {
+                const count = 4 + (gameState.napalm.payloadLevel - 1);
+                const rw = count * 85 * gameState.zoom;
+                const rh = 150 * gameState.zoom;
+                ctx.setLineDash([8, 6]);
+                ctx.strokeRect(mx - rw / 2, my - rh / 2, rw, rh);
+                ctx.setLineDash([]);
+            } else if (w === 4) {
+                const blastR = (210 + (gameState.howitzer.powerLevel - 1) * 32) * gameState.zoom;
+                ctx.setLineDash([8, 5]);
+                ctx.beginPath();
+                ctx.arc(mx, my, blastR, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            } else if (w === 5) {
+                ctx.setLineDash([4, 6]);
+                ctx.beginPath();
+                ctx.arc(mx, my, 240 * gameState.zoom, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            } else if (w === 6) {
+                const beamR = (62 + (gameState.laser.durationLevel - 1) * 10) * gameState.zoom;
+                ctx.beginPath();
+                ctx.arc(mx, my, beamR, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // Bracket Corners
+            const box = 28;
+            const len = 9;
+            ctx.beginPath();
+            ctx.moveTo(mx - box, my - box + len); ctx.lineTo(mx - box, my - box); ctx.lineTo(mx - box + len, my - box);
+            ctx.moveTo(mx + box - len, my - box); ctx.lineTo(mx + box, my - box); ctx.lineTo(mx + box, my - box + len);
+            ctx.moveTo(mx - box, my + box - len); ctx.lineTo(mx - box, my + box); ctx.lineTo(mx - box + len, my + box);
+            ctx.moveTo(mx + box - len, my + box); ctx.lineTo(mx + box, my + box); ctx.lineTo(mx + box, my + box - len);
+            ctx.stroke();
+
+            // Crosshair Ticks
+            ctx.beginPath();
+            ctx.moveTo(mx - 14, my); ctx.lineTo(mx - 4, my);
+            ctx.moveTo(mx + 4, my); ctx.lineTo(mx + 14, my);
+            ctx.moveTo(mx, my - 14); ctx.lineTo(mx, my - 4);
+            ctx.moveTo(mx, my + 4); ctx.lineTo(mx, my + 14);
+            ctx.stroke();
+
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(mx, my, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.font = '10px "JetBrains Mono", monospace';
+            ctx.fillStyle = color;
+            const gridX = Math.round(gameState.mouse.worldX);
+            const gridY = Math.round(gameState.mouse.worldY);
+            const distToBase = Math.round(Math.hypot(gridX - WORLD.outpostX, gridY - WORLD.outpostY) * 0.4);
+            ctx.fillText(`GRD ${gridX}:${gridY}`, mx + 34, my - 6);
+            ctx.fillText(`RNG ${distToBase}M`, mx + 34, my + 8);
+
+            ctx.restore();
+        }
+
+        function renderRadar() {
+            const rw = radarCanvas.width;
+            const rh = radarCanvas.height;
+            const mode = OPTICS_MODES[gameState.opticsIndex];
+            radarCtx.clearRect(0, 0, rw, rh);
+
+            radarCtx.strokeStyle = 'rgba(52, 211, 153, 0.22)';
+            radarCtx.lineWidth = 1;
+            radarCtx.strokeRect(1, 1, rw - 2, rh - 2);
+            radarCtx.beginPath();
+            radarCtx.moveTo(rw / 2, 0); radarCtx.lineTo(rw / 2, rh);
+            radarCtx.moveTo(0, rh / 2); radarCtx.lineTo(rw, rh / 2);
+            radarCtx.stroke();
+
+            const scaleX = rw / WORLD.width;
+            const scaleY = rh / WORLD.height;
+
+            // Outpost marker
+            radarCtx.fillStyle = '#38bdf8';
+            radarCtx.fillRect(
+                (WORLD.outpostX - WORLD.outpostWidth / 2) * scaleX,
+                (WORLD.outpostY - WORLD.outpostHeight / 2) * scaleY,
+                WORLD.outpostWidth * scaleX,
+                WORLD.outpostHeight * scaleY
+            );
+
+            // Helper Drones on Radar
+            for (const drone of gameState.helperDrones) {
+                radarCtx.fillStyle = '#22d3ee';
+                radarCtx.beginPath();
+                radarCtx.arc(drone.x * scaleX, drone.y * scaleY, 2.5, 0, Math.PI * 2);
+                radarCtx.fill();
+            }
+
+            // Hostiles (Stealth Phantoms only show on radar if NVG/FLIR active or Radar Lv.3+)
+            for (const z of zombies) {
+                if (z.stealth && mode === 'EO_COLOR' && gameState.radarLevel < 3) continue;
+                radarCtx.fillStyle = z.type === 'JUGGERNAUT' ? '#f59e0b' : z.stealth ? '#a855f7' : '#4ade80';
+                radarCtx.fillRect(z.x * scaleX - 1.5, z.y * scaleY - 1.5, 3, 3);
+            }
+
+            // Seismic Sensor Sand Puff Pings on Radar
+            for (const sp of sandPuffs) {
+                if (!sp.radarPing) continue;
+                radarCtx.strokeStyle = '#fbbf24';
+                radarCtx.lineWidth = 1;
+                radarCtx.beginPath();
+                radarCtx.arc(sp.x * scaleX, sp.y * scaleY, 4, 0, Math.PI * 2);
+                radarCtx.stroke();
+            }
+
+            // Camera Viewport Box
+            const viewW = (canvas.width / gameState.zoom) * scaleX;
+            const viewH = (canvas.height / gameState.zoom) * scaleY;
+            const viewX = gameState.camera.x * scaleX - viewW / 2;
+            const viewY = gameState.camera.y * scaleY - viewH / 2;
+
+            radarCtx.strokeStyle = '#fbbf24';
+            radarCtx.lineWidth = 1.2;
+            radarCtx.strokeRect(viewX, viewY, viewW, viewH);
+        }
+
+        // --- HUD DOM SYNC ---
+        function updateHUD() {
+            document.getElementById('hudWave').textContent = String(gameState.wave).padStart(2, '0');
+            document.getElementById('hudHostiles').textContent = zombies.length + gameState.waveQueue.length;
+            document.getElementById('hudCredits').textContent = gameState.coins.toLocaleString();
+            document.getElementById('hudScore').textContent = gameState.score.toLocaleString();
+
+            const comboEl = document.getElementById('hudCombo');
+            if (gameState.combo > 1) {
+                comboEl.textContent = `COMBO x${gameState.combo}`;
+                comboEl.style.opacity = '1';
+            } else {
+                comboEl.style.opacity = '0';
+            }
+
+            const hpPct = Math.max(0, Math.round((gameState.outpostHp / gameState.outpostMaxHp) * 100));
+            document.getElementById('hudHpText').textContent = `${hpPct}% (${Math.round(gameState.outpostHp)}/${gameState.outpostMaxHp})`;
+            const hpBar = document.getElementById('hudHpBar');
+            hpBar.style.width = `${hpPct}%`;
+            hpBar.className = `h-full transition-all duration-200 ${
+                hpPct > 55 ? 'bg-emerald-500' : hpPct > 25 ? 'bg-amber-500' : 'bg-rose-600'
+            }`;
+
+            // Cannon Heat
+            const heatPct = Math.round(gameState.cannon.heat);
+            const heatText = document.getElementById('cannonHeatText');
+            heatText.textContent = gameState.cannon.overheated ? 'OVERHEAT' : `HEAT ${heatPct}%`;
+            heatText.className = `text-[10px] font-bold ${gameState.cannon.overheated ? 'text-rose-400 animate-pulse' : 'text-slate-300'}`;
+            const heatBar = document.getElementById('cannonHeatBar');
+            heatBar.style.width = `${heatPct}%`;
+            heatBar.className = `h-full transition-all duration-75 ${gameState.cannon.overheated ? 'bg-rose-500' : 'bg-amber-400'}`;
+
+            // Helper for Cooldown Weapons
+            syncWeaponSlot(2, gameState.hellfire, Math.max(1.7, gameState.hellfire.maxCooldown - (gameState.hellfire.reloadLevel - 1) * 0.55), 'hellfireStatus', 'hellfireBar');
+            syncWeaponSlot(3, gameState.napalm, Math.max(7.0, gameState.napalm.maxCooldown - (gameState.napalm.payloadLevel - 1) * 1.4), 'napalmStatus', 'napalmBar');
+            syncWeaponSlot(4, gameState.howitzer, Math.max(5.0, gameState.howitzer.maxCooldown - (gameState.howitzer.powerLevel - 1) * 0.9), 'howitzerStatus', 'howitzerBar');
+            syncWeaponSlot(5, gameState.swarm, Math.max(5.5, gameState.swarm.maxCooldown - (gameState.swarm.countLevel - 1) * 1.1), 'swarmStatus', 'swarmBar');
+            syncWeaponSlot(6, gameState.laser, Math.max(9.0, gameState.laser.maxCooldown - (gameState.laser.durationLevel - 1) * 1.3), 'laserStatus', 'laserBar');
+
+            const now = new Date();
+            document.getElementById('hudClock').textContent = now.toISOString().substr(11, 8) + 'Z';
+        }
+
+        function syncWeaponSlot(slotNum, wpnObj, maxCd, statusId, barId) {
+            const btn = document.getElementById(`wpnBtn${slotNum}`);
+            const statEl = document.getElementById(statusId);
+            const barEl = document.getElementById(barId);
+
+            if (!wpnObj.unlocked) {
+                btn.classList.add('opacity-55');
+                statEl.textContent = 'LOCKED';
+                statEl.className = 'text-[10px] font-bold text-amber-400';
+                barEl.style.width = '0%';
+                return;
+            }
+
+            btn.classList.remove('opacity-55');
+            const pct = Math.round(((maxCd - wpnObj.cooldown) / maxCd) * 100);
+            barEl.style.width = `${pct}%`;
+            statEl.textContent = wpnObj.cooldown <= 0 ? 'READY' : `${wpnObj.cooldown.toFixed(1)}S`;
+            statEl.className = `text-[10px] font-bold ${wpnObj.cooldown <= 0 ? 'text-emerald-400' : 'text-slate-400'}`;
+        }
+
+        // --- 3-TAB TACTICAL ARMORY SHOP SYSTEM ---
+        function switchShopTab(tabName) {
+            gameState.shopTab = tabName;
+            ['weapons', 'base', 'vision'].forEach(t => {
+                const btn = document.getElementById(`tabBtn_${t}`);
+                if (t === tabName) btn.classList.add('active-weapon');
+                else btn.classList.remove('active-weapon');
+            });
+            renderShopItems();
+            audio.playClick(1150);
+        }
+
+        function getShopItemsByTab(tab) {
+            if (tab === 'weapons') {
+                return [
+                    {
+                        title: '25mm AP-HE Cannon',
+                        desc: 'Upgrades Autocannon shell lethality & burst fire rate.',
+                        badge: `LV ${gameState.cannon.damageLevel}/6`,
+                        isMaxed: gameState.cannon.damageLevel >= 6,
+                        cost: 90 + (gameState.cannon.damageLevel - 1) * 75,
+                        btnLabel: 'UPGRADE',
+                        action: () => {
+                            gameState.cannon.damageLevel++;
+                            gameState.cannon.fireRateLevel = Math.min(5, gameState.cannon.fireRateLevel + 1);
+                        }
+                    },
+                    {
+                        title: 'AGM-114K Hellfire',
+                        desc: 'Expands missile blast radius & speeds up reload time.',
+                        badge: `LV ${gameState.hellfire.radiusLevel}/5`,
+                        isMaxed: gameState.hellfire.radiusLevel >= 5,
+                        cost: 120 + (gameState.hellfire.radiusLevel - 1) * 90,
+                        btnLabel: 'UPGRADE',
+                        action: () => {
+                            gameState.hellfire.radiusLevel++;
+                            gameState.hellfire.reloadLevel++;
+                        }
+                    },
+                    {
+                        title: '[3] Napalm Cluster Strike',
+                        desc: !gameState.napalm.unlocked
+                            ? 'UNLOCK: Drops a row of thermite canisters creating lingering fire.'
+                            : 'Adds extra napalm canisters per run & faster cooldown.',
+                        badge: !gameState.napalm.unlocked ? 'LOCKED' : `LV ${gameState.napalm.payloadLevel}/5`,
+                        isMaxed: gameState.napalm.unlocked && gameState.napalm.payloadLevel >= 5,
+                        cost: !gameState.napalm.unlocked ? 200 : 140 + (gameState.napalm.payloadLevel - 1) * 100,
+                        btnLabel: !gameState.napalm.unlocked ? 'UNLOCK WEAPON' : 'UPGRADE',
+                        action: () => {
+                            if (!gameState.napalm.unlocked) {
+                                gameState.napalm.unlocked = true;
+                                selectWeapon(3);
+                            } else {
+                                gameState.napalm.payloadLevel++;
+                            }
+                        }
+                    },
+                    {
+                        title: '[4] 105mm Howitzer Shell',
+                        desc: !gameState.howitzer.unlocked
+                            ? 'UNLOCK: Massive heavy artillery shell with huge shockwave radius.'
+                            : 'Increases 105mm blast diameter & kinetic damage.',
+                        badge: !gameState.howitzer.unlocked ? 'LOCKED' : `LV ${gameState.howitzer.powerLevel}/5`,
+                        isMaxed: gameState.howitzer.unlocked && gameState.howitzer.powerLevel >= 5,
+                        cost: !gameState.howitzer.unlocked ? 400 : 180 + (gameState.howitzer.powerLevel - 1) * 125,
+                        btnLabel: !gameState.howitzer.unlocked ? 'UNLOCK WEAPON' : 'UPGRADE',
+                        action: () => {
+                            if (!gameState.howitzer.unlocked) {
+                                gameState.howitzer.unlocked = true;
+                                selectWeapon(4);
+                            } else {
+                                gameState.howitzer.powerLevel++;
+                            }
+                        }
+                    },
+                    {
+                        title: '[5] Swarm Micro-Missiles',
+                        desc: !gameState.swarm.unlocked
+                            ? 'UNLOCK: Launches 8 autonomous homing mini-missiles at hostiles.'
+                            : 'Adds +2 extra homing missiles per volley & faster reload.',
+                        badge: !gameState.swarm.unlocked ? 'LOCKED' : `LV ${gameState.swarm.countLevel}/5`,
+                        isMaxed: gameState.swarm.unlocked && gameState.swarm.countLevel >= 5,
+                        cost: !gameState.swarm.unlocked ? 650 : 220 + (gameState.swarm.countLevel - 1) * 140,
+                        btnLabel: !gameState.swarm.unlocked ? 'UNLOCK WEAPON' : 'UPGRADE',
+                        action: () => {
+                            if (!gameState.swarm.unlocked) {
+                                gameState.swarm.unlocked = true;
+                                selectWeapon(5);
+                            } else {
+                                gameState.swarm.countLevel++;
+                            }
+                        }
+                    },
+                    {
+                        title: '[6] Orbital Helios Laser',
+                        desc: !gameState.laser.unlocked
+                            ? 'UNLOCK: Continuous high-energy orbital beam that tracks your reticle.'
+                            : 'Extends beam burn duration & widens thermal beam core.',
+                        badge: !gameState.laser.unlocked ? 'LOCKED' : `LV ${gameState.laser.durationLevel}/5`,
+                        isMaxed: gameState.laser.unlocked && gameState.laser.durationLevel >= 5,
+                        cost: !gameState.laser.unlocked ? 950 : 280 + (gameState.laser.durationLevel - 1) * 160,
+                        btnLabel: !gameState.laser.unlocked ? 'UNLOCK WEAPON' : 'UPGRADE',
+                        action: () => {
+                            if (!gameState.laser.unlocked) {
+                                gameState.laser.unlocked = true;
+                                selectWeapon(6);
+                            } else {
+                                gameState.laser.durationLevel++;
+                            }
+                        }
+                    }
+                ];
+            } else if (tab === 'base') {
+                return [
+                    {
+                        title: 'Wingman Helper Drone',
+                        desc: 'Deploys an autonomous MQ-9 Reaper drone that orbits & shoots zombies.',
+                        badge: `${gameState.helperDrones.length}/3 ACTIVE`,
+                        isMaxed: gameState.helperDrones.length >= 3,
+                        cost: 240 + gameState.helperDrones.length * 180,
+                        btnLabel: 'DEPLOY DRONE',
+                        action: () => { addHelperDrone(); }
+                    },
+                    {
+                        title: 'Drone Twin-Cannon Pod',
+                        desc: 'Upgrades firepower and cyclic fire rate for all Wingman Drones.',
+                        badge: `LV ${gameState.droneFireLevel}/5`,
+                        isMaxed: gameState.droneFireLevel >= 5,
+                        cost: 150 + (gameState.droneFireLevel - 1) * 110,
+                        btnLabel: 'UPGRADE',
+                        action: () => { gameState.droneFireLevel++; }
+                    },
+                    {
+                        title: 'Perimeter Sentry Turret',
+                        desc: 'Mounts an additional automated sentry turret on Outpost Alpha.',
+                        badge: `${gameState.turretCount}/6 TURRETS`,
+                        isMaxed: gameState.turretCount >= 6,
+                        cost: 120 + (gameState.turretCount - 2) * 95,
+                        btnLabel: 'BUILD TURRET',
+                        action: () => {
+                            gameState.turretCount++;
+                            gameState.turretLevel++;
+                            setupOutpostTurrets();
+                        }
+                    },
+                    {
+                        title: 'Reinforced Blast Walls',
+                        desc: 'Increases Outpost Max Integrity (+250 HP) & repairs +400 HP.',
+                        badge: `LV ${gameState.wallLevel}`,
+                        isMaxed: false,
+                        cost: 90 + (gameState.wallLevel - 1) * 35,
+                        btnLabel: 'FORTIFY & REPAIR',
+                        action: () => {
+                            gameState.wallLevel++;
+                            gameState.outpostMaxHp += 250;
+                            gameState.outpostHp = Math.min(gameState.outpostMaxHp, gameState.outpostHp + 400);
+                        }
+                    },
+                    {
+                        title: 'Auto-Repair Nanobots',
+                        desc: 'Passively regenerates Outpost Integrity every second during combat.',
+                        badge: `LV ${gameState.nanobotLevel}/5`,
+                        isMaxed: gameState.nanobotLevel >= 5,
+                        cost: 140 + gameState.nanobotLevel * 100,
+                        btnLabel: gameState.nanobotLevel === 0 ? 'INSTALL' : 'UPGRADE',
+                        action: () => { gameState.nanobotLevel++; }
+                    }
+                ];
+            } else {
+                // VISION & SENSORS TAB
+                return [
+                    {
+                        title: 'Wide-Field Optical Lens',
+                        desc: 'Expands UAV camera zoom-out FOV (Press [Z] or Scroll) to see much more terrain.',
+                        badge: `LV ${gameState.wideLensLevel}/3`,
+                        isMaxed: gameState.wideLensLevel >= 3,
+                        cost: 130 + gameState.wideLensLevel * 110,
+                        btnLabel: gameState.wideLensLevel === 0 ? 'INSTALL LENS' : 'EXPAND FOV',
+                        action: () => {
+                            gameState.wideLensLevel++;
+                            gameState.zoomMode = 'WIDE';
+                            applyZoomState();
+                        }
+                    },
+                    {
+                        title: 'Seismic Ground Sensors',
+                        desc: 'Stealth Phantom Stalkers kick up larger, faster sand puffs & ping on Radar.',
+                        badge: `LV ${gameState.seismicLevel}/3`,
+                        isMaxed: gameState.seismicLevel >= 3,
+                        cost: 150 + gameState.seismicLevel * 120,
+                        btnLabel: gameState.seismicLevel === 0 ? 'DEPLOY SENSORS' : 'BOOST GAIN',
+                        action: () => { gameState.seismicLevel++; }
+                    },
+                    {
+                        title: 'Tactical Radar Uplink',
+                        desc: 'Enhances sentry detection of stealth units; Lv.3 tracks Phantoms in EO-Color.',
+                        badge: `LV ${gameState.radarLevel}/3`,
+                        isMaxed: gameState.radarLevel >= 3,
+                        cost: 160 + (gameState.radarLevel - 1) * 140,
+                        btnLabel: 'UPGRADE RADAR',
+                        action: () => { gameState.radarLevel++; }
+                    }
+                ];
+            }
+        }
+
+        function renderShopItems() {
+            document.getElementById('shopCredits').textContent = gameState.coins.toLocaleString();
+            const grid = document.getElementById('upgradeGrid');
+            grid.innerHTML = '';
+
+            const items = getShopItemsByTab(gameState.shopTab);
+            items.forEach(item => {
+                const canAfford = gameState.coins >= item.cost;
+
+                const card = document.createElement('div');
+                card.className = 'bg-slate-900/90 border border-slate-700/90 rounded-xl p-3.5 flex flex-col justify-between gap-2.5';
+                card.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-center gap-2 mb-1">
+                            <span class="font-bold text-sm text-white">${item.title}</span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-cyan-300 shrink-0">
+                                ${item.badge}
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 leading-snug">${item.desc}</p>
+                    </div>
+                    <button 
+                        ${item.isMaxed || !canAfford ? 'disabled' : ''}
+                        class="tactical-btn w-full py-2 px-3 rounded-lg text-xs font-bold flex justify-between items-center cursor-pointer ${
+                            item.isMaxed ? 'text-emerald-400' : canAfford ? 'text-amber-300 border-amber-500/50' : 'text-slate-500'
+                        }">
+                        <span>${item.isMaxed ? 'MAXED OUT' : item.btnLabel}</span>
+                        <span>${item.isMaxed ? '---' : `${item.cost} COINS`}</span>
+                    </button>
+                `;
+
+                const btn = card.querySelector('button');
+                if (!item.isMaxed && canAfford) {
+                    btn.onclick = () => {
+                        gameState.coins -= item.cost;
+                        item.action();
+                        audio.playClick(1450);
+                        renderShopItems();
+                        updateHUD();
+                    };
+                }
+
+                grid.appendChild(card);
+            });
+        }
+
+        function openShopModal(isMidWave = false) {
+            gameState.status = 'SHOP';
+            gameState.shopMidWave = isMidWave;
+            gameState.mouse.leftDown = false;
+            document.getElementById('tacticalBanner').classList.add('hidden');
+
+            const sub = document.getElementById('shopSubtitle');
+            const contBtn = document.getElementById('shopContinueBtn');
+            const prev = document.getElementById('nextWavePreview');
+
+            if (isMidWave) {
+                sub.textContent = 'TACTICAL PAUSE // FIELD REQUISITION';
+                prev.textContent = `Wave ${String(gameState.wave).padStart(2, '0')} In Progress`;
+                contBtn.textContent = 'RESUME COMBAT >>';
+            } else {
+                sub.textContent = 'WAVE CLEARED // RESUPPLY WINDOW';
+                prev.textContent = `Next: Wave ${String(gameState.wave + 1).padStart(2, '0')} (${14 + (gameState.wave + 1) * 6} Hostiles)`;
+                contBtn.textContent = 'DEPLOY NEXT WAVE >>';
+            }
+
+            renderShopItems();
+            document.getElementById('shopModal').classList.remove('hidden');
+            audio.playClick(1050);
+        }
+
+        function closeShopAndResume() {
+            document.getElementById('shopModal').classList.add('hidden');
+            if (gameState.shopMidWave) {
+                gameState.status = 'PLAYING';
+                audio.playClick(1250);
+            } else {
+                gameState.wave++;
+                gameState.waveQueue = buildWaveQueue(gameState.wave);
+                gameState.spawnTimer = 0.5;
+                gameState.status = 'PLAYING';
+                audio.playClick(1300);
+                addFloatingText(gameState.camera.x, gameState.camera.y - 60, `WAVE ${String(gameState.wave).padStart(2, '0')} INBOUND`, '#fbbf24');
+            }
+        }
+
+        // --- GAME FLOW ---
+        function startGame() {
+            audio.init();
+            audio.playClick(1350);
+            document.getElementById('startModal').classList.add('hidden');
+            document.getElementById('topHud').classList.remove('hidden');
+            document.getElementById('bottomHud').classList.remove('hidden');
+
+            generateTerrain();
+            setupOutpostTurrets();
+            setOptics(0);
+
+            gameState.wave = 1;
+            gameState.waveQueue = buildWaveQueue(1);
+            gameState.spawnTimer = 0.4;
+            gameState.status = 'PLAYING';
+        }
+
+        function triggerGameOver() {
+            gameState.status = 'GAMEOVER';
+            gameState.mouse.leftDown = false;
+            audio.playExplosion(1.6);
+
+            document.getElementById('tacticalBanner').classList.add('hidden');
+            document.getElementById('finalWave').textContent = gameState.wave;
+            document.getElementById('finalScore').textContent = gameState.score.toLocaleString();
+            document.getElementById('finalKills').textContent = gameState.kills;
+            document.getElementById('finalCombo').textContent = `x${gameState.maxCombo}`;
+            document.getElementById('gameOverModal').classList.remove('hidden');
+        }
+
+        function resetAndStart() {
+            document.getElementById('gameOverModal').classList.add('hidden');
+
+            zombies = [];
+            projectiles = [];
+            incomingStrikes = [];
+            homingMissiles = [];
+            orbitalLasers = [];
+            fireZones = [];
+            sandPuffs = [];
+            particles = [];
+            floatingTexts = [];
+
+            gameState.wave = 1;
+            gameState.score = 0;
+            gameState.coins = 150;
+            gameState.kills = 0;
+            gameState.combo = 1;
+            gameState.maxCombo = 1;
+            gameState.comboTimer = 0;
+
+            gameState.outpostHp = 1000;
+            gameState.outpostMaxHp = 1000;
+            gameState.wallLevel = 1;
+            gameState.nanobotLevel = 0;
+            gameState.turretCount = 2;
+            gameState.turretLevel = 1;
+            gameState.helperDrones = [];
+            gameState.droneFireLevel = 1;
+
+            gameState.wideLensLevel = 0;
+            gameState.radarLevel = 1;
+            gameState.seismicLevel = 0;
+            gameState.zoomMode = 'STD';
+            applyZoomState();
+
+            gameState.cannon = { unlocked: true, heat: 0, overheated: false, cooldownTimer: 0, fireRateLevel: 1, damageLevel: 1 };
+            gameState.hellfire = { unlocked: true, cooldown: 0, maxCooldown: 4.4, radiusLevel: 1, reloadLevel: 1 };
+            gameState.napalm = { unlocked: false, cooldown: 0, maxCooldown: 13.5, payloadLevel: 1 };
+            gameState.howitzer = { unlocked: false, cooldown: 0, maxCooldown: 9.5, powerLevel: 1 };
+            gameState.swarm = { unlocked: false, cooldown: 0, maxCooldown: 11.0, countLevel: 1 };
+            gameState.laser = { unlocked: false, cooldown: 0, maxCooldown: 16.0, durationLevel: 1 };
+
+            gameState.camera = { x: WORLD.width / 2, y: WORLD.height * 0.62 };
+
+            selectWeapon(1);
+            setOptics(0);
+            generateTerrain();
+            setupOutpostTurrets();
+
+            gameState.waveQueue = buildWaveQueue(1);
+            gameState.spawnTimer = 0.4;
+            gameState.status = 'PLAYING';
+            audio.playClick(1350);
+        }
+
+        // --- MAIN ANIMATION LOOP ---
+        let lastTimestamp = 0;
+        function gameLoop(timestamp) {
+            if (!lastTimestamp) lastTimestamp = timestamp;
+            const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+            lastTimestamp = timestamp;
+
+            update(dt);
+            render();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = function () {
+            generateTerrain();
+            setupOutpostTurrets();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
