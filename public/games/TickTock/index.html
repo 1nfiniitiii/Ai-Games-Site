@@ -1,0 +1,2182 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BrainRotTok — 10s Brainrot Shorts</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #09090b;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      color: #ffffff;
+    }
+
+    /* Hide scrollbars while keeping smooth vertical snap scrolling */
+    .feed-container {
+      scroll-snap-type: y mandatory;
+      overflow-y: scroll;
+      overflow-x: hidden;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      scroll-behavior: smooth;
+    }
+    .feed-container::-webkit-scrollbar {
+      display: none;
+    }
+
+    .short-slide {
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+    }
+
+    /* Vinyl spin animation */
+    @keyframes spinVinyl {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .animate-vinyl {
+      animation: spinVinyl 4s linear infinite;
+    }
+    .paused-anim {
+      animation-play-state: paused !important;
+    }
+
+    /* Marquee text animation */
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+    .animate-marquee {
+      display: inline-flex;
+      white-space: nowrap;
+      animation: marqueeScroll 8s linear infinite;
+    }
+
+    /* Double-tap heart pop animation */
+    @keyframes doubleTapHeart {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.3) rotate(-15deg);
+      }
+      25% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.25) rotate(10deg);
+      }
+      50% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.0) rotate(-5deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -130%) scale(1.4) rotate(0deg);
+      }
+    }
+    .floating-heart {
+      position: absolute;
+      pointer-events: none;
+      z-index: 40;
+      animation: doubleTapHeart 0.85s cubic-bezier(0.17, 0.89, 0.32, 1.28) forwards;
+      filter: drop-shadow(0 6px 18px rgba(254, 44, 85, 0.7));
+    }
+
+    /* Like button bounce */
+    @keyframes likePop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.38); }
+      75% { transform: scale(0.9); }
+      100% { transform: scale(1); }
+    }
+    .animate-like-pop {
+      animation: likePop 0.35s ease-out;
+    }
+
+    /* Text shadow for readability over bright canvas frames */
+    .tiktok-shadow {
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85), 0 0 12px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Subtle phone bezel glow on desktop */
+    @media (min-width: 640px) {
+      .phone-shell {
+        box-shadow:
+          0 0 0 1px rgba(255, 255, 255, 0.12),
+          0 25px 70px -15px rgba(0, 0, 0, 0.9),
+          0 0 50px rgba(254, 44, 85, 0.14),
+          0 0 50px rgba(37, 244, 238, 0.12);
+      }
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center bg-zinc-950">
+
+  <!-- Desktop Background Ambient Hint & Controls -->
+  <div class="hidden lg:flex flex-col fixed left-8 top-1/2 -translate-y-1/2 max-w-xs gap-4 text-zinc-400 z-10">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#fe2c55] to-[#25f4ee] flex items-center justify-center font-black text-white text-lg shadow-lg">
+        B
+      </div>
+      <div>
+        <h1 class="text-white font-extrabold text-lg tracking-tight leading-none">BrainRotTok</h1>
+        <span class="text-[11px] text-zinc-400">10s Procedural Dopamine Engine</span>
+      </div>
+    </div>
+    <p class="text-xs leading-relaxed text-zinc-400">
+      Scroll or use <kbd class="px-1.5 py-0.5 bg-zinc-800 text-zinc-200 rounded border border-zinc-700 text-[10px]">↑</kbd> <kbd class="px-1.5 py-0.5 bg-zinc-800 text-zinc-200 rounded border border-zinc-700 text-[10px]">↓</kbd> arrow keys to swipe through 10 looping 10-second procedural brainrot shorts.
+    </p>
+    <div class="flex flex-col gap-2 text-xs bg-zinc-900/80 border border-zinc-800/90 p-3.5 rounded-2xl">
+      <div class="flex items-center justify-between">
+        <span class="text-zinc-400">Current Short</span>
+        <span id="desktopShortIndex" class="font-bold text-white">1 / 10</span>
+      </div>
+      <div class="flex items-center justify-between">
+        <span class="text-zinc-400">Double-Tap</span>
+        <span class="text-pink-400 font-medium">Like + Heart Burst</span>
+      </div>
+      <div class="flex items-center justify-between">
+        <span class="text-zinc-400">Single-Tap</span>
+        <span class="text-cyan-400 font-medium">Pause / Resume</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Desktop Quick Navigation Buttons -->
+  <div class="hidden sm:flex flex-col gap-3 fixed right-8 top-1/2 -translate-y-1/2 z-20">
+    <button id="prevShortBtn" title="Previous Short (Up Arrow)" class="w-11 h-11 rounded-full bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700/80 flex items-center justify-center text-white transition active:scale-90 shadow-lg">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+      </svg>
+    </button>
+    <button id="nextShortBtn" title="Next Short (Down Arrow)" class="w-11 h-11 rounded-full bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700/80 flex items-center justify-center text-white transition active:scale-90 shadow-lg">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Main Mobile-First Phone Viewport Shell -->
+  <main class="phone-shell relative w-full h-[100dvh] sm:w-[410px] sm:h-[812px] sm:max-h-[94dvh] sm:rounded-[34px] bg-black overflow-hidden flex flex-col">
+
+    <!-- Top Navigation Overlay -->
+    <header class="absolute top-0 left-0 right-0 z-30 pt-3 sm:pt-4 px-4 pb-6 bg-gradient-to-b from-black/75 via-black/30 to-transparent pointer-events-none flex items-center justify-between">
+      <!-- Live / Audio Status Pill -->
+      <button id="soundToggleBtn" class="pointer-events-auto flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-white hover:bg-black/75 transition active:scale-95">
+        <span id="soundIconMuted" class="flex items-center gap-1 text-rose-400">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+          </svg>
+          <span>Tap Sound</span>
+        </span>
+        <span id="soundIconUnmuted" class="hidden items-center gap-1 text-[#25f4ee]">
+          <svg class="w-3.5 h-3.5 animate-pulse" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          </svg>
+          <span>SFX ON</span>
+        </span>
+      </button>
+
+      <!-- Center Tabs: Following | For You -->
+      <nav class="pointer-events-auto flex items-center gap-4 text-[15px] font-bold tracking-tight">
+        <button id="tabFollowing" class="text-white/65 hover:text-white transition relative py-1 tiktok-shadow">
+          Following
+          <span id="underlineFollowing" class="hidden absolute bottom-0 left-1/2 -translate-x-1/2 w-6 h-[3px] rounded-full bg-white shadow-[0_0_8px_#fff]"></span>
+        </button>
+        <span class="text-white/25 text-xs">|</span>
+        <button id="tabForYou" class="text-white transition relative py-1 tiktok-shadow">
+          For You
+          <span id="underlineForYou" class="block absolute bottom-0 left-1/2 -translate-x-1/2 w-7 h-[3px] rounded-full bg-white shadow-[0_0_10px_#25f4ee]"></span>
+        </button>
+      </nav>
+
+      <!-- Search / Quick Jump Drawer Trigger -->
+      <button id="searchJumpBtn" title="Browse All 10 Brainrot Shorts" class="pointer-events-auto w-8 h-8 rounded-full flex items-center justify-center text-white hover:bg-white/15 transition active:scale-90">
+        <svg class="w-5 h-5 drop-shadow" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+        </svg>
+      </button>
+    </header>
+
+    <!-- Vertical Snap-Scrolling Feed Container -->
+    <div id="feedContainer" class="feed-container w-full h-full relative">
+      <!-- 10 Short slides will be dynamically injected here -->
+    </div>
+
+    <!-- Toast Notification Pill (replaces alert/confirm) -->
+    <div id="toastBanner" class="pointer-events-none fixed sm:absolute top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-zinc-900/95 border border-white/15 text-white text-xs font-semibold shadow-2xl opacity-0 transition-all duration-200 -translate-y-2 whitespace-nowrap">
+      Link copied to clipboard!
+    </div>
+
+    <!-- Slide-Up Comments Drawer -->
+    <div id="commentsBackdrop" class="hidden absolute inset-0 bg-black/60 z-40 transition-opacity"></div>
+    <section id="commentsDrawer" class="absolute left-0 right-0 bottom-0 h-[66%] bg-zinc-900 rounded-t-3xl z-50 transform translate-y-full transition-transform duration-300 ease-out flex flex-col border-t border-white/10 shadow-2xl">
+      <!-- Drawer Handle & Header -->
+      <div class="pt-2.5 pb-3 px-4 border-b border-zinc-800 flex items-center justify-between">
+        <div class="w-8"></div>
+        <div class="flex flex-col items-center">
+          <div class="w-9 h-1 rounded-full bg-zinc-700 mb-2"></div>
+          <h2 id="commentsCountTitle" class="text-xs font-bold text-white tracking-wide">0 comments</h2>
+        </div>
+        <button id="closeCommentsBtn" class="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center text-zinc-300">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Comments List -->
+      <div id="commentsList" class="flex-1 overflow-y-auto px-4 py-3 space-y-4">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Quick Brainrot Emoji Bar -->
+      <div class="px-3 py-1.5 bg-zinc-950/60 border-t border-zinc-800/80 flex items-center justify-between text-lg">
+        <button type="button" class="quick-emoji hover:scale-125 transition px-1.5" data-emoji="💀">💀</button>
+        <button type="button" class="quick-emoji hover:scale-125 transition px-1.5" data-emoji="🗿">🗿</button>
+        <button type="button" class="quick-emoji hover:scale-125 transition px-1.5" data-emoji="😭">😭</button>
+        <button type="button" class="quick-emoji hover:scale-125 transition px-1.5" data-emoji="🔥">🔥</button>
+        <button type="button" class="quick-emoji hover:scale-125 transition px-1.5" data-emoji="🚽">🚽</button>
+        <button type="button" class="quick-emoji hover:scale-125 transition px-1.5" data-emoji="📉">📉</button>
+        <button type="button" class="quick-emoji hover:scale-125 transition px-1.5" data-emoji="🗣️">🗣️</button>
+      </div>
+
+      <!-- Comment Input Form -->
+      <form id="commentForm" class="p-3 bg-zinc-950 border-t border-zinc-800 flex items-center gap-2">
+        <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-[#fe2c55] to-[#25f4ee] flex items-center justify-center text-xs font-black shrink-0">
+          YOU
+        </div>
+        <input
+          id="commentInput"
+          type="text"
+          maxlength="120"
+          placeholder="Add a brainrot comment..."
+          class="flex-1 bg-zinc-800/90 text-white placeholder-zinc-400 text-xs px-3.5 py-2.5 rounded-full focus:outline-none focus:ring-2 focus:ring-[#fe2c55]"
+        />
+        <button type="submit" class="px-3.5 py-2 rounded-full bg-[#fe2c55] hover:bg-[#e02449] text-white text-xs font-bold transition active:scale-95 shrink-0">
+          Post
+        </button>
+      </form>
+    </section>
+
+    <!-- Quick Short Selector Modal (Search Icon) -->
+    <section id="shortsIndexModal" class="hidden absolute inset-0 bg-zinc-950/95 backdrop-blur-md z-50 flex flex-col p-4">
+      <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+        <div>
+          <h2 class="text-base font-extrabold text-white">Brainrot Directory (10 Shorts)</h2>
+          <p class="text-[11px] text-zinc-400">Jump straight to any 10-second sensory overload</p>
+        </div>
+        <button id="closeIndexModalBtn" class="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center text-white">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="shortsDirectoryList" class="flex-1 overflow-y-auto py-3 space-y-2">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. WEB AUDIO API PROCEDURAL BRAINROT SOUND ENGINE
+     * Synthesizes chiptune arpeggios, phonk 808 bass kicks, sirens, hydraulic crushes,
+     * VHS static bursts, and airhorns with zero external audio files.
+     * ============================================================================
+     */
+    class BrainrotAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.isMuted = true;
+        this.lastStep = -1;
+        this.noiseBuffer = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+          this.createNoiseBuffer();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      createNoiseBuffer() {
+        if (!this.ctx) return;
+        const bufferSize = this.ctx.sampleRate * 1.0;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        this.noiseBuffer = buffer;
+      }
+
+      toggleMute() {
+        this.init();
+        this.isMuted = !this.isMuted;
+        return !this.isMuted;
+      }
+
+      playTone(freq, duration = 0.12, type = 'square', gainVal = 0.08, slideTo = null) {
+        if (this.isMuted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+        }
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      playNoise(duration = 0.15, gainVal = 0.08, filterFreq = 1200) {
+        if (this.isMuted || !this.ctx || !this.noiseBuffer) return;
+        const now = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(filterFreq, now);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        src.start(now);
+        src.stop(now + duration);
+      }
+
+      playLikePop() {
+        if (this.isMuted) return;
+        this.init();
+        this.playTone(520, 0.08, 'sine', 0.12, 880);
+        setTimeout(() => this.playTone(880, 0.12, 'triangle', 0.1, 1320), 65);
+      }
+
+      // Called every animation frame with active short index & normalized 10s elapsed time
+      tick(shortIndex, elapsedSec, isPaused) {
+        if (this.isMuted || isPaused || !this.ctx) return;
+        // 8 steps per second (125ms sixteenth notes)
+        const step = Math.floor(elapsedSec * 8);
+        if (step === this.lastStep) return;
+        this.lastStep = step;
+
+        switch (shortIndex) {
+          case 0: { // Subway Surfers + Reddit TTS bleeps & coin dings
+            const ttsNotes = [320, 380, 340, 420, 300, 390, 440, 360];
+            this.playTone(ttsNotes[step % ttsNotes.length], 0.07, 'triangle', 0.05);
+            if (step % 4 === 2) this.playTone(1318, 0.1, 'sine', 0.06, 1760); // Coin ding
+            break;
+          }
+          case 1: { // Sigma Phonk Cowbell + 808 Bass
+            const cowbell = [587, 587, 0, 698, 587, 0, 523, 466];
+            if (step % 4 === 0) this.playTone(110, 0.22, 'sine', 0.16, 38); // 808 kick
+            const note = cowbell[step % cowbell.length];
+            if (note > 0) this.playTone(note, 0.11, 'square', 0.06);
+            break;
+          }
+          case 2: { // Slime ASMR squishes + cartoon boing
+            this.playNoise(0.09, 0.06, 800 + (step % 5) * 400);
+            if (step % 8 === 0) this.playTone(220, 0.25, 'sine', 0.09, 540);
+            break;
+          }
+          case 3: { // Skibidi Toilet vs CameraHead Laser Battle
+            const melody = [261, 329, 392, 523, 392, 329, 293, 349];
+            this.playTone(melody[step % melody.length], 0.09, 'sawtooth', 0.06);
+            if (step % 3 === 0) this.playTone(1100, 0.08, 'square', 0.05, 180); // Laser pew
+            break;
+          }
+          case 4: { // Aura Points Calculator Alarm & Stock Crash
+            if (step % 4 === 0) {
+              this.playTone(880, 0.16, 'sawtooth', 0.08, 440); // Red alert siren
+            } else {
+              this.playTone(190 - (step % 8) * 12, 0.08, 'square', 0.05);
+            }
+            break;
+          }
+          case 5: { // Hydraulic Press vs Nokia 3310
+            if (elapsedSec < 8.0) {
+              // Hydraulic hum + Nokia ringtone tease
+              this.playTone(75 + elapsedSec * 8, 0.12, 'sawtooth', 0.06);
+              const nokia = [659, 587, 370, 415, 554, 493, 293, 329];
+              if (step % 2 === 0) this.playTone(nokia[(step / 2) % nokia.length], 0.12, 'square', 0.05);
+            } else if (step === 64 || step === 66 || step === 68) {
+              // MLG Airhorn blast!
+              this.playTone(466, 0.35, 'sawtooth', 0.12);
+              this.playTone(587, 0.35, 'sawtooth', 0.10);
+            }
+            break;
+          }
+          case 6: { // Ohio Final Boss News Alert & Tornado Wind
+            this.playNoise(0.14, 0.05, 450);
+            if (step % 8 === 0 || step % 8 === 1) {
+              this.playTone(784, 0.1, 'square', 0.07);
+            } else if (step % 8 === 2) {
+              this.playTone(1046, 0.18, 'square', 0.08);
+            }
+            break;
+          }
+          case 7: { // 3AM Grimace Shake Horror Drone & VHS Static
+            if (elapsedSec < 5.0) {
+              this.playTone(step % 2 === 0 ? 440 : 330, 0.08, 'sine', 0.05);
+            } else {
+              this.playNoise(0.12, 0.09, 2400);
+              this.playTone(65, 0.2, 'sawtooth', 0.11, 42);
+            }
+            break;
+          }
+          case 8: { // Looksmaxxing / Mewing Sparkle Chimes
+            const chimes = [523, 659, 784, 1046, 1318, 1567, 1046, 784];
+            this.playTone(chimes[step % chimes.length], 0.12, 'sine', 0.07);
+            if (step % 4 === 0) this.playTone(130, 0.15, 'triangle', 0.09);
+            break;
+          }
+          case 9: { // 4x Split Screen Ultimate Overstimulation
+            const chaos = [440, 880, 330, 660, 523, 1046, 293, 1174];
+            this.playTone(chaos[step % chaos.length], 0.07, step % 2 === 0 ? 'square' : 'sawtooth', 0.06);
+            if (elapsedSec >= 9.3 && elapsedSec <= 9.7) {
+              this.playTone(1568, 0.25, 'triangle', 0.14); // DVD corner hit!
+            }
+            break;
+          }
+        }
+      }
+    }
+
+    const audioEngine = new BrainrotAudioEngine();
+
+    /**
+     * ============================================================================
+     * 2. DATASET FOR ALL 10 BRAINROT SHORTS
+     * ============================================================================
+     */
+    const SHORTS_DATA = [
+      {
+        id: 0,
+        title: "Subway Surfers + Reddit Story",
+        handle: "@subway_reddit_god",
+        avatarBg: "from-amber-400 to-rose-600",
+        avatarEmoji: "🏃",
+        caption: "AITA for rizzing up the Grimace Shake at 3AM while my bro was mewing?? 💀😭 Part 47",
+        tags: "#brainrot #fyp #subwaysurfers #redditstories #skibidi",
+        audioName: "Original Sound - AI Voice TTS + Coin Collect SFX",
+        likes: 482900,
+        bookmarks: 64200,
+        shares: 31900,
+        comments: [
+          { user: "@rizzler_ohio", text: "NTA the shake literally asked for it 💀", time: "2m", likes: 4120 },
+          { user: "@dopamine_depleted", text: "Thank goodness Subway Surfers is on the bottom I almost clicked off", time: "5m", likes: 9810 },
+          { user: "@sigma_cat99", text: "Bro collected 47 coins while explaining divorce court 😭", time: "12m", likes: 1520 }
+        ]
+      },
+      {
+        id: 1,
+        title: "Minecraft Parkour + Sigma Grindset",
+        handle: "@sigma_parkour_daily",
+        avatarBg: "from-zinc-600 to-stone-900",
+        avatarEmoji: "🗿",
+        caption: "Wake up. Edge. Mew. Do 360 lava neo jumps. Sleep. +10,000 Aura every single second 🗿🍷",
+        tags: "#sigma #mewing #minecraftparkour #aura #grindset",
+        audioName: "METAMORPHOSIS (Ultra Slowed + Reverb Phonk)",
+        likes: 915400,
+        bookmarks: 142000,
+        shares: 88400,
+        comments: [
+          { user: "@jawline_architect", text: "Watched this while mewing and my phone screen cracked from my chin", time: "1m", likes: 14300 },
+          { user: "@creeper_aw_man", text: "That lava jump at 0:07 had me sweating", time: "9m", likes: 2340 }
+        ]
+      },
+      {
+        id: 2,
+        title: "Slime ASMR + Family Guy Funny Moments",
+        handle: "@sludge_content_hq",
+        avatarBg: "from-emerald-400 to-cyan-600",
+        avatarEmoji: "🧪",
+        caption: "Hey Lois remember the time I became neon kinetic sand?? Hehehehe 🧪🟢",
+        tags: "#slime #asmr #familyguy #oddlysatisfying #fyp",
+        audioName: "Satisfying Slime Crunch + Peter Laugh Loop",
+        likes: 329100,
+        bookmarks: 41800,
+        shares: 19200,
+        comments: [
+          { user: "@ipad_kid_2026", text: "My brain cells are dancing right now", time: "4m", likes: 5600 },
+          { user: "@lois_griffin_real", text: "PEETAH stop turning into kinetic slime", time: "18m", likes: 3190 }
+        ]
+      },
+      {
+        id: 3,
+        title: "Skibidi Toilet vs CameraHead Boss Fight",
+        handle: "@skibidi_lore_official",
+        avatarBg: "from-purple-600 to-indigo-900",
+        avatarEmoji: "🚽",
+        caption: "EPISODE 99 LEAKED BOSS FIGHT!! Titan CameraHead unleashes hyper-beam at 0:07!! 🔥🚽📷",
+        tags: "#skibidi #cameraman #bossfight #lore #fyp",
+        audioName: "Skibidi Dop Dop Yes Yes (Boss Battle Remix)",
+        likes: 1240000,
+        bookmarks: 198000,
+        shares: 145000,
+        comments: [
+          { user: "@titan_speakerman", text: "THE COMEBACK AT SECOND 7 GAVE ME CHILLS 😭🔥", time: "30s", likes: 22100 },
+          { user: "@toilet_enjoyer", text: "Better cinematography than Hollywood", time: "6m", likes: 8400 }
+        ]
+      },
+      {
+        id: 4,
+        title: "Aura Points Calculator (-99999 Aura)",
+        handle: "@aura_debt_collector",
+        avatarBg: "from-red-600 to-rose-950",
+        avatarEmoji: "📉",
+        caption: "POV: You waved back at someone who was waving behind you. Instant generational Aura bankruptcy 📉🚨",
+        tags: "#aura #aurapoints #pov #relatable #cringe",
+        audioName: "Emergency Stock Crash Siren + Vine Boom",
+        likes: 764200,
+        bookmarks: 93400,
+        shares: 112000,
+        comments: [
+          { user: "@zero_aura_left", text: "I pushed a pull door twice today how many points do I owe", time: "3m", likes: 19400 },
+          { user: "@aura_irs", text: "You will never financially recover from this", time: "11m", likes: 6700 }
+        ]
+      },
+      {
+        id: 5,
+        title: "Hydraulic Press vs Nokia 3310",
+        handle: "@hydraulic_chaos",
+        avatarBg: "from-sky-500 to-blue-900",
+        avatarEmoji: "📱",
+        caption: "1000 TON HYDRAULIC PRESS vs 2001 NOKIA 3310!! Wait till second 8... 🤯🔨",
+        tags: "#hydraulicpress #nokia3310 #indestructible #experiment #fyp",
+        audioName: "Nokia Ringtone x MLG Airhorn Bass Boosted",
+        likes: 842000,
+        bookmarks: 110500,
+        shares: 76300,
+        comments: [
+          { user: "@nokia_engineer", text: "The press didn't stand a chance against Finnish engineering", time: "7m", likes: 13200 },
+          { user: "@snake_2_pro", text: "Still had 98% battery left after the explosion", time: "14m", likes: 5400 }
+        ]
+      },
+      {
+        id: 6,
+        title: "Ohio Final Boss Weather Forecast",
+        handle: "@channel_69_ohio",
+        avatarBg: "from-fuchsia-600 to-purple-950",
+        avatarEmoji: "🌪️",
+        caption: "BREAKING NEWS: Slight 99% chance of purple Eldritch tornadoes & flying cows in downtown Ohio today 🌪️🐄",
+        tags: "#onlyinohio #ohio #weather #breakingnews #meme",
+        audioName: "Breaking News Alert + Ohio Final Boss Theme",
+        likes: 538900,
+        bookmarks: 71200,
+        shares: 64100,
+        comments: [
+          { user: "@cleveland_resident", text: "Can confirm just saw my neighbor's cow orbiting the moon", time: "5m", likes: 11800 },
+          { user: "@weather_guy", text: "Light breeze for a Tuesday honestly", time: "21m", likes: 4320 }
+        ]
+      },
+      {
+        id: 7,
+        title: "3AM Grimace Shake Challenge",
+        handle: "@3am_challenges_real",
+        avatarBg: "from-violet-600 to-indigo-950",
+        avatarEmoji: "🥤",
+        caption: "DO NOT DRINK THE GRIMACE SHAKE AT 3:00 AM!! (GONE WRONG) (VHS FOOTAGE RECOVERED) 🟣👻",
+        tags: "#grimaceshake #3am #scary #vhs #brainrot",
+        audioName: "Happy Birthday Grimace (Curse Distortion)",
+        likes: 619000,
+        bookmarks: 82900,
+        shares: 53400,
+        comments: [
+          { user: "@grimace_survivor", text: "The VHS glitch at 3:00 AM actually made me jump", time: "8m", likes: 7900 },
+          { user: "@purple_goo", text: "Bro tasted purple and entered the backrooms", time: "19m", likes: 3880 }
+        ]
+      },
+      {
+        id: 8,
+        title: "Maxxing Tier List (Looksmaxxing / Mewing)",
+        handle: "@mewing_streak_999",
+        avatarBg: "from-cyan-400 to-blue-700",
+        avatarEmoji: "🤫",
+        caption: "🤫🧏‍♂️ Bye-bye! Day 1 vs Day 1000 of silent mewing streak + bone smashing + laser eyes ✨💎",
+        tags: "#looksmaxxing #mewing #byebye #glowup #sigma",
+        audioName: "Bye Bye (Mewing Streak Anthem)",
+        likes: 1080000,
+        bookmarks: 175000,
+        shares: 94000,
+        comments: [
+          { user: "@chin_sharpener", text: "🤫🧏‍♂️ Sorry can't talk right now I'm on a 400-day streak", time: "1m", likes: 28900 },
+          { user: "@level_1_crook", text: "How do I unlock the laser eyes at level 100?", time: "10m", likes: 6100 }
+        ]
+      },
+      {
+        id: 9,
+        title: "Attention Span Test (4x Split Screen)",
+        handle: "@overstimulation_lab",
+        avatarBg: "from-pink-500 via-amber-400 to-cyan-400",
+        avatarEmoji: "🧠",
+        caption: "99.4% FAIL THIS 10-SECOND FOCUS TEST!! Watch all 4 screens & wait for the DVD corner hit at 9.5s!! 🧠⚡",
+        tags: "#attentionspan #dvdlogo #gta #overstimulation #fyp",
+        audioName: "4x Layered Brainrot Audio (180 BPM)",
+        likes: 1520000,
+        bookmarks: 264000,
+        shares: 210000,
+        comments: [
+          { user: "@dvd_corner_fan", text: "WHEN THE DVD LOGO HIT THE CORNER AT 9.5s I ASCENDED", time: "45s", likes: 41200 },
+          { user: "@brain_fried", text: "My left eye watched GTA while my right eye watched soap cutting", time: "4m", likes: 16500 }
+        ]
+      }
+    ];
+
+    /**
+     * ============================================================================
+     * 3. PROCEDURAL CANVAS RENDERERS FOR ALL 10 BRAINROT SHORTS
+     * Each renderer receives (ctx, w, h, t, frame) where t is [0..10) seconds.
+     * ============================================================================
+     */
+
+    // Helper: draw rounded rect
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    // Helper: draw bold outlined kinetic text
+    function drawCaptionText(ctx, text, x, y, fontSize = 26, fill = "#FFFFFF", stroke = "#000000") {
+      ctx.save();
+      ctx.font = `900 ${fontSize}px Inter, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = Math.max(4, fontSize * 0.22);
+      ctx.strokeStyle = stroke;
+      ctx.strokeText(text, x, y);
+      ctx.fillStyle = fill;
+      ctx.fillText(text, x, y);
+      ctx.restore();
+    }
+
+    const SHORT_RENDERERS = [
+      // ------------------------------------------------------------------------
+      // SHORT 1: Subway Surfers + Reddit Story Split-Screen
+      // ------------------------------------------------------------------------
+      function renderShort1(ctx, w, h, t) {
+        const halfH = h * 0.46;
+
+        // TOP HALF: Reddit AITA Card + Highlighted TTS Karaoke Captions
+        ctx.fillStyle = "#121214";
+        ctx.fillRect(0, 0, w, halfH);
+
+        // Reddit Post Card
+        const cardX = w * 0.06;
+        const cardY = halfH * 0.17;
+        const cardW = w * 0.88;
+        const cardH = halfH * 0.74;
+        ctx.fillStyle = "#1e1f24";
+        roundRect(ctx, cardX, cardY, cardW, cardH, 16);
+        ctx.fill();
+        ctx.strokeStyle = "#ff4500";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Reddit Header
+        ctx.fillStyle = "#ff4500";
+        ctx.beginPath();
+        ctx.arc(cardX + 24, cardY + 24, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = "800 12px Inter, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("r/AmITheSigma • 3h ago", cardX + 44, cardY + 28);
+
+        // Karaoke words synchronized to 10-second loop
+        const words = [
+          "AITA", "for", "rizzing", "up", "the",
+          "GRIMACE", "SHAKE", "at", "3:00 AM", "while",
+          "my", "roommate", "was", "MEWING", "for",
+          "+10,000", "AURA", "POINTS?!"
+        ];
+        const activeIdx = Math.floor((t / 10) * words.length);
+        ctx.font = "800 18px Inter, sans-serif";
+        let lineX = cardX + 18;
+        let lineY = cardY + 62;
+
+        words.forEach((word, idx) => {
+          const wordW = ctx.measureText(word + " ").width;
+          if (lineX + wordW > cardX + cardW - 16) {
+            lineX = cardX + 18;
+            lineY += 28;
+          }
+          if (idx === activeIdx) {
+            ctx.fillStyle = "#facc15";
+            roundRect(ctx, lineX - 4, lineY - 16, wordW, 22, 6);
+            ctx.fill();
+            ctx.fillStyle = "#000000";
+          } else if (idx < activeIdx) {
+            ctx.fillStyle = "#ffffff";
+          } else {
+            ctx.fillStyle = "#71717a";
+          }
+          ctx.fillText(word, lineX, lineY);
+          lineX += wordW;
+        });
+
+        // BOTTOM HALF: 3D-Perspective Subway Surfers Endless Runner
+        const botY = halfH;
+        const botH = h - halfH;
+        const skyGrad = ctx.createLinearGradient(0, botY, 0, h);
+        skyGrad.addColorStop(0, "#38bdf8");
+        skyGrad.addColorStop(0.35, "#bae6fd");
+        skyGrad.addColorStop(0.36, "#475569");
+        skyGrad.addColorStop(1, "#1e293b");
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, botY, w, botH);
+
+        const horizonY = botY + botH * 0.28;
+        const vanishX = w * 0.5;
+
+        // 3 Railway Lanes Perspective Lines
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 3;
+        [-1.5, -0.5, 0.5, 1.5].forEach((laneOffset) => {
+          ctx.beginPath();
+          ctx.moveTo(vanishX + laneOffset * 18, horizonY);
+          ctx.lineTo(vanishX + laneOffset * (w * 0.28), h);
+          ctx.stroke();
+        });
+
+        // Moving Railroad Ties
+        const speed = (t * 9) % 1;
+        ctx.strokeStyle = "#334155";
+        for (let i = 0; i < 12; i++) {
+          const p = Math.pow((i + speed) / 12, 1.8);
+          const yPos = horizonY + p * (h - horizonY);
+          const halfSpan = 28 + p * (w * 0.42);
+          ctx.lineWidth = 1 + p * 4;
+          ctx.beginPath();
+          ctx.moveTo(vanishX - halfSpan, yPos);
+          ctx.lineTo(vanishX + halfSpan, yPos);
+          ctx.stroke();
+        }
+
+        // Incoming Trains in Left & Right Lanes
+        const trainProg = (t * 0.85) % 1;
+        const trainScale = Math.pow(trainProg, 1.7);
+        const trainY = horizonY + trainScale * (h - horizonY - 40);
+        const trainLane = Math.floor(t * 0.85) % 2 === 0 ? -1 : 1;
+        const trainX = vanishX + trainLane * (18 + trainScale * w * 0.22);
+        const tw = 24 + trainScale * 90;
+        const th = 22 + trainScale * 110;
+
+        ctx.fillStyle = "#ef4444";
+        roundRect(ctx, trainX - tw / 2, trainY - th, tw, th, 8);
+        ctx.fill();
+        ctx.fillStyle = "#fef08a";
+        ctx.fillRect(trainX - tw * 0.35, trainY - th * 0.82, tw * 0.7, th * 0.28);
+
+        // Spinning Gold Coins in Center Lane
+        for (let c = 0; c < 4; c++) {
+          const cp = ((t * 1.4 + c * 0.25) % 1);
+          const cs = Math.pow(cp, 1.6);
+          const cy = horizonY + cs * (h - horizonY - 60);
+          const r = 4 + cs * 14;
+          ctx.fillStyle = "#facc15";
+          ctx.beginPath();
+          ctx.ellipse(vanishX, cy, r * Math.abs(Math.cos(t * 8 + c)), r, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Player Runner Character (Dodging + Jumping)
+        const playerLane = Math.sin(t * 3.1) > 0.25 ? 0 : (Math.sin(t * 3.1) > -0.35 ? -trainLane : 0);
+        const jumpHeight = Math.abs(Math.sin(t * 6.5)) * 34;
+        const px = vanishX + playerLane * (w * 0.22);
+        const py = h - 75 - jumpHeight;
+
+        // Runner Hoodie & Cap
+        ctx.fillStyle = "#2563eb";
+        roundRect(ctx, px - 18, py - 42, 36, 42, 10);
+        ctx.fill();
+        ctx.fillStyle = "#fde68a";
+        ctx.beginPath();
+        ctx.arc(px, py - 52, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#dc2626";
+        ctx.fillRect(px - 14, py - 62, 32, 7);
+
+        // Divider Line
+        ctx.fillStyle = "#facc15";
+        ctx.fillRect(0, halfH - 2, w, 4);
+      },
+
+      // ------------------------------------------------------------------------
+      // SHORT 2: Minecraft Parkour + Sigma Grindset
+      // ------------------------------------------------------------------------
+      function renderShort2(ctx, w, h, t) {
+        // Fiery Nether / Lava Cave Sky
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, "#1c0a00");
+        bg.addColorStop(0.55, "#7c2d12");
+        bg.addColorStop(0.75, "#ea580c");
+        bg.addColorStop(1, "#facc15");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Bubbling Lava Floor
+        ctx.fillStyle = "#f97316";
+        ctx.fillRect(0, h * 0.72, w, h * 0.28);
+        for (let i = 0; i < 16; i++) {
+          const lx = ((i * 67 + t * 40) % (w + 40)) - 20;
+          const ly = h * 0.75 + ((i * 37) % (h * 0.22));
+          ctx.fillStyle = i % 2 === 0 ? "#fef08a" : "#dc2626";
+          ctx.fillRect(lx, ly, 24, 10);
+        }
+
+        // Floating Minecraft Parkour Blocks in 3D Perspective
+        const cx = w * 0.5;
+        const horizonY = h * 0.48;
+        for (let b = 5; b >= 0; b--) {
+          const prog = ((t * 1.6 + b) % 6) / 6;
+          const scale = Math.pow(1 - prog, 1.5);
+          const bx = cx + Math.sin((t * 1.6 + b) * 1.4) * (w * 0.28) * scale;
+          const by = horizonY + scale * (h * 0.36) - Math.sin(t * 7) * 18;
+          const bw = 28 + scale * 115;
+          const bh = 16 + scale * 52;
+
+          // Grass Top
+          ctx.fillStyle = "#22c55e";
+          ctx.fillRect(bx - bw / 2, by, bw, bh * 0.35);
+          // Dirt Bottom
+          ctx.fillStyle = "#78350f";
+          ctx.fillRect(bx - bw / 2, by + bh * 0.35, bw, bh * 0.65);
+          ctx.strokeStyle = "#000";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(bx - bw / 2, by, bw, bh);
+        }
+
+        // Phonk Audio Visualizer Bars
+        const barCount = 24;
+        const barW = w / barCount;
+        for (let i = 0; i < barCount; i++) {
+          const amp = (Math.sin(t * 18 + i * 0.7) * 0.5 + 0.5) * 70 + 15;
+          ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+          ctx.fillRect(i * barW, h - amp, barW - 3, amp);
+        }
+
+        // Hyper-Contrasted Gigachad / Moai Sigma Emblem Zooming In
+        const pulse = 1 + Math.abs(Math.sin(t * 8)) * 0.12;
+        ctx.save();
+        ctx.translate(w * 0.5, h * 0.27);
+        ctx.scale(pulse, pulse);
+        ctx.font = "96px serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("🗿", 0, 0);
+        ctx.restore();
+
+        // Motivational Brainrot Quotes
+        const quotes = [
+          "WAKE UP AT 4:00 AM",
+          "SILENT MEWING STREAK",
+          "360 LAVA NEO JUMP",
+          "+10,000 SIGMA AURA"
+        ];
+        const q = quotes[Math.floor(t / 2.5) % quotes.length];
+        drawCaptionText(ctx, q, w * 0.5, h * 0.43, 24, "#ffffff", "#000000");
+        drawCaptionText(ctx, "+10,000 AURA 🍷", w * 0.5, h * 0.84, 22, "#4ade80", "#000000");
+      },
+
+      // ------------------------------------------------------------------------
+      // SHORT 3: Slime ASMR + Family Guy Funny Moments
+      // ------------------------------------------------------------------------
+      function renderShort3(ctx, w, h, t) {
+        const halfH = h * 0.45;
+
+        // TOP HALF: Cartoon Cutaway Gag Animation
+        ctx.fillStyle = "#fef3c7";
+        ctx.fillRect(0, 0, w, halfH);
+
+        // Living Room Couch
+        ctx.fillStyle = "#be123c";
+        roundRect(ctx, w * 0.14, halfH * 0.52, w * 0.72, halfH * 0.34, 18);
+        ctx.fill();
+
+        // Bouncing Cartoon Character
+        const bounce = Math.abs(Math.sin(t * 9)) * 26;
+        const px = w * 0.5 + Math.sin(t * 3) * 45;
+        const py = halfH * 0.54 - bounce;
+
+        // White Shirt & Green Pants
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.ellipse(px, py, 34, 38, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#000";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.fillStyle = "#15803d";
+        ctx.fillRect(px - 26, py + 24, 52, 26);
+
+        // Glasses & Chin
+        ctx.fillStyle = "#fed7aa";
+        ctx.beginPath();
+        ctx.arc(px, py - 38, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(px - 8, py - 42, 7, 0, Math.PI * 2);
+        ctx.arc(px + 8, py - 42, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        drawCaptionText(ctx, "HEHEHE LOIS LOOK", w * 0.5, halfH * 0.18, 21, "#facc15", "#000000");
+
+        // BOTTOM HALF: Neon Kinetic Slime Cutting Simulation
+        const botY = halfH;
+        const botH = h - halfH;
+        ctx.fillStyle = "#09090b";
+        ctx.fillRect(0, botY, w, botH);
+
+        // Squishy Neon Slime Wave Layers
+        const colors = ["#10b981", "#06b6d4", "#a855f7", "#ec4899"];
+        colors.forEach((col, idx) => {
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          const baseY = botY + 45 + idx * 55;
+          ctx.moveTo(0, h);
+          for (let x = 0; x <= w; x += 15) {
+            const wave = Math.sin(x * 0.03 + t * 5 + idx) * 18 + Math.cos(t * 8 - x * 0.02) * 10;
+            ctx.lineTo(x, baseY + wave);
+          }
+          ctx.lineTo(w, h);
+          ctx.closePath();
+          ctx.fill();
+        });
+
+        // Slicing Knife Sweeping Across Slime
+        const sliceX = ((t * 160) % (w + 120)) - 60;
+        ctx.fillStyle = "#e4e4e7";
+        ctx.fillRect(sliceX, botY + 20, 12, botH * 0.72);
+        ctx.fillStyle = "#f43f5e";
+        ctx.fillRect(sliceX - 4, botY + 10, 20, 35);
+
+        // Satisfying Glitter Particles
+        for (let p = 0; p < 22; p++) {
+          const sx = (sliceX + Math.sin(p * 13 + t * 10) * 65 + w) % w;
+          const sy = botY + 50 + ((p * 29 + t * 90) % (botH - 70));
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(sx, sy, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        drawCaptionText(ctx, "SLIME ASMR 99% SATISFYING", w * 0.5, botY + botH * 0.5, 20, "#ffffff", "#000000");
+      },
+
+      // ------------------------------------------------------------------------
+      // SHORT 4: Skibidi Toilet vs CameraHead Boss Fight
+      // ------------------------------------------------------------------------
+      function renderShort4(ctx, w, h, t) {
+        // Screen Shake during impacts
+        const isLaserPhase = t > 5.5 && t < 8.8;
+        ctx.save();
+        if (isLaserPhase) {
+          ctx.translate((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12);
+        }
+
+        // Dark Apocalyptic City Arena
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, "#1e1b4b");
+        bg.addColorStop(0.65, "#312e81");
+        bg.addColorStop(1, "#0f172a");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Health Bars at Top
+        const pad = 20;
+        const barW = (w - pad * 3) / 2;
+        const camHp = Math.max(0.25, 1 - t * 0.06);
+        const skibidiHp = Math.max(0.05, 1 - Math.max(0, t - 4) * 0.16);
+
+        ctx.fillStyle = "#18181b";
+        ctx.fillRect(pad, 74, barW, 14);
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(pad, 74, barW * camHp, 14);
+
+        ctx.fillStyle = "#18181b";
+        ctx.fillRect(pad * 2 + barW, 74, barW, 14);
+        ctx.fillStyle = "#ef4444";
+        ctx.fillRect(pad * 2 + barW, 74, barW * skibidiHp, 14);
+
+        ctx.fillStyle = "#fff";
+        ctx.font = "800 11px Inter, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("TITAN CAMERA", pad, 68);
+        ctx.textAlign = "right";
+        ctx.fillText("G-TOILET BOSS", w - pad, 68);
+
+        // Left Fighter: Titan CameraHead
+        const camY = h * 0.54 + Math.sin(t * 6) * 14;
+        ctx.fillStyle = "#1e293b";
+        roundRect(ctx, 32, camY, 72, 110, 12);
+        ctx.fill();
+        // Camera Lens Head
+        ctx.fillStyle = "#cbd5e1";
+        roundRect(ctx, 36, camY - 46, 66, 42, 8);
+        ctx.fill();
+        ctx.fillStyle = "#0ea5e9";
+        ctx.beginPath();
+        ctx.arc(82, camY - 25, 14, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Right Fighter: Giant Boss Toilet
+        const bossY = h * 0.52 + Math.cos(t * 7) * 16;
+        ctx.fillStyle = "#f8fafc";
+        roundRect(ctx, w - 120, bossY + 10, 88, 95, 18);
+        ctx.fill();
+        ctx.fillRect(w - 75, bossY - 35, 42, 55);
+        // Boss Head
+        ctx.fillStyle = "#fed7aa";
+        ctx.beginPath();
+        ctx.arc(w - 86, bossY - 14, 24, 0, Math.PI * 2);
+        ctx.fill();
+        // Glowing Red Boss Eyes
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath();
+        ctx.arc(w - 94, bossY - 18, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hyper Laser Beam Clash!
+        if (isLaserPhase) {
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 24 + Math.sin(t * 40) * 8;
+          ctx.beginPath();
+          ctx.moveTo(96, camY - 25);
+          ctx.lineTo(w - 90, bossY - 14);
+          ctx.stroke();
+
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 8;
+          ctx.stroke();
+        }
+
+        // Explosion Particles at End
+        if (t > 8.5) {
+          for (let i = 0; i < 20; i++) {
+            const ang = (i / 20) * Math.PI * 2;
+            const dist = (t - 8.5) * 140;
+            ctx.fillStyle = i % 2 === 0 ? "#facc15" : "#ef4444";
+            ctx.beginPath();
+            ctx.arc(w - 85 + Math.cos(ang) * dist, bossY + Math.sin(ang) * dist, 12, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        drawCaptionText(ctx, t > 5.5 ? "HYPER BEAM ACTIVATED!!" : "DOP DOP YES YES 🚽🔥", w * 0.5, h * 0.25, 24, "#facc15", "#000000");
+        ctx.restore();
+      },
+
+      // ------------------------------------------------------------------------
+      // SHORT 5: Aura Points Calculator (-99999 Aura)
+      // ------------------------------------------------------------------------
+      function renderShort5(ctx, w, h, t) {
+        // Flashing Red Siren Background
+        const siren = Math.sin(t * 14) > 0;
+        ctx.fillStyle = siren ? "#2a080d" : "#09090b";
+        ctx.fillRect(0, 0, w, h);
+
+        // Top Red Siren Banner
+        ctx.fillStyle = siren ? "#ef4444" : "#991b1b";
+        roundRect(ctx, 20, 68, w - 40, 44, 12);
+        ctx.fill();
+        drawCaptionText(ctx, "🚨 AURA AUDIT IN PROGRESS 🚨", w * 0.5, 90, 16, "#ffffff", "#000000");
+
+        // Rapidly Flashing POV Scenarios
+        const events = [
+          { text: "Tripped in front of crush", delta: "-50,000 AURA" },
+          { text: "Pushed a PULL door twice", delta: "-250,000 AURA" },
+          { text: "Voice cracked saying 'Here'", delta: "-500,000 AURA" },
+          { text: "Waved at wrong person", delta: "-999,999 AURA" }
+        ];
+        const idx = Math.min(3, Math.floor(t / 2.5));
+        const ev = events[idx];
+
+        drawCaptionText(ctx, `POV: ${ev.text}`, w * 0.5, h * 0.24, 20, "#ffffff", "#000000");
+        drawCaptionText(ctx, ev.delta, w * 0.5, h * 0.31, 30, "#f87171", "#000000");
+
+        // Plummeting Stock-Market Style Aura Graph
+        const gx = 28;
+        const gy = h * 0.39;
+        const gw = w - 56;
+        const gh = h * 0.34;
+
+        ctx.fillStyle = "rgba(24, 24, 27, 0.9)";
+        roundRect(ctx, gx, gy, gw, gh, 16);
+        ctx.fill();
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Grid lines
+        ctx.strokeStyle = "rgba(255,255,255,0.08)";
+        ctx.lineWidth = 1;
+        for (let r = 1; r < 4; r++) {
+          ctx.beginPath();
+          ctx.moveTo(gx, gy + (gh / 4) * r);
+          ctx.lineTo(gx + gw, gy + (gh / 4) * r);
+          ctx.stroke();
+        }
+
+        // Crashing Red Graph Line
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        const steps = 30;
+        const progressSteps = Math.max(2, Math.floor((t / 10) * steps));
+        for (let i = 0; i <= progressSteps; i++) {
+          const px = gx + 14 + (i / steps) * (gw - 28);
+          const drop = Math.pow(i / steps, 1.45) * (gh - 45);
+          const jitter = Math.sin(i * 4.2) * 10;
+          const py = gy + 24 + drop + jitter;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        const currentAura = -Math.floor((t / 10) * 999999);
+        drawCaptionText(ctx, `NET AURA: ${currentAura.toLocaleString()} 📉`, w * 0.5, h * 0.79, 24, "#ef4444", "#000000");
+      },
+
+      // ------------------------------------------------------------------------
+      // SHORT 6: Hydraulic Press vs Nokia 3310
+      // ------------------------------------------------------------------------
+      function renderShort6(ctx, w, h, t) {
+        ctx.fillStyle = "#18181b";
+        ctx.fillRect(0, 0, w, h);
+
+        // Industrial Workshop Stripes
+        ctx.fillStyle = "#facc15";
+        ctx.fillRect(0, h * 0.74, w, 16);
+        ctx.fillStyle = "#27272a";
+        ctx.fillRect(0, h * 0.74 + 16, w, h * 0.26);
+
+        const cx = w * 0.5;
+        const anvilY = h * 0.74;
+
+        // Indestructible Glowing Nokia 3310 on Anvil
+        ctx.save();
+        ctx.shadowColor = "#38bdf8";
+        ctx.shadowBlur = t >= 8 ? 35 : 15;
+        ctx.fillStyle = "#1e3a8a";
+        roundRect(ctx, cx - 34, anvilY - 76, 68, 76, 14);
+        ctx.fill();
+        // Nokia Monochrome Green Screen
+        ctx.fillStyle = "#84cc16";
+        roundRect(ctx, cx - 22, anvilY - 62, 44, 24, 4);
+        ctx.fill();
+        ctx.fillStyle = "#1a2e05";
+        ctx.font = "900 10px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("NOKIA", cx, anvilY - 47);
+        ctx.restore();
+
+        // Hydraulic Press Descending from Top
+        if (t < 8.0) {
+          const pressY = 70 + (t / 8.0) * (anvilY - 196);
+          // Hydraulic Piston Rod
+          ctx.fillStyle = "#71717a";
+          ctx.fillRect(cx - 26, 0, 52, pressY);
+          // Heavy Press Head
+          ctx.fillStyle = "#dc2626";
+          roundRect(ctx, cx - 85, pressY, 170, 48, 8);
+          ctx.fill();
+          drawCaptionText(ctx, "1,000 TONS", cx, pressY + 25, 18, "#ffffff", "#000000");
+
+          // Sparks when touching Nokia (t > 6.5)
+          if (t > 6.5) {
+            for (let s = 0; s < 14; s++) {
+              const sx = cx + Math.cos(t * 25 + s) * 85;
+              const sy = anvilY - 76 + Math.sin(t * 19 + s * 2) * 35;
+              ctx.fillStyle = "#fef08a";
+              ctx.fillRect(sx, sy, 6, 6);
+            }
+          }
+          drawCaptionText(ctx, "WILL IT CRUSH?! 🤯", cx, h * 0.2, 26, "#facc15", "#000000");
+        } else {
+          // SECOND 8+: Hydraulic Press Shatters! Nokia Survives!
+          const explodeT = t - 8.0;
+          for (let i = 0; i < 16; i++) {
+            const ang = (i / 16) * Math.PI * 2;
+            const px = cx + Math.cos(ang) * (40 + explodeT * 190);
+            const py = anvilY - 110 + Math.sin(ang) * (40 + explodeT * 190);
+            ctx.fillStyle = i % 2 === 0 ? "#dc2626" : "#71717a";
+            ctx.fillRect(px - 14, py - 14, 28, 28);
+          }
+          drawCaptionText(ctx, "PRESS DESTROYED!!", cx, h * 0.25, 28, "#ef4444", "#000000");
+          drawCaptionText(ctx, "SIGMA NOKIA 3310 😎", cx, h * 0.33, 26, "#38bdf8", "#000000");
+        }
+      },
+
+      // ------------------------------------------------------------------------
+      // SHORT 7: Ohio Final Boss Weather Forecast
+      // ------------------------------------------------------------------------
+      function renderShort7(ctx, w, h, t) {
+        // Swirling Purple Eldritch Sky
+        const sky = ctx.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, "#2e1065");
+        sky.addColorStop(0.55, "#6b21a8");
+        sky.addColorStop(1, "#09090b");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h);
+
+        // Glowing Red Eyes in the Storm Clouds
+        const eyeGlow = 0.6 + Math.sin(t * 10) * 0.4;
+        ctx.fillStyle = `rgba(239, 68, 68, ${eyeGlow})`;
+        ctx.beginPath();
+        ctx.ellipse(w * 0.34, h * 0.22, 22, 10, 0.2, 0, Math.PI * 2);
+        ctx.ellipse(w * 0.66, h * 0.22, 22, 10, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Swirling Purple Tornado Funnel
+        const cx = w * 0.5 + Math.sin(t * 3) * 40;
+        for (let layer = 0; layer < 14; layer++) {
+          const prog = layer / 14;
+          const y = h * 0.28 + prog * (h * 0.44);
+          const radiusX = 22 + (1 - prog) * 95;
+          const offsetX = Math.sin(t * 12 + layer * 0.8) * 18;
+          ctx.fillStyle = layer % 2 === 0 ? "rgba(192, 132, 252, 0.55)" : "rgba(88, 28, 135, 0.75)";
+          ctx.beginPath();
+          ctx.ellipse(cx + offsetX, y, radiusX, 14, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Orbiting Flying Cows & Houses
+        const cowX = cx + Math.cos(t * 5) * 95;
+        const cowY = h * 0.42 + Math.sin(t * 5) * 25;
+        ctx.save();
+        ctx.translate(cowX, cowY);
+        ctx.rotate(t * 6);
+        ctx.font = "36px serif";
+        ctx.textAlign = "center";
+        ctx.fillText("🐄", 0, 0);
+        ctx.restore();
+
+        // Breaking News Broadcast Lower-Third Overlay
+        ctx.fillStyle = "#dc2626";
+        ctx.fillRect(0, h * 0.72, w, 34);
+        drawCaptionText(ctx, "🔴 LIVE FROM DOWNTOWN OHIO", w * 0.5, h * 0.72 + 17, 16, "#ffffff", "#000000");
+
+        ctx.fillStyle = "#facc15";
+        ctx.fillRect(0, h * 0.72 + 34, w, 34);
+        drawCaptionText(ctx, "TEMP: 4,000°F • FLYING COWS", w * 0.5, h * 0.72 + 51, 15, "#000000", "#facc15");
+      },
+
+      // ------------------------------------------------------------------------
+      // SHORT 8: 3AM Grimace Shake Challenge
+      // ------------------------------------------------------------------------
+      function renderShort8(ctx, w, h, t) {
+        const isCursed = t >= 5.0;
+
+        if (!isCursed) {
+          // Normal Bedroom POV before 3:00 AM
+          ctx.fillStyle = "#1e1b4b";
+          ctx.fillRect(0, 0, w, h);
+
+          // Digital Clock counting 2:59 AM -> 3:00 AM
+          const clockText = t < 3.5 ? "02:59 AM" : "03:00 AM";
+          ctx.fillStyle = "#09090b";
+          roundRect(ctx, w * 0.25, 76, w * 0.5, 48, 12);
+          ctx.fill();
+          drawCaptionText(ctx, clockText, w * 0.5, 100, 24, t < 3.5 ? "#22c55e" : "#ef4444", "#000000");
+
+          // POV Glowing Purple Grimace Shake Cup
+          const cupY = h * 0.52 + Math.sin(t * 5) * 10;
+          ctx.save();
+          ctx.shadowColor = "#c084fc";
+          ctx.shadowBlur = 28;
+          ctx.fillStyle = "#9333ea";
+          ctx.beginPath();
+          ctx.moveTo(w * 0.36, cupY);
+          ctx.lineTo(w * 0.64, cupY);
+          ctx.lineTo(w * 0.60, cupY + 145);
+          ctx.lineTo(w * 0.40, cupY + 145);
+          ctx.closePath();
+          ctx.fill();
+          // Whipped Cream & Straw
+          ctx.fillStyle = "#faf5ff";
+          ctx.beginPath();
+          ctx.arc(w * 0.5, cupY, 44, Math.PI, 0);
+          ctx.fill();
+          ctx.fillStyle = "#22c55e";
+          ctx.fillRect(w * 0.52, cupY - 68, 10, 70);
+          ctx.restore();
+
+          drawCaptionText(ctx, "TASTING THE SHAKE AT 3AM...", w * 0.5, h * 0.27, 20, "#e9d5ff", "#000000");
+        } else {
+          // VHS Glitch Static + Purple Jumpscare Distortion
+          ctx.fillStyle = "#3b0764";
+          ctx.fillRect(0, 0, w, h);
+
+          // VHS Static Scanlines & RGB Split
+          for (let i = 0; i < 45; i++) {
+            const sy = Math.random() * h;
+            ctx.fillStyle = i % 3 === 0 ? "rgba(232,121,249,0.45)" : "rgba(255,255,255,0.2)";
+            ctx.fillRect(0, sy, w, Math.random() * 8 + 2);
+          }
+
+          // Giant Haunted Grimace Silhouette
+          const shakeX = (Math.random() - 0.5) * 24;
+          const shakeY = (Math.random() - 0.5) * 24;
+          ctx.fillStyle = "#7e22ce";
+          ctx.beginPath();
+          ctx.ellipse(w * 0.5 + shakeX, h * 0.5 + shakeY, 115, 145, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Glowing Eyes
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(w * 0.42 + shakeX, h * 0.44 + shakeY, 18, 0, Math.PI * 2);
+          ctx.arc(w * 0.58 + shakeX, h * 0.44 + shakeY, 18, 0, Math.PI * 2);
+          ctx.fill();
+
+          drawCaptionText(ctx, "VHS REC • 03:00:01 AM", w * 0.5, 92, 18, "#f87171", "#000000");
+          drawCaptionText(ctx, "NEVER DRINK AT 3AM!!", w * 0.5, h * 0.77, 26, "#facc15", "#000000");
+        }
+      },
+
+      // ------------------------------------------------------------------------
+      // SHORT 9: Maxxing Tier List (Looksmaxxing / Mewing)
+      // ------------------------------------------------------------------------
+      function renderShort9(ctx, w, h, t) {
+        const level = Math.min(100, Math.floor((t / 9.2) * 100) + 1);
+        const isMaxxed = level >= 80;
+
+        // Royal Gradient Background
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, isMaxxed ? "#0c4a6e" : "#18181b");
+        bg.addColorStop(1, isMaxxed ? "#312e81" : "#27272a");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Top Tier Badge
+        const tierLabel = level < 35 ? "LEVEL 1 CROOK 💀" : (level < 80 ? "LEVEL 50 MEWER 🤫" : "LEVEL 100 MEWING GOD 🗿");
+        drawCaptionText(ctx, tierLabel, w * 0.5, h * 0.16, 22, isMaxxed ? "#38bdf8" : "#facc15", "#000000");
+
+        // Morphing Face & Chiseled Jawline Polygon
+        const cx = w * 0.5;
+        const cy = h * 0.46;
+        const jawSharpness = (level / 100) * 44;
+
+        ctx.fillStyle = "#fed7aa";
+        ctx.beginPath();
+        ctx.arc(cx, cy - 25, 68, Math.PI, 0); // Forehead
+        ctx.lineTo(cx + 68, cy + 15);
+        ctx.lineTo(cx + 42 + jawSharpness * 0.4, cy + 68); // Sharp right jaw corner
+        ctx.lineTo(cx, cy + 92 + jawSharpness * 0.3); // Chiseled chin
+        ctx.lineTo(cx - 42 - jawSharpness * 0.4, cy + 68); // Sharp left jaw corner
+        ctx.lineTo(cx - 68, cy + 15);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#000";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        // Glowing Chiseled Jawline Highlight
+        if (level > 40) {
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.moveTo(cx - 58, cy + 30);
+          ctx.lineTo(cx - 42 - jawSharpness * 0.4, cy + 68);
+          ctx.lineTo(cx, cy + 92 + jawSharpness * 0.3);
+          ctx.lineTo(cx + 42 + jawSharpness * 0.4, cy + 68);
+          ctx.lineTo(cx + 58, cy + 30);
+          ctx.stroke();
+        }
+
+        // Laser Eyes at Level 80+
+        ctx.fillStyle = isMaxxed ? "#ef4444" : "#09090b";
+        ctx.beginPath();
+        ctx.arc(cx - 26, cy - 12, 8, 0, Math.PI * 2);
+        ctx.arc(cx + 26, cy - 12, 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (isMaxxed) {
+          ctx.strokeStyle = "#ef4444";
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(cx - 26, cy - 12);
+          ctx.lineTo(0, cy + 80);
+          ctx.moveTo(cx + 26, cy - 12);
+          ctx.lineTo(w, cy + 80);
+          ctx.stroke();
+        }
+
+        // Shush + Jawline Emoji Indicator
+        ctx.font = "44px serif";
+        ctx.textAlign = "center";
+        ctx.fillText("🤫🧏‍♂️", cx, cy + 145);
+
+        // Progress Slider Bar
+        const barW = w * 0.76;
+        const barX = (w - barW) / 2;
+        const barY = h * 0.73;
+        ctx.fillStyle = "#27272a";
+        roundRect(ctx, barX, barY, barW, 18, 9);
+        ctx.fill();
+        ctx.fillStyle = "#38bdf8";
+        roundRect(ctx, barX, barY, barW * (level / 100), 18, 9);
+        ctx.fill();
+        drawCaptionText(ctx, `JAWLINE SHARPNESS: ${level}%`, cx, barY + 34, 16, "#ffffff", "#000000");
+      },
+
+      // ------------------------------------------------------------------------
+      // SHORT 10: Attention Span Test (4x Split Screen)
+      // ------------------------------------------------------------------------
+      function renderShort10(ctx, w, h, t) {
+        const hw = w / 2;
+        const hh = h / 2;
+
+        // QUADRANT 1 (Top-Left): Neon Soap Cutting
+        ctx.fillStyle = "#fdf2f8";
+        ctx.fillRect(0, 0, hw, hh);
+        for (let r = 0; r < 6; r++) {
+          ctx.fillStyle = r % 2 === 0 ? "#f472b6" : "#ec4899";
+          const shift = Math.sin(t * 10 + r) * 12;
+          roundRect(ctx, 22 + shift, 70 + r * 36, hw - 44, 28, 8);
+          ctx.fill();
+        }
+        drawCaptionText(ctx, "SOAP ASMR", hw * 0.5, hh - 20, 14, "#db2777", "#ffffff");
+
+        // QUADRANT 2 (Top-Right): GTA Mega Ramp Car Jump
+        ctx.fillStyle = "#0284c7";
+        ctx.fillRect(hw, 0, hw, hh);
+        // Neon Rainbow Ramp
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath();
+        ctx.moveTo(hw + 15, hh - 20);
+        ctx.lineTo(w - 15, hh * 0.45);
+        ctx.lineTo(w - 15, hh - 20);
+        ctx.closePath();
+        ctx.fill();
+        // Flying Supercar
+        const carProg = (t * 0.7) % 1;
+        const carX = hw + 25 + carProg * (hw - 55);
+        const carY = hh - 35 - Math.sin(carProg * Math.PI) * 130;
+        ctx.save();
+        ctx.translate(carX, carY);
+        ctx.rotate(-carProg * 1.4);
+        ctx.fillStyle = "#ef4444";
+        roundRect(ctx, -20, -10, 40, 20, 6);
+        ctx.fill();
+        ctx.restore();
+        drawCaptionText(ctx, "GTA RAMP", hw + hw * 0.5, hh - 20, 14, "#ffffff", "#000000");
+
+        // QUADRANT 3 (Bottom-Left): Bouncing DVD Logo hitting corner at 9.5s!
+        ctx.fillStyle = "#09090b";
+        ctx.fillRect(0, hh, hw, hh);
+        const dvdW = 58;
+        const dvdH = 28;
+        let dvdX, dvdY;
+        if (t >= 9.2) {
+          // Exact Corner Hit Celebration!
+          dvdX = hw - dvdW - 4;
+          dvdY = hh + 4;
+          ctx.fillStyle = "rgba(250, 204, 21, 0.25)";
+          ctx.fillRect(0, hh, hw, hh);
+        } else {
+          dvdX = Math.abs(((t * 115) % ((hw - dvdW) * 2)) - (hw - dvdW));
+          dvdY = hh + Math.abs(((t * 95) % ((hh - dvdH) * 2)) - (hh - dvdH));
+        }
+        const dvdColors = ["#38bdf8", "#f43f5e", "#a855f7", "#22c55e", "#facc15"];
+        ctx.fillStyle = dvdColors[Math.floor(t * 2) % dvdColors.length];
+        roundRect(ctx, dvdX, dvdY, dvdW, dvdH, 6);
+        ctx.fill();
+        drawCaptionText(ctx, t >= 9.2 ? "CORNER HIT!!" : "DVD", dvdX + dvdW / 2, dvdY + dvdH / 2, 13, "#000000", "#ffffff");
+
+        // QUADRANT 4 (Bottom-Right): Subway Surfers Gold Coin Storm
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(hw, hh, hw, hh);
+        for (let c = 0; c < 10; c++) {
+          const cx = hw + 25 + ((c * 37) % (hw - 50));
+          const cy = hh + ((t * 180 + c * 42) % (hh - 30));
+          ctx.fillStyle = "#facc15";
+          ctx.beginPath();
+          ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#b45309";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        drawCaptionText(ctx, "+999 COINS", hw + hw * 0.5, hh + 24, 14, "#facc15", "#000000");
+
+        // Crosshair Dividers
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(hw - 2, 0, 4, h);
+        ctx.fillRect(0, hh - 2, w, 4);
+
+        // Center Countdown Badge
+        const remain = Math.max(0, 10 - t).toFixed(1);
+        ctx.fillStyle = "rgba(0, 0, 0, 0.85)";
+        roundRect(ctx, hw - 95, hh - 26, 190, 52, 26);
+        ctx.fill();
+        ctx.strokeStyle = "#25f4ee";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        drawCaptionText(ctx, `SURVIVE: ${remain}s 🧠`, hw, hh, 17, "#25f4ee", "#000000");
+      }
+    ];
+
+    /**
+     * ============================================================================
+     * 4. STATE MANAGEMENT, DOM BUILDING & INTERACTION CONTROLLER
+     * ============================================================================
+     */
+    const state = {
+      activeIndex: 0,
+      isPaused: false,
+      elapsedTime: 0, // [0 .. 10) seconds for current short
+      lastFrameTs: performance.now(),
+      likedIds: new Set(),
+      bookmarkedIds: new Set(),
+      followedHandles: new Set(),
+      activeCommentShortId: 0
+    };
+
+    const feedContainer = document.getElementById("feedContainer");
+    const slideElements = [];
+    const canvasElements = [];
+    const progressBars = [];
+    const pauseIndicators = [];
+    const vinylIcons = [];
+
+    function formatCount(num) {
+      if (num >= 1000000) return (num / 1000000).toFixed(1).replace(/\.0$/, "") + "M";
+      if (num >= 1000) return (num / 1000).toFixed(1).replace(/\.0$/, "") + "K";
+      return String(num);
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById("toastBanner");
+      toast.textContent = message;
+      toast.classList.remove("opacity-0", "-translate-y-2");
+      toast.classList.add("opacity-100", "translate-y-0");
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.add("opacity-0", "-translate-y-2");
+        toast.classList.remove("opacity-100", "translate-y-0");
+      }, 2100);
+    }
+
+    // Build all 10 vertical short slides
+    function buildFeed() {
+      SHORTS_DATA.forEach((short, idx) => {
+        const slide = document.createElement("article");
+        slide.className = "short-slide relative w-full h-full shrink-0 bg-black overflow-hidden select-none";
+        slide.dataset.index = idx;
+
+        slide.innerHTML = `
+          <!-- Procedural 60fps Brainrot Canvas -->
+          <canvas class="short-canvas block w-full h-full" data-index="${idx}"></canvas>
+
+          <!-- Bottom Readability Vignette -->
+          <div class="pointer-events-none absolute inset-x-0 bottom-0 h-60 bg-gradient-to-t from-black/90 via-black/45 to-transparent"></div>
+
+          <!-- Center Translucent Pause Indicator -->
+          <div class="pause-indicator pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-150 z-20">
+            <div class="w-16 h-16 rounded-full bg-black/55 backdrop-blur-sm flex items-center justify-center border border-white/20 shadow-2xl">
+              <svg class="w-8 h-8 text-white translate-x-0.5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- Right-Side Action Rail -->
+          <aside class="absolute right-2.5 bottom-16 z-20 flex flex-col items-center gap-4">
+            <!-- Creator Avatar + Follow Badge -->
+            <div class="relative mb-1">
+              <div class="w-11 h-11 rounded-full bg-gradient-to-tr ${short.avatarBg} p-[2px] shadow-lg">
+                <div class="w-full h-full rounded-full bg-zinc-900 flex items-center justify-center text-xl">
+                  ${short.avatarEmoji}
+                </div>
+              </div>
+              <button
+                type="button"
+                class="follow-btn absolute -bottom-2 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-[#fe2c55] text-white flex items-center justify-center shadow-md hover:scale-110 transition"
+                data-handle="${short.handle}"
+                title="Follow ${short.handle}"
+              >
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Like Button -->
+            <button type="button" class="like-btn flex flex-col items-center gap-1 group" data-id="${short.id}">
+              <div class="like-icon-wrap w-10 h-10 rounded-full flex items-center justify-center text-white transition">
+                <svg class="like-svg w-8 h-8 drop-shadow-md transition-colors" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                </svg>
+              </div>
+              <span class="like-count text-[11px] font-bold text-white tiktok-shadow">${formatCount(short.likes)}</span>
+            </button>
+
+            <!-- Comment Button -->
+            <button type="button" class="comment-btn flex flex-col items-center gap-1 active:scale-90 transition" data-id="${short.id}">
+              <div class="w-10 h-10 rounded-full flex items-center justify-center text-white">
+                <svg class="w-8 h-8 drop-shadow-md" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M20 2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4V4c0-1.1-.9-2-2-2z" />
+                </svg>
+              </div>
+              <span class="comment-count text-[11px] font-bold text-white tiktok-shadow" data-id="${short.id}">${short.comments.length}</span>
+            </button>
+
+            <!-- Bookmark Button -->
+            <button type="button" class="bookmark-btn flex flex-col items-center gap-1 active:scale-90 transition" data-id="${short.id}">
+              <div class="w-10 h-10 rounded-full flex items-center justify-center text-white">
+                <svg class="bookmark-svg w-7 h-7 drop-shadow-md transition-colors" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z" />
+                </svg>
+              </div>
+              <span class="bookmark-count text-[11px] font-bold text-white tiktok-shadow">${formatCount(short.bookmarks)}</span>
+            </button>
+
+            <!-- Share Button -->
+            <button type="button" class="share-btn flex flex-col items-center gap-1 active:scale-90 transition" data-id="${short.id}">
+              <div class="w-10 h-10 rounded-full flex items-center justify-center text-white">
+                <svg class="w-7 h-7 drop-shadow-md" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z" />
+                </svg>
+              </div>
+              <span class="text-[11px] font-bold text-white tiktok-shadow">${formatCount(short.shares)}</span>
+            </button>
+
+            <!-- Spinning Vinyl Record -->
+            <div class="vinyl-disc animate-vinyl mt-1 w-10 h-10 rounded-full bg-zinc-950 border-[5px] border-zinc-800 flex items-center justify-center shadow-lg">
+              <div class="w-4 h-4 rounded-full bg-gradient-to-tr ${short.avatarBg} flex items-center justify-center text-[9px]">
+                ${short.avatarEmoji}
+              </div>
+            </div>
+          </aside>
+
+          <!-- Bottom Metadata Overlay -->
+          <div class="pointer-events-none absolute left-3.5 right-16 bottom-5 z-20 flex flex-col gap-1.5">
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-[15px] text-white tiktok-shadow">${short.handle}</span>
+              <span class="px-1.5 py-0.5 rounded bg-white/15 backdrop-blur-sm text-[10px] font-bold text-cyan-300">
+                ${idx + 1}/10 • 10s
+              </span>
+            </div>
+            <p class="text-[13px] leading-snug text-white/95 tiktok-shadow line-clamp-2">
+              ${short.caption}
+            </p>
+            <p class="text-[12px] font-semibold text-white tiktok-shadow">
+              ${short.tags}
+            </p>
+            <!-- Scrolling Audio Marquee -->
+            <div class="flex items-center gap-2 mt-0.5 overflow-hidden max-w-[230px]">
+              <svg class="w-3.5 h-3.5 text-white shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
+              </svg>
+              <div class="overflow-hidden whitespace-nowrap flex-1">
+                <div class="animate-marquee text-xs font-medium text-white tiktok-shadow">
+                  <span class="mr-8">${short.audioName}</span>
+                  <span class="mr-8">${short.audioName}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 10-Second Real-Time Loop Progress Bar -->
+          <div class="absolute left-0 right-0 bottom-0 h-[3.5px] bg-white/25 z-30">
+            <div class="progress-bar h-full w-0 bg-gradient-to-r from-[#25f4ee] via-white to-[#fe2c55]"></div>
+          </div>
+        `;
+
+        feedContainer.appendChild(slide);
+        slideElements.push(slide);
+        canvasElements.push(slide.querySelector(".short-canvas"));
+        progressBars.push(slide.querySelector(".progress-bar"));
+        pauseIndicators.push(slide.querySelector(".pause-indicator"));
+        vinylIcons.push(slide.querySelector(".vinyl-disc"));
+
+        // Tap vs Double-Tap Handler on the Slide Surface
+        setupSlideTapGestures(slide, idx);
+      });
+    }
+
+    // Handle Single-Tap (Pause/Play) and Double-Tap (Heart Burst + Like)
+    function setupSlideTapGestures(slide, idx) {
+      let lastTapTime = 0;
+      let singleTapTimer = null;
+
+      slide.addEventListener("click", (e) => {
+        // Ignore clicks on buttons inside the action rail
+        if (e.target.closest("button")) return;
+
+        const now = Date.now();
+        const rect = slide.getBoundingClientRect();
+        const tapX = e.clientX - rect.left;
+        const tapY = e.clientY - rect.top;
+
+        if (now - lastTapTime < 280) {
+          // DOUBLE TAP DETECTED
+          clearTimeout(singleTapTimer);
+          lastTapTime = 0;
+          spawnFloatingHeart(slide, tapX, tapY);
+          triggerLike(idx, true);
+          audioEngine.playLikePop();
+        } else {
+          lastTapTime = now;
+          singleTapTimer = setTimeout(() => {
+            togglePausePlay();
+          }, 280);
+        }
+      });
+    }
+
+    function spawnFloatingHeart(container, x, y) {
+      const heart = document.createElement("div");
+      heart.className = "floating-heart";
+      heart.style.left = `${x}px`;
+      heart.style.top = `${y}px`;
+      heart.innerHTML = `
+        <svg class="w-24 h-24 text-[#fe2c55]" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+        </svg>
+      `;
+      container.appendChild(heart);
+      setTimeout(() => heart.remove(), 900);
+    }
+
+    function togglePausePlay(forcePlay = false) {
+      state.isPaused = forcePlay ? false : !state.isPaused;
+      pauseIndicators.forEach((el, i) => {
+        if (i === state.activeIndex && state.isPaused) {
+          el.classList.remove("opacity-0");
+          el.classList.add("opacity-100");
+        } else {
+          el.classList.remove("opacity-100");
+          el.classList.add("opacity-0");
+        }
+      });
+      vinylIcons.forEach((v, i) => {
+        if (i === state.activeIndex && state.isPaused) {
+          v.classList.add("paused-anim");
+        } else {
+          v.classList.remove("paused-anim");
+        }
+      });
+    }
+
+    function triggerLike(shortId, forceLike = false) {
+      const slide = slideElements[shortId];
+      const svg = slide.querySelector(".like-svg");
+      const wrap = slide.querySelector(".like-icon-wrap");
+      const countEl = slide.querySelector(".like-count");
+      const baseLikes = SHORTS_DATA[shortId].likes;
+
+      if (forceLike && state.likedIds.has(shortId)) {
+        wrap.classList.remove("animate-like-pop");
+        void wrap.offsetWidth;
+        wrap.classList.add("animate-like-pop");
+        return;
+      }
+
+      if (state.likedIds.has(shortId)) {
+        state.likedIds.delete(shortId);
+        svg.classList.remove("text-[#fe2c55]");
+        countEl.textContent = formatCount(baseLikes);
+      } else {
+        state.likedIds.add(shortId);
+        svg.classList.add("text-[#fe2c55]");
+        wrap.classList.remove("animate-like-pop");
+        void wrap.offsetWidth;
+        wrap.classList.add("animate-like-pop");
+        countEl.textContent = formatCount(baseLikes + 1);
+      }
+    }
+
+    // Wire up Right-Rail Buttons via Event Delegation
+    feedContainer.addEventListener("click", (e) => {
+      const likeBtn = e.target.closest(".like-btn");
+      if (likeBtn) {
+        const id = Number(likeBtn.dataset.id);
+        triggerLike(id, false);
+        audioEngine.playLikePop();
+        return;
+      }
+
+      const followBtn = e.target.closest(".follow-btn");
+      if (followBtn) {
+        const handle = followBtn.dataset.handle;
+        if (state.followedHandles.has(handle)) {
+          state.followedHandles.delete(handle);
+          followBtn.classList.remove("bg-emerald-500");
+          followBtn.classList.add("bg-[#fe2c55]");
+          followBtn.innerHTML = `<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>`;
+          showToast(`Unfollowed ${handle}`);
+        } else {
+          state.followedHandles.add(handle);
+          followBtn.classList.remove("bg-[#fe2c55]");
+          followBtn.classList.add("bg-emerald-500");
+          followBtn.innerHTML = `<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>`;
+          showToast(`Following ${handle} 🔥`);
+        }
+        return;
+      }
+
+      const bookmarkBtn = e.target.closest(".bookmark-btn");
+      if (bookmarkBtn) {
+        const id = Number(bookmarkBtn.dataset.id);
+        const svg = bookmarkBtn.querySelector(".bookmark-svg");
+        const countEl = bookmarkBtn.querySelector(".bookmark-count");
+        const base = SHORTS_DATA[id].bookmarks;
+        if (state.bookmarkedIds.has(id)) {
+          state.bookmarkedIds.delete(id);
+          svg.classList.remove("text-amber-400");
+          countEl.textContent = formatCount(base);
+          showToast("Removed from Favorites");
+        } else {
+          state.bookmarkedIds.add(id);
+          svg.classList.add("text-amber-400");
+          countEl.textContent = formatCount(base + 1);
+          showToast("Saved to Brainrot Favorites 🔖");
+        }
+        return;
+      }
+
+      const shareBtn = e.target.closest(".share-btn");
+      if (shareBtn) {
+        const id = Number(shareBtn.dataset.id);
+        const shareText = `Watch "${SHORTS_DATA[id].title}" on BrainRotTok!`;
+        const tempInput = document.createElement("input");
+        tempInput.value = shareText;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        try {
+          document.execCommand("copy");
+        } catch (err) {
+          // Fallback safely ignored
+        }
+        document.body.removeChild(tempInput);
+        showToast("Copied link to clipboard! 🔗");
+        return;
+      }
+
+      const commentBtn = e.target.closest(".comment-btn");
+      if (commentBtn) {
+        const id = Number(commentBtn.dataset.id);
+        openCommentsDrawer(id);
+      }
+    });
+
+    /**
+     * ============================================================================
+     * 5. COMMENTS DRAWER & DIRECTORY MODAL LOGIC
+     * ============================================================================
+     */
+    const commentsDrawer = document.getElementById("commentsDrawer");
+    const commentsBackdrop = document.getElementById("commentsBackdrop");
+    const commentsList = document.getElementById("commentsList");
+    const commentsCountTitle = document.getElementById("commentsCountTitle");
+    const commentForm = document.getElementById("commentForm");
+    const commentInput = document.getElementById("commentInput");
+
+    function openCommentsDrawer(shortId) {
+      state.activeCommentShortId = shortId;
+      renderCommentsList();
+      commentsBackdrop.classList.remove("hidden");
+      commentsDrawer.classList.remove("translate-y-full");
+    }
+
+    function closeCommentsDrawer() {
+      commentsDrawer.classList.add("translate-y-full");
+      commentsBackdrop.classList.add("hidden");
+    }
+
+    function renderCommentsList() {
+      const short = SHORTS_DATA[state.activeCommentShortId];
+      commentsCountTitle.textContent = `${short.comments.length} comments`;
+      commentsList.innerHTML = short.comments.map((c) => `
+        <div class="flex items-start gap-2.5">
+          <div class="w-8 h-8 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-xs font-bold text-cyan-400 shrink-0">
+            ${c.user.replace("@", "").slice(0, 2).toUpperCase()}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-zinc-300">${c.user}</span>
+              <span class="text-[10px] text-zinc-500">${c.time}</span>
+            </div>
+            <p class="text-[13px] text-white mt-0.5 break-words leading-snug">${c.text}</p>
+          </div>
+          <div class="flex flex-col items-center text-zinc-500 text-[10px] shrink-0">
+            <span>♥</span>
+            <span>${formatCount(c.likes)}</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("closeCommentsBtn").addEventListener("click", closeCommentsDrawer);
+    commentsBackdrop.addEventListener("click", closeCommentsDrawer);
+
+    document.querySelectorAll(".quick-emoji").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        commentInput.value += btn.dataset.emoji;
+        commentInput.focus();
+      });
+    });
+
+    commentForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = commentInput.value.trim();
+      if (!text) return;
+      const short = SHORTS_DATA[state.activeCommentShortId];
+      short.comments.unshift({
+        user: "@you_sigma",
+        text,
+        time: "Just now",
+        likes: 1
+      });
+      commentInput.value = "";
+      renderCommentsList();
+
+      // Update badge count on feed slide
+      const badge = document.querySelector(`.comment-count[data-id="${short.id}"]`);
+      if (badge) badge.textContent = short.comments.length;
+      showToast("Comment posted! 💬");
+    });
+
+    // Directory Modal (Search button)
+    const shortsIndexModal = document.getElementById("shortsIndexModal");
+    const shortsDirectoryList = document.getElementById("shortsDirectoryList");
+
+    function buildDirectoryList() {
+      shortsDirectoryList.innerHTML = SHORTS_DATA.map((s, i) => `
+        <button type="button" class="dir-jump-btn w-full text-left p-3 rounded-2xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 flex items-center gap-3 transition" data-index="${i}">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr ${s.avatarBg} flex items-center justify-center text-xl shrink-0">
+            ${s.avatarEmoji}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-extrabold text-[#25f4ee]">#${i + 1}</span>
+              <span class="text-xs font-bold text-white truncate">${s.title}</span>
+            </div>
+            <p class="text-[11px] text-zinc-400 truncate mt-0.5">${s.handle} • ${formatCount(s.likes)} likes</p>
+          </div>
+          <span class="text-[10px] font-bold px-2 py-1 rounded-full bg-zinc-800 text-zinc-300">10s</span>
+        </button>
+      `).join("");
+
+      shortsDirectoryList.querySelectorAll(".dir-jump-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const targetIdx = Number(btn.dataset.index);
+          shortsIndexModal.classList.add("hidden");
+          scrollToShort(targetIdx);
+        });
+      });
+    }
+
+    document.getElementById("searchJumpBtn").addEventListener("click", () => {
+      shortsIndexModal.classList.remove("hidden");
+    });
+    document.getElementById("closeIndexModalBtn").addEventListener("click", () => {
+      shortsIndexModal.classList.add("hidden");
+    });
+
+    // Top Nav Tabs ("Following" | "For You")
+    const tabFollowing = document.getElementById("tabFollowing");
+    const tabForYou = document.getElementById("tabForYou");
+    const underlineFollowing = document.getElementById("underlineFollowing");
+    const underlineForYou = document.getElementById("underlineForYou");
+
+    tabFollowing.addEventListener("click", () => {
+      tabFollowing.classList.replace("text-white/65", "text-white");
+      tabForYou.classList.replace("text-white", "text-white/65");
+      underlineFollowing.classList.remove("hidden");
+      underlineForYou.classList.add("hidden");
+      showToast("Showing Following creators feed");
+    });
+
+    tabForYou.addEventListener("click", () => {
+      tabForYou.classList.replace("text-white/65", "text-white");
+      tabFollowing.classList.replace("text-white", "text-white/65");
+      underlineForYou.classList.remove("hidden");
+      underlineFollowing.classList.add("hidden");
+      showToast("For You Algorithm: Maximum Brainrot");
+    });
+
+    // Sound Toggle Pill
+    const soundToggleBtn = document.getElementById("soundToggleBtn");
+    const soundIconMuted = document.getElementById("soundIconMuted");
+    const soundIconUnmuted = document.getElementById("soundIconUnmuted");
+
+    soundToggleBtn.addEventListener("click", () => {
+      const unmuted = audioEngine.toggleMute();
+      if (unmuted) {
+        soundIconMuted.classList.add("hidden");
+        soundIconUnmuted.classList.remove("hidden");
+        soundIconUnmuted.classList.add("flex");
+        showToast("Procedural Brainrot Audio ON 🔊");
+      } else {
+        soundIconUnmuted.classList.add("hidden");
+        soundIconUnmuted.classList.remove("flex");
+        soundIconMuted.classList.remove("hidden");
+        showToast("Audio Muted 🔇");
+      }
+    });
+
+    /**
+     * ============================================================================
+     * 6. INTERSECTION OBSERVER, RESPONSIVE CANVAS RESIZING & 60FPS LOOP
+     * ============================================================================
+     */
+    function resizeAllCanvases() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasElements.forEach((canvas) => {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          canvas.width = Math.floor(rect.width * dpr);
+          canvas.height = Math.floor(rect.height * dpr);
+          const ctx = canvas.getContext("2d");
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      });
+    }
+
+    function scrollToShort(index) {
+      const clamped = Math.max(0, Math.min(SHORTS_DATA.length - 1, index));
+      slideElements[clamped].scrollIntoView({ behavior: "smooth" });
+    }
+
+    document.getElementById("prevShortBtn").addEventListener("click", () => {
+      scrollToShort(state.activeIndex - 1);
+    });
+    document.getElementById("nextShortBtn").addEventListener("click", () => {
+      scrollToShort(state.activeIndex + 1);
+    });
+
+    // Keyboard Arrow Navigation
+    window.addEventListener("keydown", (e) => {
+      if (document.activeElement === commentInput) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        scrollToShort(state.activeIndex + 1);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        scrollToShort(state.activeIndex - 1);
+      } else if (e.key === " ") {
+        e.preventDefault();
+        togglePausePlay();
+      }
+    });
+
+    // Track active visible short via IntersectionObserver
+    function setupVisibilityObserver() {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+              const newIdx = Number(entry.target.dataset.index);
+              if (newIdx !== state.activeIndex) {
+                // Reset previous short progress bar
+                if (progressBars[state.activeIndex]) {
+                  progressBars[state.activeIndex].style.width = "0%";
+                }
+                state.activeIndex = newIdx;
+                state.elapsedTime = 0;
+                togglePausePlay(true); // Auto-play newly scrolled short
+                const desktopCounter = document.getElementById("desktopShortIndex");
+                if (desktopCounter) {
+                  desktopCounter.textContent = `${newIdx + 1} / ${SHORTS_DATA.length}`;
+                }
+              }
+            }
+          });
+        },
+        { root: feedContainer, threshold: 0.6 }
+      );
+
+      slideElements.forEach((slide) => observer.observe(slide));
+    }
+
+    // Main 60FPS Render Loop (only draws the currently visible canvas)
+    function animationLoop(now) {
+      const dt = Math.min(0.1, (now - state.lastFrameTs) / 1000);
+      state.lastFrameTs = now;
+
+      const idx = state.activeIndex;
+      const canvas = canvasElements[idx];
+      if (canvas) {
+        if (!state.isPaused) {
+          state.elapsedTime = (state.elapsedTime + dt) % 10.0;
+        }
+
+        // Update 10-second loop progress bar
+        const pct = (state.elapsedTime / 10.0) * 100;
+        if (progressBars[idx]) {
+          progressBars[idx].style.width = `${pct}%`;
+        }
+
+        // Render active procedural short
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const ctx = canvas.getContext("2d");
+        SHORT_RENDERERS[idx](ctx, rect.width, rect.height, state.elapsedTime);
+
+        // Trigger procedural Web Audio SFX
+        audioEngine.tick(idx, state.elapsedTime, state.isPaused);
+      }
+
+      requestAnimationFrame(animationLoop);
+    }
+
+    // Initialize Application
+    window.addEventListener("resize", resizeAllCanvases);
+    window.onload = function () {
+      buildFeed();
+      buildDirectoryList();
+      resizeAllCanvases();
+      setupVisibilityObserver();
+
+      // Render initial frame on all canvases so thumbnails are populated immediately
+      canvasElements.forEach((canvas, idx) => {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const ctx = canvas.getContext("2d");
+        SHORT_RENDERERS[idx](ctx, rect.width, rect.height, 1.2);
+      });
+
+      state.lastFrameTs = performance.now();
+      requestAnimationFrame(animationLoop);
+    };
+  </script>
+</body>
+</html>
