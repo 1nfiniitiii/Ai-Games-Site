@@ -1,0 +1,2779 @@
+WATERLOO REGION DISTRICT SCHOOL BOARD Mail	Kayden Shu <shuk0064@wrdsb.ca>
+ai game
+Shresht Ampolu <ampos3001@wrdsb.ca>	Mon, Dec 7, 2026 at 2:32 PM
+To: Kayden Shu <shuk0064@wrdsb.ca>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HUSS SIMULATOR — Lock In & Grind</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #050508;
+      --bg-surface: rgba(18, 18, 23, 0.65);
+      --bg-elevated: rgba(26, 26, 33, 0.92);
+      --bg-hover: rgba(36, 36, 46, 0.9);
+      --border-subtle: rgba(255, 255, 255, 0.07);
+      --border-strong: rgba(255, 255, 255, 0.14);
+     
+      --text-primary: #ffffff;
+      --text-secondary: #a1a1aa;
+      --text-muted: #52525b;
+     
+      --emerald-base: #10b981;
+      --emerald-bright: #34d399;
+      --emerald-glow: rgba(52, 211, 153, 0.4);
+     
+      --gold-base: #f59e0b;
+      --gold-bright: #fbbf24;
+      --gold-glow: rgba(251, 191, 36, 0.4);
+     
+      --danger: #ef4444;
+     
+      --radius-xl: 24px;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      height: 100vh;
+      max-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    @media (max-width: 639px) {
+      body {
+        height: auto;
+        max-height: none;
+        overflow-y: auto;
+      }
+    }
+
+    /* Animated Mesh Background */
+    .bg-mesh {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-image:
+        radial-gradient(circle at 15% 50%, rgba(16, 185, 129, 0.06) 0%, transparent 42%),
+        radial-gradient(circle at 85% 30%, rgba(59, 130, 246, 0.05) 0%, transparent 42%),
+        radial-gradient(circle at 50% 90%, rgba(139, 92, 246, 0.04) 0%, transparent 50%);
+      transition: all 0.8s ease;
+    }
+    body.flow-active .bg-mesh {
+      background-image:
+        radial-gradient(circle at 20% 40%, rgba(245, 158, 11, 0.14) 0%, transparent 50%),
+        radial-gradient(circle at 80% 60%, rgba(239, 68, 68, 0.09) 0%, transparent 50%),
+        radial-gradient(circle at 50% 10%, rgba(250, 204, 21, 0.07) 0%, transparent 60%);
+    }
+
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Glassmorphism Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 16px;
+      min-height: 56px;
+      flex-shrink: 0;
+      background: rgba(10, 10, 15, 0.85);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border-subtle);
+      position: relative;
+      z-index: 50;
+      gap: 10px;
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      min-width: 0;
+      flex-shrink: 1;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--emerald-bright), var(--emerald-base));
+      display: grid;
+      place-items: center;
+      color: #022c22;
+      box-shadow: 0 0 18px var(--emerald-glow);
+      transition: all 0.3s ease;
+      flex-shrink: 0;
+    }
+    body.flow-active .brand-icon {
+      background: linear-gradient(135deg, var(--gold-bright), var(--gold-base));
+      box-shadow: 0 0 24px var(--gold-glow);
+    }
+
+    .brand-text-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand h1 {
+      font-size: clamp(0.92rem, 1.35vw, 1.15rem);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-tag {
+      font-size: 0.62rem;
+      background: rgba(52, 211, 153, 0.15);
+      color: var(--emerald-bright);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.3s ease;
+    }
+    body.flow-active .brand-tag {
+      background: rgba(251, 191, 36, 0.15);
+      color: var(--gold-bright);
+      border-color: rgba(251, 191, 36, 0.3);
+    }
+
+    /* Name / Admin Input */
+    .id-card {
+      display: flex;
+      align-items: center;
+      background: rgba(0,0,0,0.45);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 5px 10px;
+      transition: all 0.2s ease;
+      box-shadow: inset 0 2px 10px rgba(0,0,0,0.2);
+      min-width: 0;
+      flex-shrink: 1;
+    }
+    .id-card:focus-within {
+      border-color: var(--emerald-bright);
+      box-shadow: 0 0 15px rgba(52, 211, 153, 0.2), inset 0 2px 10px rgba(0,0,0,0.2);
+    }
+    .id-card label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      margin-right: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      flex-shrink: 0;
+    }
+    .id-card input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+      font-size: 0.82rem;
+      width: clamp(78px, 10vw, 125px);
+      min-width: 0;
+      user-select: text;
+    }
+    .id-card input::placeholder { color: var(--text-muted); }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-glass {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: all 0.2s ease;
+      backdrop-filter: blur(10px);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-glass:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .btn-glass.active {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: var(--emerald-bright);
+    }
+
+    .btn-glass.danger {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.25);
+    }
+
+    .btn-glass.danger:hover {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #fecaca;
+    }
+
+    .id-card.admin-unlocked {
+      border-color: rgba(236, 72, 153, 0.65);
+      box-shadow: 0 0 16px rgba(236, 72, 153, 0.28);
+    }
+
+    @media (max-width: 1080px) {
+      .brand-tag { display: none; }
+    }
+
+    @media (max-width: 860px) {
+      header { padding: 8px 12px; gap: 8px; }
+      .btn-glass { padding: 5px 8px; font-size: 0.71rem; }
+    }
+
+    @media (max-width: 680px) {
+      header {
+        flex-wrap: wrap;
+        justify-content: space-between;
+      }
+      .header-actions {
+        width: 100%;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        padding-top: 4px;
+        border-top: 1px solid rgba(255,255,255,0.05);
+      }
+    }
+
+    /* === COOKIE CLICKER 2-ZONE LAYOUT (LEFT CLICKER + RIGHT STORE) === */
+    main {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(290px, 0.95fr) minmax(340px, 1.15fr);
+      gap: 14px;
+      max-width: 1680px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 12px 16px;
+      position: relative;
+      z-index: 10;
+      overflow: hidden;
+    }
+
+    @media (max-width: 639px) {
+      main {
+        flex: none;
+        height: auto;
+        grid-template-columns: 1fr;
+        padding: 12px;
+        gap: 12px;
+        overflow: visible;
+      }
+      .arena { min-height: 520px; }
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Left Clicker Arena */
+    .arena {
+      position: relative;
+      justify-content: space-between;
+    }
+
+    #bgCanvas,
+    #fgCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #bgCanvas { z-index: 1; }
+    #fgCanvas { z-index: 4; }
+
+    .arena-content {
+      position: relative;
+      z-index: 3;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      min-height: 0;
+    }
+
+    .top-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.48);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 9px 12px;
+      flex-shrink: 0;
+    }
+
+    .news-ticker {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      padding-bottom: 5px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      transition: color 0.15s ease;
+    }
+    .news-ticker:hover { color: var(--text-primary); }
+
+    .rank-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      font-weight: 800;
+    }
+    .rank-label {
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 0.67rem;
+    }
+    .rank-title { color: var(--emerald-bright); }
+    body.flow-active .rank-title { color: var(--gold-bright); }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--emerald-base), var(--emerald-bright));
+      transition: width 0.25s ease;
+    }
+    body.flow-active .progress-fill {
+      background: linear-gradient(90deg, var(--gold-base), var(--gold-bright));
+    }
+
+    .balance-wrapper {
+      text-align: center;
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 10px 14px;
+      backdrop-filter: blur(8px);
+      flex-shrink: 0;
+    }
+    .balance-value {
+      font-size: clamp(1.85rem, 3.2vw, 2.75rem);
+      font-weight: 900;
+      line-height: 1.05;
+      color: var(--text-primary);
+      text-shadow: 0 2px 18px rgba(52, 211, 153, 0.28);
+    }
+    body.flow-active .balance-value {
+      color: var(--gold-bright);
+      text-shadow: 0 2px 22px rgba(251, 191, 36, 0.45);
+    }
+    .balance-unit {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.24em;
+      color: var(--emerald-bright);
+      margin-top: 2px;
+    }
+    body.flow-active .balance-unit { color: var(--gold-bright); }
+
+    .rates-row {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 7px;
+      flex-wrap: wrap;
+    }
+    .rate-pill {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .rate-pill span {
+      color: var(--text-primary);
+      font-weight: 800;
+    }
+
+    /* Central LOCK IN Button */
+    .button-container {
+      display: grid;
+      place-items: center;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      z-index: 3;
+    }
+
+    #lockInBtn {
+      width: clamp(148px, 21vh, 195px);
+      height: clamp(148px, 21vh, 195px);
+      border-radius: 50%;
+      border: 3px solid var(--emerald-bright);
+      background: radial-gradient(circle at 35% 28%, #10b981 0%, #047857 58%, #022c22 100%);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.65),
+        0 0 34px var(--emerald-glow),
+        inset 0 3px 12px rgba(255, 255, 255, 0.35);
+      transition: transform 0.1s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+      position: relative;
+      outline: none;
+    }
+
+    #lockInBtn:hover {
+      transform: scale(1.045);
+      box-shadow:
+        0 18px 44px rgba(0, 0, 0, 0.75),
+        0 0 46px rgba(52, 211, 153, 0.6),
+        inset 0 3px 14px rgba(255, 255, 255, 0.45);
+    }
+
+    #lockInBtn:active,
+    #lockInBtn.clicked {
+      transform: scale(0.94);
+    }
+
+    body.flow-active #lockInBtn {
+      border-color: var(--gold-bright);
+      background: radial-gradient(circle at 35% 28%, #fbbf24 0%, #d97706 58%, #451a03 100%);
+      box-shadow:
+        0 14px 40px rgba(0, 0, 0, 0.7),
+        0 0 48px var(--gold-glow),
+        inset 0 3px 14px rgba(255, 255, 255, 0.45);
+    }
+
+    .btn-icon {
+      width: 28px;
+      height: 28px;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.4));
+    }
+    .btn-text {
+      font-size: clamp(1.15rem, 2.2vh, 1.45rem);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+    .btn-sub {
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      opacity: 0.9;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    /* Admin Panel Button (Directly above Flow State bar) */
+    .btn-admin {
+      display: none;
+      width: 100%;
+      background: linear-gradient(90deg, rgba(236, 72, 153, 0.24), rgba(168, 85, 247, 0.24));
+      border: 1px solid rgba(236, 72, 153, 0.6);
+      color: #f9a8d4;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      font-weight: 900;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(236, 72, 153, 0.22);
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+    .btn-admin.visible {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-admin:hover {
+      background: linear-gradient(90deg, rgba(236, 72, 153, 0.36), rgba(168, 85, 247, 0.36));
+      border-color: #f472b6;
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    /* Flow State Overdrive Meter */
+    .flow-meter {
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 9px 12px;
+      flex-shrink: 0;
+    }
+    .flow-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .flow-title {
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    #flowStatus { color: var(--emerald-bright); }
+    body.flow-active #flowStatus { color: var(--gold-bright); }
+
+    .flow-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .flow-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--emerald-base), var(--emerald-bright));
+      transition: width 0.08s linear;
+    }
+    body.flow-active .flow-fill {
+      background: linear-gradient(90deg, #f59e0b, #fbbf24, #ef4444);
+    }
+
+    .audio-pill {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 5px 10px;
+      text-align: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .audio-pill:hover {
+      color: var(--text-primary);
+      border-color: var(--emerald-bright);
+    }
+    .audio-pill.hidden { display: none; }
+
+    /* Right Store Column */
+    .store-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .upgrades-crate {
+      flex-shrink: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(0, 0, 0, 0.25);
+      flex-shrink: 0;
+    }
+    .panel-title {
+      font-size: 0.84rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tab-badge {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+    }
+
+    .upg-inspector {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: right;
+      min-width: 0;
+      flex: 1;
+    }
+    .upg-inspector strong { color: var(--text-primary); }
+    .upg-inspector .insp-eff { color: var(--emerald-bright); font-weight: 800; }
+
+    .upg-grid {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 7px;
+      padding: 9px 12px;
+      max-height: 158px;
+      overflow-y: auto;
+    }
+    .upg-grid::-webkit-scrollbar { width: 5px; }
+    .upg-grid::-webkit-scrollbar-track { background: transparent; }
+    .upg-grid::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 999px; }
+    @media (max-width: 1120px) {
+      .upg-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 820px) {
+      .upg-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .upg-tile {
+      aspect-ratio: 1;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 4px;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .upg-tile .tile-icon { font-size: 1.2rem; line-height: 1; }
+    .upg-tile .tile-cost {
+      font-size: 0.6rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      line-height: 1;
+    }
+    .upg-tile.affordable {
+      border-color: var(--emerald-bright);
+      background: rgba(16, 185, 129, 0.12);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.25);
+    }
+    .upg-tile.affordable .tile-cost { color: var(--emerald-bright); }
+    .upg-tile.affordable:hover {
+      transform: translateY(-2px) scale(1.04);
+      background: rgba(52, 211, 153, 0.22);
+    }
+    .upg-tile.locked {
+      opacity: 0.45;
+      filter: grayscale(0.5);
+      cursor: not-allowed;
+    }
+    .upg-tile.locked:hover { opacity: 0.72; }
+    .upg-tile.purchased {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(245, 158, 11, 0.05));
+      border-color: rgba(251, 191, 36, 0.55);
+      cursor: default;
+    }
+    .upg-tile.purchased .tile-cost { color: var(--gold-bright); }
+
+    /* Bottom Store Section: Cookie-Clicker Auto-Husser Rows */
+    .buildings-crate {
+      flex: 1;
+      min-height: 0;
+    }
+    .shop-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 7px;
+      min-height: 0;
+    }
+    .shop-scroll::-webkit-scrollbar { width: 5px; }
+    .shop-scroll::-webkit-scrollbar-track { background: transparent; }
+    .shop-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 999px; }
+
+    .item-card {
+      background: linear-gradient(90deg, rgba(255,255,255,0.035) 0%, rgba(255,255,255,0.015) 100%);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      cursor: pointer;
+      transition: all 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+      min-height: 54px;
+    }
+    .item-card.affordable {
+      border-color: rgba(52, 211, 153, 0.4);
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.09) 0%, rgba(16, 185, 129, 0.02) 100%);
+    }
+    .item-card.affordable:hover {
+      background: linear-gradient(90deg, rgba(52, 211, 153, 0.16) 0%, rgba(16, 185, 129, 0.05) 100%);
+      border-color: var(--emerald-bright);
+      transform: translateX(-2px);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.35);
+    }
+    .item-card.affordable:active { transform: scale(0.985); }
+    .item-card.locked { opacity: 0.48; filter: grayscale(0.5); cursor: not-allowed; }
+
+    .item-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(0,0,0,0.4);
+      border: 1px solid var(--border-subtle);
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+      flex-shrink: 0;
+    }
+    .item-card.affordable .item-icon { border-color: rgba(52, 211, 153, 0.4); background: rgba(52, 211, 153, 0.14); }
+
+    .item-info { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .item-header { display: flex; align-items: center; gap: 6px; }
+    .item-name { font-size: 0.9rem; font-weight: 800; color: var(--text-primary); white-space: nowrap; }
+    .item-effect {
+      font-size: 0.65rem; font-weight: 800;
+      background: rgba(52, 211, 153, 0.15); color: var(--emerald-bright);
+      padding: 1px 6px; border-radius: 5px;
+    }
+    .item-cost-line {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .item-card.affordable .item-cost-line { color: var(--emerald-bright); }
+    .item-flavor {
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Cookie Clicker Big Owned Counter on Right of Row */
+    .item-count {
+      font-size: 1.55rem;
+      font-weight: 900;
+      color: rgba(255, 255, 255, 0.14);
+      min-width: 36px;
+      text-align: right;
+      flex-shrink: 0;
+      letter-spacing: -0.03em;
+    }
+    .item-card.affordable .item-count,
+    .item-count.has-some { color: rgba(255, 255, 255, 0.42); }
+
+    /* Floating Text */
+    .float-text {
+      position: fixed;
+      pointer-events: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 900;
+      font-size: 1.15rem;
+      color: var(--emerald-bright);
+      text-shadow: 0 4px 15px rgba(0,0,0,0.9), 0 0 10px rgba(52, 211, 153, 0.5);
+      z-index: 100;
+      animation: floatUp 0.8s cubic-bezier(0.2, 1, 0.3, 1) forwards;
+    }
+    .float-text.gold { color: var(--gold-bright); text-shadow: 0 4px 15px rgba(0,0,0,0.9), 0 0 10px rgba(251, 191, 36, 0.5); font-size: 1.35rem; }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, -20%) scale(0.8); }
+      30% { transform: translate(-50%, -60%) scale(1.1); }
+      100% { opacity: 0; transform: translate(-50%, -150%) scale(0.9); }
+    }
+
+    /* Modals & Toasts */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.82); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      display: none; place-items: center; z-index: 200; padding: 20px;
+    }
+    .modal-overlay.active { display: grid; }
+   
+    .modal {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-xl);
+      padding: 28px;
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+      animation: popIn 0.25s cubic-bezier(0.2, 1, 0.3, 1);
+    }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.95) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+
+    /* Admin Modal Specifics */
+    #adminModal .modal {
+      max-width: 600px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #181124 0%, #0a0a0f 100%);
+      border-color: rgba(236, 72, 153, 0.4);
+      box-shadow: 0 25px 70px rgba(0,0,0,0.9), 0 0 50px rgba(168, 85, 247, 0.2);
+      text-align: left;
+    }
+    .admin-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .admin-title {
+      font-size: 1.15rem; font-weight: 900; letter-spacing: 0.08em;
+      background: linear-gradient(90deg, #f472b6, #c084fc, #38bdf8);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .admin-section { margin-bottom: 18px; }
+    .admin-label { font-size: 0.72rem; font-weight: 800; color: #c084fc; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 10px; }
+    .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .admin-btn {
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+      color: white; padding: 9px 10px; border-radius: var(--radius-sm);
+      font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: all 0.2s ease;
+    }
+    .admin-btn:hover { background: rgba(168, 85, 247, 0.22); border-color: #c084fc; }
+    .admin-btn.active { background: rgba(16, 185, 129, 0.22); border-color: var(--emerald-bright); color: var(--emerald-bright); }
+   
+    /* Interactive Distraction Minigame Modal */
+    #distractionBox {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 5, 10, 0.74);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      place-items: center;
+      z-index: 160;
+      padding: 16px;
+    }
+    #distractionBox.active { display: grid; }
+
+    .d-card {
+      width: min(92vw, 460px);
+      background: linear-gradient(180deg, #1f1116 0%, #100b12 100%);
+      border: 1px solid rgba(239, 68, 68, 0.6);
+      border-radius: var(--radius-xl);
+      padding: 22px;
+      box-shadow: 0 25px 70px rgba(0,0,0,0.9), 0 0 40px rgba(239, 68, 68, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      animation: popIn 0.25s cubic-bezier(0.2, 1, 0.3, 1);
+    }
+    .d-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .d-tag { font-size: 0.7rem; font-weight: 900; color: #fca5a5; background: rgba(239,68,68,0.22); padding: 4px 10px; border-radius: 999px; letter-spacing: 0.1em; text-transform: uppercase; }
+    .d-reward-pill { font-size: 0.75rem; font-weight: 800; color: var(--emerald-bright); background: rgba(16,185,129,0.15); border: 1px solid rgba(52,211,153,0.3); padding: 3px 10px; border-radius: 999px; }
+    .d-timer { font-size: 0.95rem; font-weight: 900; color: #fca5a5; }
+    .d-title { font-size: 1.15rem; font-weight: 900; color: white; margin-bottom: 2px; }
+    .d-desc { font-size: 0.84rem; color: var(--text-secondary); line-height: 1.35; }
+    .d-timer-track { width: 100%; height: 6px; background: rgba(0,0,0,0.6); border-radius: 999px; overflow: hidden; }
+    .d-timer-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #ef4444, #f97316); transition: width 0.05s linear; }
+
+    /* Minigame Stage */
+    .mg-stage {
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      min-height: 138px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+    .mg-hint { font-size: 0.75rem; font-weight: 800; color: #fbbf24; text-transform: uppercase; letter-spacing: 0.08em; text-align: center; }
+    .mg-bar-wrap { width: 100%; height: 22px; background: rgba(255,255,255,0.06); border-radius: 999px; border: 1px solid rgba(255,255,255,0.12); position: relative; overflow: hidden; }
+    .mg-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--emerald-base), var(--emerald-bright)); transition: width 0.06s linear; }
+    .mg-target-zone { position: absolute; top: 0; bottom: 0; background: rgba(52, 211, 153, 0.35); border-left: 2px solid var(--emerald-bright); border-right: 2px solid var(--emerald-bright); }
+    .mg-needle { position: absolute; top: -2px; bottom: -2px; width: 6px; background: #fff; box-shadow: 0 0 12px #fff; border-radius: 3px; transform: translateX(-50%); }
+
+    .mg-action-btn {
+      width: 100%;
+      background: linear-gradient(135deg, var(--emerald-base), #059669);
+      border: 1px solid var(--emerald-bright);
+      color: #022c22;
+      padding: 13px;
+      border-radius: var(--radius-md);
+      font-weight: 900;
+      font-size: 0.95rem;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: transform 0.08s ease, filter 0.15s ease;
+    }
+    .mg-action-btn:hover { filter: brightness(1.12); }
+    .mg-action-btn:active { transform: scale(0.96); }
+
+    .mg-popups-area { width: 100%; height: 125px; position: relative; }
+    .mg-popup-chip {
+      position: absolute;
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      border: 1px solid #fca5a5;
+      color: white;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 7px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.6);
+      transition: transform 0.1s ease;
+      white-space: nowrap;
+    }
+    .mg-popup-chip:hover { transform: scale(1.08); background: #ef4444; }
+
+    .mg-seq-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 100%; }
+    .mg-seq-btn {
+      aspect-ratio: 1;
+      border-radius: var(--radius-md);
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.18);
+      color: white;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.25rem;
+      font-weight: 900;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .mg-seq-btn:hover { border-color: var(--emerald-bright); background: rgba(52,211,153,0.12); }
+    .mg-seq-btn.cleared { background: var(--emerald-base); color: #022c22; border-color: var(--emerald-bright); pointer-events: none; }
+
+    /* Toast */
+    #toast {
+      position: fixed; top: 68px; right: 20px;
+      background: rgba(16,185,129,0.2); border: 1px solid var(--emerald-bright);
+      color: white; padding: 10px 18px; border-radius: var(--radius-sm);
+      font-size: 0.82rem; font-weight: 700;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      opacity: 0; transform: translateY(-16px); pointer-events: none;
+      transition: all 0.25s cubic-bezier(0.2, 1, 0.3, 1); z-index: 300;
+      backdrop-filter: blur(10px);
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+  </style>
+</head>
+<body>
+
+  <div class="bg-mesh"></div>
+
+  <header>
+    <div class="brand" id="brandTitle">
+      <div class="brand-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </div>
+      <div class="brand-text-wrap">
+        <h1>HUSS SIMULATOR</h1>
+        <span class="brand-tag mono" id="headerTag">LOCKED IN</span>
+      </div>
+    </div>
+
+    <div class="id-card">
+      <label for="nameInput">ID</label>
+      <input type="text" id="nameInput" placeholder="Enter Name..." maxlength="20" autocomplete="off">
+    </div>
+
+    <div class="header-actions">
+      <button class="btn-glass" id="loadAudioBtn">📁 Load MP3</button>
+      <button class="btn-glass active" id="sfxBtn">🔊 SFX</button>
+      <button class="btn-glass" id="saveBtn">💾 Save</button>
+      <button class="btn-glass danger" id="resetBtn">↺ Wipe</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- LEFT: PRIMARY CLICKER ARENA -->
+    <section class="panel arena" id="arenaPanel">
+      <canvas id="bgCanvas"></canvas>
+      <canvas id="fgCanvas"></canvas>
+
+      <div class="arena-content">
+        <div class="top-stats">
+          <div class="news-ticker" id="newsTicker" title="Click for next headline">📰 News: Local man deletes TikTok, accidentally reads 4 books in one weekend.</div>
+          <div class="rank-row">
+            <span class="rank-label" id="rankLabel">Mindset Rank</span>
+            <span class="rank-title" id="rankTitle">Doomscroller</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="rankFill"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:0.68rem; color:var(--text-secondary); font-weight:600;">
+            <span class="mono" id="totalHussText">Lifetime: 0 HUSS</span>
+            <span class="mono" id="nextRankText">Next: 100 HUSS</span>
+          </div>
+        </div>
+
+        <div class="balance-wrapper">
+          <div class="balance-value mono" id="hussAmount">0</div>
+          <div class="balance-unit">HUSS</div>
+          <div class="rates-row">
+            <div class="rate-pill mono">per second: <span id="hpsAmount">0</span></div>
+            <div class="rate-pill mono">per click: <span id="hpcAmount">+1</span></div>
+          </div>
+        </div>
+
+        <div class="button-container">
+          <button id="lockInBtn">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span class="btn-text">LOCK IN</span>
+            <span class="btn-sub mono" id="btnSub">CLICK TO HUSS</span>
+          </button>
+        </div>
+
+        <button class="btn-admin" id="adminTriggerBtn">⚡ ADMIN PANEL</button>
+
+        <div class="flow-meter">
+          <div class="flow-header">
+            <div class="flow-title">⚡ <span id="flowTitle">Flow State Overdrive</span></div>
+            <span class="mono" id="flowStatus">0%</span>
+          </div>
+          <div class="flow-track">
+            <div class="flow-fill" id="flowFill"></div>
+          </div>
+        </div>
+       
+        <div class="audio-pill hidden" id="audioPill">
+          🎵 Using fallback audio. Click to load custom MP3.
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: COOKIE CLICKER STORE (UPGRADES CRATE ON TOP + AUTO-HUSSERS BELOW) -->
+    <div class="store-column">
+      <section class="panel upgrades-crate">
+        <div class="panel-header">
+          <span class="panel-title">🧠 Upgrades <span class="tab-badge mono" id="upgCount">0/48</span></span>
+          <div class="upg-inspector" id="upgInspector">Hover or tap an upgrade to inspect</div>
+        </div>
+        <div class="upg-grid" id="upgList"></div>
+      </section>
+
+      <section class="panel buildings-crate">
+        <div class="panel-header">
+          <span class="panel-title">⚙️ Auto-Hussers</span>
+          <span class="tab-badge mono" id="genCount">0 Owned</span>
+        </div>
+        <div class="shop-scroll" id="genList"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modals -->
+  <div class="modal-overlay" id="resetModal">
+    <div class="modal">
+      <h3 style="font-size:1.4rem; font-weight:900; margin-bottom:10px;">ABANDON THE GRIND?</h3>
+      <p style="color:var(--text-secondary); margin-bottom:22px; line-height:1.5; font-size:0.9rem;">This will permanently wipe all your HUSS, auto-hussers, and mindset upgrades. You will start over as a Doomscroller.</p>
+      <div style="display:flex; gap:12px;">
+        <button class="btn-glass" id="cancelResetBtn" style="flex:1; justify-content:center; padding:11px;">Stay Locked In</button>
+        <button class="btn-glass danger" id="confirmResetBtn" style="flex:1; justify-content:center; padding:11px;">Reset Everything</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="adminModal">
+    <div class="modal">
+      <div class="admin-header">
+        <span class="admin-title">⚡ SHREDCAN OVERLORD ADMIN</span>
+        <button class="btn-glass" id="closeAdminBtn" style="padding: 4px 10px;">✕ Close</button>
+      </div>
+      <div class="admin-section">
+        <div class="admin-label">Instant Wealth</div>
+        <div class="admin-grid">
+          <button class="admin-btn" data-cheat="huss" data-val="10000">+10K HUSS</button>
+          <button class="admin-btn" data-cheat="huss" data-val="1000000">+1M HUSS</button>
+          <button class="admin-btn" data-cheat="huss" data-val="100000000">+100M HUSS</button>
+          <button class="admin-btn" data-cheat="huss" data-val="10000000000">+10B HUSS</button>
+        </div>
+      </div>
+      <div class="admin-section">
+        <div class="admin-label">Progression</div>
+        <div class="admin-grid">
+          <button class="admin-btn" id="cheatUnlockAll">Unlock All 48 Upgrades</button>
+          <button class="admin-btn" id="cheatAddGens">+100 All Auto-Hussers</button>
+          <button class="admin-btn" id="cheatBuyMax">Buy All Affordable</button>
+          <button class="admin-btn" id="cheatClear">Wipe Upgrades/Gens</button>
+        </div>
+      </div>
+      <div class="admin-section">
+        <div class="admin-label">Spawn Distraction Minigame</div>
+        <div class="admin-grid">
+          <button class="admin-btn" data-dist="0">Doomscroll (Mash)</button>
+          <button class="admin-btn" data-dist="1">Snooze Trap (Timing)</button>
+          <button class="admin-btn" data-dist="2">Group Chat (Popups)</button>
+          <button class="admin-btn" data-dist="3">Junk Food (Hold)</button>
+          <button class="admin-btn" data-dist="4">Brain Fog (Sequence)</button>
+          <button class="admin-btn" data-dist="5">Fake Guru Ad (Popups)</button>
+          <button class="admin-btn" data-dist="6">Late Gaming (Mash)</button>
+          <button class="admin-btn" data-dist="7">Impulse Cart (Timing)</button>
+        </div>
+      </div>
+      <div class="admin-section" style="margin-bottom:0;">
+        <div class="admin-label">God Mode Toggles</div>
+        <div class="admin-grid">
+          <button class="admin-btn" id="cheatFlow">Infinite Flow: OFF</button>
+          <button class="admin-btn" id="cheatMult">100x Multiplier: OFF</button>
+          <button class="admin-btn" id="cheatAutoClick">Auto-Clicker: OFF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Distraction Minigame Overlay -->
+  <div id="distractionBox">
+    <div class="d-card">
+      <div class="d-top">
+        <span class="d-tag">⚠️ Distraction Alert</span>
+        <span class="d-reward-pill mono" id="dReward">+0 HUSS</span>
+        <span class="d-timer mono" id="dTimer">9.0s</span>
+      </div>
+      <div class="d-timer-track">
+        <div class="d-timer-fill" id="dTimerFill"></div>
+      </div>
+      <div>
+        <div class="d-title" id="dTitle">Title</div>
+        <div class="d-desc" id="dDesc">Description</div>
+      </div>
+      <div class="mg-stage" id="mgStage"></div>
+    </div>
+  </div>
+
+  <div id="toast">Saved</div>
+ 
+  <audio id="sfxAudio" src="huss-huss-huss.mp3" preload="auto"></audio>
+  <input type="file" id="audioFile" accept="audio/*" hidden>
+
+  <script>
+    'use strict';
+
+    // ==========================================
+    // DATA & CONFIG
+    // ==========================================
+    const SAVE_KEY = 'huss_sim_v3';
+   
+    const RANKS = [
+      { name: 'Doomscroller', min: 0 },
+      { name: 'Early Riser', min: 100 },
+      { name: 'Gym Regular', min: 1000 },
+      { name: 'Side Hustler', min: 10000 },
+      { name: 'Monk Mode Initiate', min: 75000 },
+      { name: 'Founder Mindset', min: 500000 },
+      { name: '1% Operator', min: 3500000 },
+      { name: 'Apex Husser', min: 25000000 },
+      { name: 'Transcendent Titan', min: 250000000 }
+    ];
+
+    const GENS = [
+      { id: 'calisthenics', name: 'Calisthenics', icon: '💪', baseCost: 15, baseHps: 0.6, mult: 1.15, desc: 'Drop and give 20 pushups between tasks.' },
+      { id: 'journal', name: 'Stoic Journal', icon: '📓', baseCost: 65, baseHps: 2.4, mult: 1.15, desc: 'Write down 3 non-negotiable targets every dawn.' },
+      { id: 'meal_prep', name: 'Meal Prep', icon: '🥩', baseCost: 240, baseHps: 9, mult: 1.15, desc: '42 glass containers of chicken and rice.' },
+      { id: 'ice_bath', name: '5 AM Ice Bath', icon: '🧊', baseCost: 1050, baseHps: 36, mult: 1.15, desc: 'Sub-zero water at sunrise.' },
+      { id: 'home_gym', name: 'Garage Iron Gym', icon: '🏋️', baseCost: 4600, baseHps: 145, mult: 1.15, desc: 'Zero commute. Pure clanging iron at midnight.' },
+      { id: 'business', name: 'Make a Business', icon: '💼', baseCost: 20000, baseHps: 600, mult: 1.15, desc: 'Register an LLC and start printing value.' },
+      { id: 'podcast', name: 'Mindset Podcast', icon: '🎙️', baseCost: 90000, baseHps: 2500, mult: 1.15, desc: 'Record 4-hour deep dives with high-agency founders.' },
+      { id: 'ai', name: 'AI SaaS Startup', icon: '🚀', baseCost: 410000, baseHps: 10500, mult: 1.15, desc: 'Ship features at 2 AM on pure espresso.' },
+      { id: 'real_estate', name: 'Cash-Flow Duplexes', icon: '🏢', baseCost: 1900000, baseHps: 44000, mult: 1.15, desc: 'Collect passive rent checks on the first of every month.' },
+      { id: 'pe', name: 'Private Equity', icon: '🏛️', baseCost: 8800000, baseHps: 185000, mult: 1.15, desc: 'Acquire cash-flowing boring assets.' },
+      { id: 'bio_clinic', name: 'Longevity Bio-Lab', icon: '🧬', baseCost: 42000000, baseHps: 790000, mult: 1.15, desc: 'Custom peptides, VO2 max testing, and cellular repair.' },
+      { id: 'hedge_fund', name: 'Quant Hedge Fund', icon: '📈', baseCost: 200000000, baseHps: 3400000, mult: 1.15, desc: 'Algorithmic arbitrage printing alpha every millisecond.' },
+      { id: 'media_empire', name: 'Global Media Network', icon: '📡', baseCost: 980000000, baseHps: 15000000, mult: 1.15, desc: 'Own the attention economy across every continent.' },
+      { id: 'robotics', name: 'Humanoid Workforce', icon: '🤖', baseCost: 5000000000, baseHps: 66000000, mult: 1.15, desc: 'Ten thousand tireless androids executing SOPs 24/7.' },
+      { id: 'data_center', name: 'Nuclear AI Datacenter', icon: '⚛️', baseCost: 26000000000, baseHps: 295000000, mult: 1.15, desc: 'Dedicated SMR reactor powering sovereign compute.' },
+      { id: 'orbital_foundry', name: 'Orbital Zero-G Foundry', icon: '🛰️', baseCost: 140000000000, baseHps: 1350000000, mult: 1.15, desc: 'Manufacture flawless crystals in low Earth orbit.' },
+      { id: 'asteroid_mining', name: 'Asteroid Belt Rig', icon: '☄️', baseCost: 780000000000, baseHps: 6400000000, mult: 1.15, desc: 'Harvest trillion-dollar platinum cores from deep space.' },
+      { id: 'dyson_swarm', name: 'Dyson Energy Swarm', icon: '☀️', baseCost: 4500000000000, baseHps: 31000000000, mult: 1.15, desc: 'Harness 100% of solar output to fuel eternal growth.' },
+      { id: 'chronos_vault', name: 'Time-Dilation Engine', icon: '⏳', baseCost: 28000000000000, baseHps: 155000000000, mult: 1.15, desc: 'Compress 10 years of deep work into a single afternoon.' },
+      { id: 'multiverse_hq', name: 'Multiverse Holding Corp', icon: '🌌', baseCost: 180000000000000, baseHps: 800000000000, mult: 1.15, desc: 'Acquire winning versions of yourself across infinite timelines.' }
+    ];
+
+    const UPGS = [
+      // Tier 1: Foundation & Habits
+      { id: 'cold_showers', name: 'Cold Showers', icon: '🚿', cost: 50, effect: '2x Click', desc: 'Instant dopamine baseline reset.', type: 'click', mult: 2 },
+      { id: 'make_bed', name: 'Make Your Bed', icon: '🛏️', cost: 120, effect: '2x Calisthenics', desc: 'Win the first 60 seconds of the morning.', type: 'gen', target: 'calisthenics', mult: 2 },
+      { id: 'fountain_pen', name: 'Brass Fountain Pen', icon: '✒️', cost: 240, effect: '2x Stoic Journal', desc: 'Heavy ink flows smoothly onto thick cotton paper.', type: 'gen', target: 'journal', mult: 2 },
+      { id: 'del_tiktok', name: 'Delete TikTok', icon: '📵', cost: 450, effect: '2x Click', desc: 'Reclaim 4 hours of daily focus.', type: 'click', mult: 2 },
+      { id: 'gallon_water', name: '1-Gallon Jug', icon: '💧', cost: 900, effect: '2x Meal Prep', desc: 'Hydration locked in from dawn till dusk.', type: 'gen', target: 'meal_prep', mult: 2 },
+      { id: 'prog_overload', name: 'Progressive Overload', icon: '💪', cost: 1800, effect: '2x Calisthenics', desc: 'Track every rep. Never miss a Monday.', type: 'gen', target: 'calisthenics', mult: 2 },
+      { id: 'blue_blockers', name: 'Blue-Light Blockers', icon: '🕶️', cost: 3400, effect: '+25% All HUSS', desc: 'Protect melatonin for elite REM recovery.', type: 'global', mult: 1.25 },
+      { id: 'dopa_detox', name: 'Dopamine Detox', icon: '🧘', cost: 6500, effect: '+50% All HUSS', desc: 'Stare at a wall until spreadsheets feel fun.', type: 'global', mult: 1.5 },
+
+      // Tier 2: Discipline & Deep Work
+      { id: 'electrolytes', name: 'Pink Salt & Electrolytes', icon: '⚡', cost: 11000, effect: '2x Ice Bath', desc: 'Zero brain fog during morning plunges.', type: 'gen', target: 'ice_bath', mult: 2 },
+      { id: 'chalk_block', name: 'Magnesium Lifting Chalk', icon: '🧱', cost: 20000, effect: '2x Garage Gym', desc: 'Grip strength locked in for heavy deadlifts.', type: 'gen', target: 'home_gym', mult: 2 },
+      { id: 'monk_mode', name: 'Monk Mode', icon: '🕯️', cost: 36000, effect: '2.5x Click', desc: 'Zero nights out. 90 days of execution.', type: 'click', mult: 2.5 },
+      { id: 'pomodoro', name: '90-Min Deep Work', icon: '⏱️', cost: 65000, effect: '2x Meal Prep', desc: 'Phone in another room. Pure tunnel vision.', type: 'gen', target: 'meal_prep', mult: 2 },
+      { id: 'vert_int', name: 'Vertical Integration', icon: '📊', cost: 115000, effect: '2x Business', desc: 'Own the supply chain and distribution.', type: 'gen', target: 'business', mult: 2 },
+      { id: 'no_snooze', name: 'No-Snooze Protocol', icon: '⏰', cost: 210000, effect: '2x Ice Bath', desc: 'Feet hit the floor on the first chime.', type: 'gen', target: 'ice_bath', mult: 2 },
+      { id: 'shure_mic', name: 'Studio Condenser Mic', icon: '🎧', cost: 380000, effect: '2x Mindset Podcast', desc: 'Crisp broadcast vocal presence on every episode.', type: 'gen', target: 'podcast', mult: 2 },
+      { id: '4am', name: '4 AM Wake-Up', icon: '🌅', cost: 680000, effect: '2x All HUSS', desc: 'Finish the workday before others wake up.', type: 'global', mult: 2 },
+
+      // Tier 3: Scale & Leverage
+      { id: 'whiteboard', name: 'War-Room Whiteboard', icon: '📋', cost: 1200000, effect: '2x Business', desc: 'Map every bottleneck and revenue lever.', type: 'gen', target: 'business', mult: 2 },
+      { id: 'gray_phone', name: 'Grayscale Screen', icon: '📱', cost: 2200000, effect: '3x Click', desc: 'Make your phone look like a boring calculator.', type: 'click', mult: 3 },
+      { id: 'clean_bulk', name: '200g Protein Macros', icon: '🥩', cost: 4000000, effect: '3x Calisthenics', desc: 'Fuel every muscle fiber with precision.', type: 'gen', target: 'calisthenics', mult: 3 },
+      { id: 'brrrr_method', name: 'BRRRR Equity Loop', icon: '🔑', cost: 7500000, effect: '2x Duplexes', desc: 'Refinance appreciation into the next property.', type: 'gen', target: 'real_estate', mult: 2 },
+      { id: 'ascended', name: 'Ascended Grindset', icon: '👑', cost: 14000000, effect: '2.5x All HUSS', desc: 'Success signs a lease on your calendar.', type: 'global', mult: 2.5 },
+      { id: 'gpu_cluster', name: 'H100 GPU Cluster', icon: '🖥️', cost: 26000000, effect: '2x AI SaaS', desc: 'Train proprietary models while you sleep.', type: 'gen', target: 'ai', mult: 2 },
+      { id: 'espresso_iv', name: 'Double Espresso Drip', icon: '☕', cost: 48000000, effect: '+5% HPS/Click', desc: 'Every click channels 5% of passive output.', type: 'cps_click', mult: 0.05 },
+      { id: 'sauna_contrast', name: 'Sauna + Plunge Contrast', icon: '🔥', cost: 90000000, effect: '3x Ice Bath', desc: '200°F heat straight into 34°F glacial water.', type: 'gen', target: 'ice_bath', mult: 3 },
+
+      // Tier 4: Institutional Empire
+      { id: 'hyperbaric', name: 'Hyperbaric O2 Chamber', icon: '🫧', cost: 175000000, effect: '2x Bio-Lab', desc: 'Pressurized oxygen recovery at 2.4 ATA.', type: 'gen', target: 'bio_clinic', mult: 2 },
+      { id: 'holding_co', name: 'Offshore Holding Co.', icon: '🏦', cost: 340000000, effect: '2x Private Equity', desc: 'Tax-advantaged compounding architecture.', type: 'gen', target: 'pe', mult: 2 },
+      { id: 'fiber_optic', name: 'Sub-Millisecond Fiber', icon: '🔌', cost: 680000000, effect: '2x Quant Fund', desc: 'Direct microwave link to Wall Street matching engines.', type: 'gen', target: 'hedge_fund', mult: 2 },
+      { id: 'automate_ops', name: 'SOPs & Automation', icon: '⚙️', cost: 1350000000, effect: '3x AI SaaS', desc: 'Replace manual busywork with autonomous pipelines.', type: 'gen', target: 'ai', mult: 3 },
+      { id: 'zero_inbox', name: 'Inbox Zero Discipline', icon: '📥', cost: 2700000000, effect: '2x All HUSS', desc: 'Zero open loops draining mental RAM.', type: 'global', mult: 2 },
+      { id: 'viral_clips', name: '24/7 Clipping Farm', icon: '🎬', cost: 5400000000, effect: '2x Media Network', desc: 'Dominate every feed in 14 languages simultaneously.', type: 'gen', target: 'media_empire', mult: 2 },
+      { id: 'lbo_leverage', name: 'Leveraged Buyouts', icon: '💹', cost: 11000000000, effect: '3x Private Equity', desc: 'Acquire cash-flowing enterprises at massive scale.', type: 'gen', target: 'pe', mult: 3 },
+      { id: 'titanium_servo', name: 'Titanium Actuator Fleet', icon: '🦾', cost: 22000000000, effect: '2x Robotics', desc: 'Zero-fatigue hydraulic precision on every assembly line.', type: 'gen', target: 'robotics', mult: 2 },
+
+      // Tier 5: Planetary & Orbital Scale
+      { id: 'biohack_lab', name: 'Bloodwork & Biohacking', icon: '🧪', cost: 46000000000, effect: '3x Meal Prep', desc: 'Optimize every biomarker to peak human output.', type: 'gen', target: 'meal_prep', mult: 3 },
+      { id: 'smr_reactor', name: 'Modular Thorium Core', icon: '☢️', cost: 95000000000, effect: '2x AI Datacenter', desc: 'Clean gigawatt baseload power with zero downtime.', type: 'gen', target: 'data_center', mult: 2 },
+      { id: 'asymmetric_bet', name: 'Asymmetric Bets', icon: '🎯', cost: 200000000000, effect: '3x Business', desc: 'Capped downside, uncapped exponential upside.', type: 'gen', target: 'business', mult: 3 },
+      { id: 'space_elevator', name: 'Carbon Tether Elevator', icon: '🏗️', cost: 450000000000, effect: '3x Orbital Foundry', desc: 'Lift megatons to orbit at a fraction of rocket cost.', type: 'gen', target: 'orbital_foundry', mult: 3 },
+      { id: 'quantum_focus', name: 'Hyper-Focus Tunnel', icon: '🌀', cost: 1000000000000, effect: '+10% HPS/Click', desc: 'Each click unleashes 10% of total empire HPS.', type: 'cps_click', mult: 0.10 },
+      { id: 'plasma_drill', name: 'Plasma Core Excavator', icon: '🔦', cost: 2400000000000, effect: '3x Asteroid Rig', desc: 'Slice through iron-nickel asteroids like warm butter.', type: 'gen', target: 'asteroid_mining', mult: 3 },
+      { id: 'agi_agents', name: 'Autonomous Agent Swarm', icon: '🧠', cost: 5800000000000, effect: '4x AI SaaS', desc: 'Ten million digital workers shipping 24/7.', type: 'gen', target: 'ai', mult: 4 },
+      { id: 'photonic_mirror', name: 'Solar Collector Array', icon: '🪞', cost: 14000000000000, effect: '3x Dyson Swarm', desc: 'Focus raw stellar luminosity directly into compute.', type: 'gen', target: 'dyson_swarm', mult: 3 },
+
+      // Tier 6: Cosmic & Transcendent Titan
+      { id: 'sovereign_fund', name: 'Sovereign Wealth Fund', icon: '🌐', cost: 35000000000000, effect: '4x Private Equity', desc: 'Capital allocation on a galactic macro scale.', type: 'gen', target: 'pe', mult: 4 },
+      { id: 'tachyon_clock', name: 'Tachyon Synchronizer', icon: '🧭', cost: 90000000000000, effect: '3x Time Engine', desc: 'Harvest compound interest from tomorrow before today ends.', type: 'gen', target: 'chronos_vault', mult: 3 },
+      { id: 'sleep_poly', name: 'Polyphasic Power Naps', icon: '🔋', cost: 240000000000000, effect: '3x All HUSS', desc: '23.5 hours of peak cognitive output every day.', type: 'global', mult: 3 },
+      { id: 'omni_synergy', name: 'Cross-Timeline Leverage', icon: '♾️', cost: 650000000000000, effect: '4x Multiverse Corp', desc: 'Pool intellectual property across a billion parallel worlds.', type: 'gen', target: 'multiverse_hq', mult: 4 },
+      { id: 'time_dilation', name: '25-Hour Day Mastery', icon: '⌚', cost: 1800000000000000, effect: '4x Click', desc: 'Bend spacetime through ruthless prioritization.', type: 'click', mult: 4 },
+      { id: 'click_resonance', name: 'Kinetic Feedback Loop', icon: '💥', cost: 5000000000000000, effect: '+15% HPS/Click', desc: 'Every click detonates 15% of total cosmic HPS.', type: 'cps_click', mult: 0.15 },
+      { id: 'omega_lockin', name: 'Omega Lock-In Singularity', icon: '💎', cost: 15000000000000000, effect: '5x All HUSS', desc: 'You have become pure, unstoppable momentum.', type: 'global', mult: 5 },
+      { id: 'zenith_transcend', name: 'Zenith Lock-In Apotheosis', icon: '🌟', cost: 50000000000000000, effect: '10x All HUSS', desc: 'The universe itself locks in to match your work ethic.', type: 'global', mult: 10 }
+    ];
+
+    const ADMIN_HASH = '70bc6231e7c1607494c89a2a0b97cadbe9fca90dde7607e460dd0f24b7899104';
+
+    const HEADLINES = [
+      '📰 News: Local man deletes TikTok, accidentally reads 4 books in one weekend.',
+      '📰 Breaking: 4:00 AM alarm clock files restraining order against relentless husser.',
+      '📰 Market Watch: Cold shower futures surge 420% as discipline hits all-time highs.',
+      '📰 Science: Researchers confirm chicken, broccoli, and rice unlock 4th dimension of focus.',
+      '📰 Alert: Group chat messages left on "Delivered" for 19 consecutive days.',
+      '📰 Report: Grayscale phone screen causes screen time to plummet to 4 minutes a day.',
+      '📰 Study: Writing 3 non-negotiable goals at dawn increases aura density by 300%.',
+      '📰 Global: Autonomous agent swarm finishes quarterly roadmap before breakfast.'
+    ];
+
+    const DISTRACTIONS = [
+      { title: 'Infinite Doomscroll Feed', desc: 'Algorithm trying to trap you in 3-hour short-form video loop!', game: 'mash', duration: 8.5, target: 16 },
+      { title: '5 More Minutes Snooze Trap', desc: 'Hit the green wake-up window before your morning routine collapses!', game: 'timing', duration: 9.0 },
+      { title: 'Chaotic Group Chat Ping Storm', desc: 'Swat away all 5 incoming distraction notifications!', game: 'popups', duration: 9.5, count: 5 },
+      { title: 'Late-Night Junk Food Craving', desc: 'Hold strong to lock the pantry and protect your macros!', game: 'hold', duration: 8.5, holdReq: 2.1 },
+      { title: 'Context-Switch Brain Fog', desc: 'Re-align your neural focus sequence from 1 to 4!', game: 'sequence', duration: 9.5 },
+      { title: 'Fake "Get Rich Quick" Guru Ad', desc: 'Close all 5 popups promising secret shortcuts without work!', game: 'popups', duration: 9.0, count: 5 },
+      { title: '"Just One More Match" Lobby', desc: 'Mash the power button to shut down the console and sleep on time!', game: 'mash', duration: 8.5, target: 18 },
+      { title: '3 AM Impulse Cart Checkout', desc: 'Stop the needle in the discipline zone to cancel useless spending!', game: 'timing', duration: 8.5 }
+    ];
+
+    // ==========================================
+    // GAME STATE & DOM CACHE
+    // ==========================================
+    const D = (id) => document.getElementById(id);
+
+    const state = {
+      name: '',
+      h: 0,
+      th: 0,
+      clicks: 0,
+      gens: {},
+      upgs: {}
+    };
+
+    const flow = {
+      meter: 0,
+      active: false,
+      timer: 0,
+      maxTimer: 12
+    };
+
+    const admin = {
+      unlocked: false,
+      flow: false,
+      mult: false,
+      auto: false
+    };
+
+    const dist = {
+      active: false,
+      cooldown: 28,
+      timer: 0,
+      maxTimer: 9,
+      type: null,
+      reward: 0,
+      mg: {}
+    };
+
+    const UI = {
+      headerTag: D('headerTag'),
+      nameInput: D('nameInput'),
+      adminTriggerBtn: D('adminTriggerBtn'),
+      loadAudioBtn: D('loadAudioBtn'),
+      sfxBtn: D('sfxBtn'),
+      saveBtn: D('saveBtn'),
+      resetBtn: D('resetBtn'),
+      arenaPanel: D('arenaPanel'),
+      bgCanvas: D('bgCanvas'),
+      fgCanvas: D('fgCanvas'),
+      newsTicker: D('newsTicker'),
+      rankLabel: D('rankLabel'),
+      rankTitle: D('rankTitle'),
+      rankFill: D('rankFill'),
+      totalHussText: D('totalHussText'),
+      nextRankText: D('nextRankText'),
+      hussAmount: D('hussAmount'),
+      hpsAmount: D('hpsAmount'),
+      hpcAmount: D('hpcAmount'),
+      lockInBtn: D('lockInBtn'),
+      btnSub: D('btnSub'),
+      flowTitle: D('flowTitle'),
+      flowStatus: D('flowStatus'),
+      flowFill: D('flowFill'),
+      audioPill: D('audioPill'),
+      upgCount: D('upgCount'),
+      upgInspector: D('upgInspector'),
+      upgList: D('upgList'),
+      genCount: D('genCount'),
+      genList: D('genList'),
+      resetModal: D('resetModal'),
+      cancelResetBtn: D('cancelResetBtn'),
+      confirmResetBtn: D('confirmResetBtn'),
+      adminModal: D('adminModal'),
+      closeAdminBtn: D('closeAdminBtn'),
+      distractionBox: D('distractionBox'),
+      dReward: D('dReward'),
+      dTimer: D('dTimer'),
+      dTimerFill: D('dTimerFill'),
+      dTitle: D('dTitle'),
+      dDesc: D('dDesc'),
+      mgStage: D('mgStage'),
+      toast: D('toast'),
+      sfxAudio: D('sfxAudio'),
+      audioFile: D('audioFile')
+    };
+
+    const bgCtx = UI.bgCanvas.getContext('2d');
+    const fgCtx = UI.fgCanvas.getContext('2d');
+    const particles = [];
+    const bursts = [];
+    let fxTime = 0;
+
+    // ==========================================
+    // SHA-256 HASHING (WEB CRYPTO + PURE JS FALLBACK)
+    // ==========================================
+    function sha256Fallback(ascii) {
+      function rightRotate(value, amount) {
+        return (value >>> amount) | (value << (32 - amount));
+      }
+      const mathPow = Math.pow;
+      const maxWord = mathPow(2, 32);
+      let result = '';
+      const words = [];
+      const asciiBitLength = ascii.length * 8;
+      const hash = [];
+      const k = [];
+      let primeCounter = 0;
+      const isComposite = {};
+
+      for (let candidate = 2; primeCounter < 64; candidate++) {
+        if (!isComposite[candidate]) {
+          for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+          hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+          k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+        }
+      }
+
+      ascii += '\x80';
+      while ((ascii.length % 64) - 56) ascii += '\x00';
+      for (let i = 0; i < ascii.length; i++) {
+        const j = ascii.charCodeAt(i);
+        words[i >> 2] |= j << (((3 - i) % 4) * 8);
+      }
+      words[words.length] = (asciiBitLength / maxWord) | 0;
+      words[words.length] = asciiBitLength;
+
+      for (let j = 0; j < words.length; ) {
+        const w = words.slice(j, (j += 16));
+        const oldHash = hash.slice(0);
+        for (let i = 0; i < 64; i++) {
+          const w15 = w[i - 15], w2 = w[i - 2];
+          const a = hash[0], e = hash[4];
+          const temp1 =
+            hash[7] +
+            (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
+            ((e & hash[5]) ^ (~e & hash[6])) +
+            k[i] +
+            (w[i] =
+              i < 16
+                ? w[i]
+                : (w[i - 16] +
+                    (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
+                    w[i - 7] +
+                    (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) |
+                  0);
+          const temp2 =
+            (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
+            ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash.unshift((temp1 + temp2) | 0);
+          hash[4] = (hash[4] + temp1) | 0;
+          hash.pop();
+        }
+        for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+
+      for (let i = 0; i < 8; i++) {
+        for (let j = 3; j + 1; j--) {
+          const b = (hash[i] >> (j * 8)) & 255;
+          result += (b < 16 ? '0' : '') + b.toString(16);
+        }
+      }
+      return result;
+    }
+
+    async function sha256Hex(str) {
+      try {
+        if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+          const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+          return Array.from(new Uint8Array(buf))
+            .map((b) => b.toString(16).padStart(2, '0'))
+            .join('');
+        }
+      } catch (e) {}
+      return sha256Fallback(str);
+    }
+
+    async function verifyAdminUsername(rawName, notify = false) {
+      const clean = (rawName || '').trim().toLowerCase();
+      const idCard = UI.nameInput.closest('.id-card');
+      if (!clean) {
+        admin.unlocked = false;
+        UI.adminTriggerBtn.classList.remove('visible');
+        if (idCard) idCard.classList.remove('admin-unlocked');
+        return;
+      }
+      const digest = await sha256Hex(clean);
+      const matched = digest === ADMIN_HASH;
+      const wasUnlocked = admin.unlocked;
+      admin.unlocked = matched;
+
+      UI.adminTriggerBtn.classList.toggle('visible', matched);
+      if (idCard) idCard.classList.toggle('admin-unlocked', matched);
+
+      if (matched && !wasUnlocked && notify) {
+        playBuySfx();
+        showToast('⚡ Admin Panel Unlocked! Check above Flow State.');
+      }
+    }
+
+    // ==========================================
+    // FORMATTING & MATH HELPERS
+    // ==========================================
+    const SUFFIXES = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc', 'Ud', 'Dd', 'Td'];
+    function fmt(n) {
+      if (!isFinite(n) || n < 0) return '0';
+      if (n < 1000) return n >= 100 ? Math.floor(n).toLocaleString() : (n % 1 === 0 ? n.toString() : n.toFixed(1));
+      let tier = Math.min(SUFFIXES.length - 1, Math.floor(Math.log10(n) / 3));
+      let scaled = n / Math.pow(1000, tier);
+      if (scaled >= 999.95 && tier < SUFFIXES.length - 1) {
+        tier++;
+        scaled /= 1000;
+      }
+      return scaled.toFixed(scaled < 10 ? 2 : scaled < 100 ? 1 : 0) + SUFFIXES[tier];
+    }
+
+    function getCost(gen) {
+      const owned = state.gens[gen.id] || 0;
+      return Math.floor(gen.baseCost * Math.pow(gen.mult, owned));
+    }
+
+    function getGlobalMult() {
+      let m = 1;
+      for (const u of UPGS) {
+        if (state.upgs[u.id] && u.type === 'global') m *= u.mult;
+      }
+      if (flow.active) m *= 2.5;
+      if (admin.mult) m *= 100;
+      return m;
+    }
+
+    function getGenMult(genId) {
+      let m = 1;
+      for (const u of UPGS) {
+        if (state.upgs[u.id] && u.type === 'gen' && u.target === genId) m *= u.mult;
+      }
+      return m;
+    }
+
+    function getHPS() {
+      let base = 0;
+      for (const g of GENS) {
+        const owned = state.gens[g.id] || 0;
+        if (owned > 0) base += g.baseHps * owned * getGenMult(g.id);
+      }
+      return base * getGlobalMult();
+    }
+
+    function getHPC() {
+      let base = 1;
+      for (const u of UPGS) {
+        if (state.upgs[u.id] && u.type === 'click') base *= u.mult;
+      }
+      let total = base * getGlobalMult();
+      const hps = getHPS();
+      for (const u of UPGS) {
+        if (state.upgs[u.id] && u.type === 'cps_click') total += hps * u.mult;
+      }
+      return Math.max(1, total);
+    }
+
+    // ==========================================
+    // AUDIO ENGINE (WEB AUDIO SYNTH + CUSTOM MP3)
+    // ==========================================
+    let sfxEnabled = true;
+    let audioCtx = null;
+    let customAudioLoaded = false;
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTone(freq, type = 'sine', dur = 0.09, gainVal = 0.08, slideTo = null) {
+      if (!sfxEnabled) return;
+      try {
+        ensureAudioCtx();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + dur);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function playClickSfx() {
+      if (!sfxEnabled) return;
+      if (customAudioLoaded && UI.sfxAudio.src) {
+        try {
+          const clone = UI.sfxAudio.cloneNode();
+          clone.volume = 0.45;
+          clone.play().catch(() => {});
+          return;
+        } catch (e) {}
+      }
+      playTone(flow.active ? 520 : 320, 'triangle', 0.075, 0.09, flow.active ? 780 : 480);
+    }
+
+    function playBuySfx() {
+      playTone(440, 'sine', 0.08, 0.08, 660);
+      setTimeout(() => playTone(660, 'sine', 0.11, 0.08, 880), 55);
+    }
+
+    UI.sfxAudio.addEventListener('error', () => {
+      customAudioLoaded = false;
+      UI.audioPill.classList.remove('hidden');
+    });
+    UI.sfxAudio.addEventListener('canplaythrough', () => {
+      customAudioLoaded = true;
+      UI.audioPill.classList.add('hidden');
+    });
+
+    function openAudioPicker() {
+      UI.audioFile.click();
+    }
+    UI.loadAudioBtn.addEventListener('click', openAudioPicker);
+    UI.audioPill.addEventListener('click', openAudioPicker);
+    UI.audioFile.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      UI.sfxAudio.src = url;
+      customAudioLoaded = true;
+      UI.audioPill.classList.add('hidden');
+      showToast(`🎵 Loaded: ${file.name}`);
+      playClickSfx();
+    });
+
+    UI.sfxBtn.addEventListener('click', () => {
+      sfxEnabled = !sfxEnabled;
+      UI.sfxBtn.classList.toggle('active', sfxEnabled);
+      UI.sfxBtn.textContent = sfxEnabled ? '🔊 SFX' : '🔇 Muted';
+      if (sfxEnabled) playBuySfx();
+    });
+
+    // ==========================================
+    // UI FEEDBACK (TOASTS & FLOATING NUMBERS)
+    // ==========================================
+    let toastTimer = null;
+    function showToast(msg) {
+      UI.toast.textContent = msg;
+      UI.toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => UI.toast.classList.remove('show'), 2300);
+    }
+
+    function spawnFloat(x, y, text, isGold = false) {
+      const el = document.createElement('div');
+      el.className = 'float-text' + (isGold ? ' gold' : '');
+      el.textContent = text;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 820);
+    }
+
+    // ==========================================
+    // STORE DOM CONSTRUCTION & INTERACTION
+    // ==========================================
+    const upgEls = {};
+    const genEls = {};
+
+    function updateInspector(u) {
+      if (!u) return;
+      const owned = !!state.upgs[u.id];
+      const statusText = owned
+        ? '<span style="color:var(--gold-bright);font-weight:800;">UNLOCKED</span>'
+        : `<span class="mono">${fmt(u.cost)} HUSS</span>`;
+      UI.upgInspector.innerHTML = `${u.icon} <strong>${u.name}</strong> · <span class="insp-eff">${u.effect}</span> · ${statusText} — <em>${u.desc}</em>`;
+    }
+
+    function buildStoreDOM() {
+      UI.upgList.innerHTML = '';
+      for (const u of UPGS) {
+        const tile = document.createElement('div');
+        tile.className = 'upg-tile locked';
+        tile.innerHTML = `
+          <span class="tile-icon">${u.icon}</span>
+          <span class="tile-cost mono">${fmt(u.cost)}</span>
+        `;
+        tile.addEventListener('mouseenter', () => updateInspector(u));
+        tile.addEventListener('click', () => {
+          updateInspector(u);
+          buyUpgrade(u);
+        });
+        UI.upgList.appendChild(tile);
+        upgEls[u.id] = {
+          tile,
+          cost: tile.querySelector('.tile-cost'),
+          lastState: ''
+        };
+      }
+
+      UI.genList.innerHTML = '';
+      for (const g of GENS) {
+        const card = document.createElement('div');
+        card.className = 'item-card locked';
+        card.innerHTML = `
+          <div class="item-icon">${g.icon}</div>
+          <div class="item-info">
+            <div class="item-header">
+              <span class="item-name">${g.name}</span>
+              <span class="item-effect mono">+${fmt(g.baseHps)}/s</span>
+            </div>
+            <div class="item-cost-line">
+              <span class="mono gen-cost">${fmt(g.baseCost)} HUSS</span>
+            </div>
+            <div class="item-flavor">${g.desc}</div>
+          </div>
+          <div class="item-count mono gen-owned">0</div>
+        `;
+        card.addEventListener('click', () => buyGen(g));
+        UI.genList.appendChild(card);
+        genEls[g.id] = {
+          card,
+          cost: card.querySelector('.gen-cost'),
+          owned: card.querySelector('.gen-owned'),
+          effect: card.querySelector('.item-effect'),
+          lastAfford: null
+        };
+      }
+    }
+
+    function buyUpgrade(u) {
+      if (state.upgs[u.id]) return;
+      if (state.h < u.cost) {
+        showToast(`Need ${fmt(u.cost)} HUSS for ${u.name}`);
+        return;
+      }
+      state.h -= u.cost;
+      state.upgs[u.id] = true;
+      playBuySfx();
+      updateInspector(u);
+      spawnBurstRing('#fbbf24', 155, 4);
+      showToast(`🧠 Unlocked: ${u.name} (${u.effect})`);
+      updateUI();
+    }
+
+    function buyGen(g) {
+      const cost = getCost(g);
+      if (state.h < cost) {
+        showToast(`Need ${fmt(cost)} HUSS for ${g.name}`);
+        return;
+      }
+      state.h -= cost;
+      state.gens[g.id] = (state.gens[g.id] || 0) + 1;
+      playBuySfx();
+      spawnBurstRing('#34d399', 135, 3);
+      updateUI();
+    }
+
+    // ==========================================
+    // CLICKING & FLOW STATE OVERDRIVE
+    // ==========================================
+    function spawnBurstRing(color, maxR = 140, lw = 3) {
+      const rect = UI.arenaPanel.getBoundingClientRect();
+      const btnRect = UI.lockInBtn.getBoundingClientRect();
+      const cx = btnRect.left - rect.left + btnRect.width / 2;
+      const cy = btnRect.top - rect.top + btnRect.height / 2;
+      bursts.push({ t: 'ring', x: cx, y: cy, r: btnRect.width * 0.45, max: maxR, c: color, lw, a: 1 });
+    }
+
+    function spawnClickEffects() {
+      const rect = UI.arenaPanel.getBoundingClientRect();
+      const btnRect = UI.lockInBtn.getBoundingClientRect();
+      const cx = btnRect.left - rect.left + btnRect.width / 2;
+      const cy = btnRect.top - rect.top + btnRect.height / 2;
+
+      bursts.push({
+        t: 'ring',
+        x: cx,
+        y: cy,
+        r: btnRect.width * 0.48,
+        max: flow.active ? 190 : 145,
+        c: flow.active ? '#fbbf24' : '#34d399',
+        lw: flow.active ? 4 : 2.5,
+        a: 0.95
+      });
+
+      if (state.upgs.prog_overload || state.upgs.clean_bulk) {
+        bursts.push({ t: 'ring', x: cx, y: cy, r: btnRect.width * 0.42, max: 175, c: '#f87171', lw: 3, a: 0.85 });
+      }
+
+      if (state.upgs.cold_showers || (state.gens.ice_bath || 0) > 0) {
+        for (let i = 0; i < 4; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 90 + Math.random() * 90;
+          bursts.push({ t: 'shard', x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, c: '#38bdf8', a: 1 });
+        }
+      }
+
+      if (state.upgs.ascended || state.upgs.omega_lockin || state.upgs.zenith_transcend) {
+        for (let i = 0; i < 3; i++) {
+          bursts.push({ t: 'zap', x: cx, y: cy, ang: Math.random() * Math.PI * 2, c: i % 2 === 0 ? '#f472b6' : '#38bdf8', a: 1 });
+        }
+      }
+    }
+
+    function startFlow() {
+      flow.active = true;
+      flow.meter = 100;
+      flow.timer = flow.maxTimer;
+      document.body.classList.add('flow-active');
+      UI.btnSub.textContent = '2.5X OVERDRIVE';
+      playTone(523.25, 'triangle', 0.14, 0.12, 1046.5);
+      showToast('⚡ FLOW STATE OVERDRIVE ACTIVATED (2.5x HUSS)!');
+    }
+
+    function endFlow() {
+      flow.active = false;
+      flow.meter = 0;
+      flow.timer = 0;
+      document.body.classList.remove('flow-active');
+      UI.btnSub.textContent = 'CLICK TO HUSS';
+    }
+
+    function triggerLockIn(clientX, clientY, isManual = true) {
+      const gained = getHPC();
+      state.h += gained;
+      state.th += gained;
+      state.clicks++;
+
+      if (isManual) {
+        playClickSfx();
+        spawnClickEffects();
+
+        const btnRect = UI.lockInBtn.getBoundingClientRect();
+        const hasCoords = typeof clientX === 'number' && typeof clientY === 'number' && (clientX > 0 || clientY > 0);
+        const fx = hasCoords ? clientX : (btnRect.left + btnRect.width / 2 + (Math.random() - 0.5) * 60);
+        const fy = hasCoords ? clientY : (btnRect.top + btnRect.height / 2 + (Math.random() - 0.5) * 40);
+        spawnFloat(fx, fy, `+${fmt(gained)}`, flow.active);
+
+        if (!flow.active) {
+          flow.meter = Math.min(100, flow.meter + 5.5);
+          if (flow.meter >= 100) startFlow();
+        }
+      }
+    }
+
+    UI.lockInBtn.addEventListener('click', (e) => {
+      UI.lockInBtn.blur();
+      triggerLockIn(e.clientX, e.clientY, true);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && document.activeElement !== UI.nameInput) {
+        if (UI.resetModal.classList.contains('active') || UI.adminModal.classList.contains('active')) return;
+        if (dist.active) {
+          e.preventDefault();
+          if (dist.type.game === 'mash') {
+            const btn = D('mgMashBtn');
+            if (btn) btn.click();
+          } else if (dist.type.game === 'timing') {
+            const btn = D('mgStopBtn');
+            if (btn) btn.click();
+          } else if (dist.type.game === 'hold') {
+            dist.mg.holding = true;
+          }
+          return;
+        }
+        e.preventDefault();
+        UI.lockInBtn.classList.add('clicked');
+        triggerLockIn(null, null, true);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space') {
+        UI.lockInBtn.classList.remove('clicked');
+        if (dist.active && dist.type && dist.type.game === 'hold') {
+          dist.mg.holding = false;
+        }
+      }
+    });
+
+    // ==========================================
+    // INTERACTIVE DISTRACTION MINIGAMES
+    // ==========================================
+    function calcDistractionReward() {
+      const hps = getHPS();
+      const basePool = Math.max(25, state.th * 0.12, state.h * 0.15, hps * 22);
+      return Math.floor(basePool);
+    }
+
+    function spawnDistraction(forcedIndex = null) {
+      if (dist.active) return;
+      const idx = forcedIndex !== null ? forcedIndex : Math.floor(Math.random() * DISTRACTIONS.length);
+      const chosen = DISTRACTIONS[idx] || DISTRACTIONS[0];
+      dist.active = true;
+      dist.type = chosen;
+      dist.maxTimer = chosen.duration || 9.0;
+      dist.timer = dist.maxTimer;
+      dist.reward = calcDistractionReward();
+      dist.mg = {};
+
+      UI.dTitle.textContent = chosen.title;
+      UI.dDesc.textContent = chosen.desc;
+      UI.dReward.textContent = `+${fmt(dist.reward)} HUSS`;
+      UI.dTimer.textContent = `${dist.timer.toFixed(1)}s`;
+      UI.dTimerFill.style.width = '100%';
+      UI.mgStage.innerHTML = '';
+
+      if (chosen.game === 'mash') {
+        dist.mg.clicks = 0;
+        dist.mg.target = chosen.target || 16;
+        UI.mgStage.innerHTML = `
+          <div class="mg-hint">Mash Button or Spacebar (${dist.mg.target}x)</div>
+          <div class="mg-bar-wrap"><div class="mg-bar-fill" id="mgMashFill"></div></div>
+          <button class="mg-action-btn" id="mgMashBtn">💪 RESIST DISTRACTION (0/${dist.mg.target})</button>
+        `;
+        D('mgMashBtn').addEventListener('click', () => {
+          if (!dist.active) return;
+          dist.mg.clicks++;
+          playTone(360 + dist.mg.clicks * 22, 'triangle', 0.05, 0.07);
+          const pct = Math.min(100, (dist.mg.clicks / dist.mg.target) * 100);
+          D('mgMashFill').style.width = `${pct}%`;
+          D('mgMashBtn').textContent = `💪 RESIST DISTRACTION (${dist.mg.clicks}/${dist.mg.target})`;
+          if (dist.mg.clicks >= dist.mg.target) resolveDistraction(true);
+        });
+      } else if (chosen.game === 'timing') {
+        dist.mg.pos = 10;
+        dist.mg.dir = 1;
+        dist.mg.speed = 1.65;
+        dist.mg.zoneStart = 34;
+        dist.mg.zoneWidth = 32;
+        UI.mgStage.innerHTML = `
+          <div class="mg-hint">Lock In Inside the Emerald Zone!</div>
+          <div class="mg-bar-wrap">
+            <div class="mg-target-zone" style="left:${dist.mg.zoneStart}%; width:${dist.mg.zoneWidth}%;"></div>
+            <div class="mg-needle" id="mgNeedle" style="left:10%;"></div>
+          </div>
+          <button class="mg-action-btn" id="mgStopBtn">🎯 LOCK IN NOW</button>
+        `;
+        D('mgStopBtn').addEventListener('click', () => {
+          if (!dist.active) return;
+          const hit = dist.mg.pos >= dist.mg.zoneStart && dist.mg.pos <= dist.mg.zoneStart + dist.mg.zoneWidth;
+          if (hit) {
+            resolveDistraction(true);
+          } else {
+            playTone(150, 'sawtooth', 0.14, 0.09);
+            dist.timer = Math.max(0.2, dist.timer - 1.5);
+            showToast('⚠️ Missed zone! -1.5s');
+          }
+        });
+      } else if (chosen.game === 'popups') {
+        const total = chosen.count || 5;
+        dist.mg.remaining = total;
+        const labels = ['📱 TikTok Alert', '💬 "wyd??"', '🎮 Squad Invite', '🍔 50% Off Fries', '🔥 Drama Thread', '📢 Clickbait'];
+        UI.mgStage.innerHTML = `<div class="mg-hint">Close All Popups (${total} Left)</div><div class="mg-popups-area" id="mgPopArea"></div>`;
+        const area = D('mgPopArea');
+        for (let i = 0; i < total; i++) {
+          const chip = document.createElement('button');
+          chip.className = 'mg-popup-chip';
+          chip.textContent = `✕ ${labels[i % labels.length]}`;
+          chip.style.left = `${6 + ((i * 19) % 58)}%`;
+          chip.style.top = `${8 + ((i * 27) % 68)}%`;
+          chip.addEventListener('click', () => {
+            if (!dist.active) return;
+            chip.remove();
+            dist.mg.remaining--;
+            playTone(540, 'sine', 0.06, 0.08);
+            const hint = UI.mgStage.querySelector('.mg-hint');
+            if (hint) hint.textContent = `Close All Popups (${dist.mg.remaining} Left)`;
+            if (dist.mg.remaining <= 0) resolveDistraction(true);
+          });
+          area.appendChild(chip);
+        }
+      } else if (chosen.game === 'hold') {
+        dist.mg.holding = false;
+        dist.mg.held = 0;
+        dist.mg.req = chosen.holdReq || 2.1;
+        UI.mgStage.innerHTML = `
+          <div class="mg-hint">Press & Hold Button (or Spacebar) to Resist</div>
+          <div class="mg-bar-wrap"><div class="mg-bar-fill" id="mgHoldFill"></div></div>
+          <button class="mg-action-btn" id="mgHoldBtn">🛡️ HOLD WILLPOWER</button>
+        `;
+        const hBtn = D('mgHoldBtn');
+        hBtn.addEventListener('mousedown', () => { dist.mg.holding = true; });
+        hBtn.addEventListener('mouseup', () => { dist.mg.holding = false; });
+        hBtn.addEventListener('mouseleave', () => { dist.mg.holding = false; });
+        hBtn.addEventListener('touchstart', (e) => { e.preventDefault(); dist.mg.holding = true; });
+        hBtn.addEventListener('touchend', () => { dist.mg.holding = false; });
+      } else if (chosen.game === 'sequence') {
+        dist.mg.next = 1;
+        const nums = [1, 2, 3, 4].sort(() => Math.random() - 0.5);
+        UI.mgStage.innerHTML = `<div class="mg-hint">Tap Numbers in Order: 1 → 2 → 3 → 4</div><div class="mg-seq-grid" id="mgSeqGrid"></div>`;
+        const grid = D('mgSeqGrid');
+        nums.forEach((n) => {
+          const btn = document.createElement('button');
+          btn.className = 'mg-seq-btn';
+          btn.textContent = n;
+          btn.addEventListener('click', () => {
+            if (!dist.active) return;
+            if (n === dist.mg.next) {
+              btn.classList.add('cleared');
+              playTone(400 + n * 90, 'triangle', 0.07, 0.08);
+              dist.mg.next++;
+              if (dist.mg.next > 4) resolveDistraction(true);
+            } else {
+              playTone(150, 'sawtooth', 0.14, 0.09);
+              dist.timer = Math.max(0.2, dist.timer - 1.2);
+              showToast('⚠️ Wrong order! Tap ' + dist.mg.next);
+            }
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      playTone(260, 'sawtooth', 0.14, 0.08, 190);
+      UI.distractionBox.classList.add('active');
+    }
+
+    function resolveDistraction(won) {
+      if (!dist.active) return;
+      dist.active = false;
+      dist.cooldown = 32 + Math.random() * 18;
+      UI.distractionBox.classList.remove('active');
+
+      if (won) {
+        state.h += dist.reward;
+        state.th += dist.reward;
+        playBuySfx();
+        spawnBurstRing('#34d399', 185, 4);
+        showToast(`🛡️ Distraction Defeated! +${fmt(dist.reward)} HUSS`);
+      } else {
+        const lost = Math.floor(state.h * 0.05);
+        state.h = Math.max(0, state.h - lost);
+        if (flow.active && !admin.flow) endFlow();
+        playTone(140, 'sawtooth', 0.25, 0.1, 85);
+        showToast(`😵 Distracted! Lost ${fmt(lost)} HUSS & Flow State`);
+      }
+      updateUI();
+    }
+
+    // ==========================================
+    // ADMIN PANEL, NEWS TICKER, SAVE / LOAD / WIPE
+    // ==========================================
+    UI.nameInput.addEventListener('input', (e) => {
+      state.name = e.target.value;
+      updateIdentityUI();
+      verifyAdminUsername(state.name, true);
+    });
+
+    function updateIdentityUI() {
+      const clean = (state.name || '').trim();
+      UI.headerTag.textContent = clean ? clean.toUpperCase() : 'LOCKED IN';
+      UI.rankLabel.textContent = clean ? `${clean}'s Rank` : 'Mindset Rank';
+    }
+
+    UI.adminTriggerBtn.addEventListener('click', () => {
+      if (admin.unlocked) UI.adminModal.classList.add('active');
+    });
+    UI.closeAdminBtn.addEventListener('click', () => UI.adminModal.classList.remove('active'));
+    UI.adminModal.addEventListener('click', (e) => {
+      if (e.target === UI.adminModal) UI.adminModal.classList.remove('active');
+    });
+    UI.resetModal.addEventListener('click', (e) => {
+      if (e.target === UI.resetModal) UI.resetModal.classList.remove('active');
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        UI.adminModal.classList.remove('active');
+        UI.resetModal.classList.remove('active');
+      }
+    });
+
+    document.querySelectorAll('[data-cheat="huss"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = Number(btn.dataset.val) || 0;
+        state.h += val;
+        state.th += val;
+        playBuySfx();
+        showToast(`⚡ Injected +${fmt(val)} HUSS`);
+        updateUI();
+      });
+    });
+
+    D('cheatUnlockAll').addEventListener('click', () => {
+      UPGS.forEach((u) => { state.upgs[u.id] = true; });
+      playBuySfx();
+      showToast('🧠 All 48 Upgrades Unlocked!');
+      updateUI();
+    });
+
+    D('cheatAddGens').addEventListener('click', () => {
+      GENS.forEach((g) => { state.gens[g.id] = (state.gens[g.id] || 0) + 100; });
+      playBuySfx();
+      showToast('⚙️ Added +100 of all 20 Auto-Hussers!');
+      updateUI();
+    });
+
+    D('cheatBuyMax').addEventListener('click', () => {
+      let bought = 0;
+      UPGS.forEach((u) => {
+        if (!state.upgs[u.id] && state.h >= u.cost) {
+          state.h -= u.cost;
+          state.upgs[u.id] = true;
+          bought++;
+        }
+      });
+      let safety = 0;
+      while (safety++ < 500) {
+        let any = false;
+        for (const g of GENS) {
+          const c = getCost(g);
+          if (state.h >= c) {
+            state.h -= c;
+            state.gens[g.id] = (state.gens[g.id] || 0) + 1;
+            bought++;
+            any = true;
+          }
+        }
+        if (!any) break;
+      }
+      playBuySfx();
+      showToast(`🛒 Purchased ${bought} items!`);
+      updateUI();
+    });
+
+    D('cheatClear').addEventListener('click', () => {
+      state.upgs = {};
+      state.gens = {};
+      particles.length = 0;
+      showToast('🧹 Cleared Upgrades & Auto-Hussers');
+      updateUI();
+    });
+
+    document.querySelectorAll('[data-dist]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.dist);
+        UI.adminModal.classList.remove('active');
+        if (dist.active) {
+          dist.active = false;
+          UI.distractionBox.classList.remove('active');
+        }
+        spawnDistraction(idx);
+      });
+    });
+
+    D('cheatFlow').addEventListener('click', (e) => {
+      admin.flow = !admin.flow;
+      e.target.textContent = `Infinite Flow: ${admin.flow ? 'ON' : 'OFF'}`;
+      e.target.classList.toggle('active', admin.flow);
+      if (admin.flow) startFlow();
+      else endFlow();
+    });
+
+    D('cheatMult').addEventListener('click', (e) => {
+      admin.mult = !admin.mult;
+      e.target.textContent = `100x Multiplier: ${admin.mult ? 'ON' : 'OFF'}`;
+      e.target.classList.toggle('active', admin.mult);
+      updateUI();
+    });
+
+    D('cheatAutoClick').addEventListener('click', (e) => {
+      admin.auto = !admin.auto;
+      e.target.textContent = `Auto-Clicker: ${admin.auto ? 'ON' : 'OFF'}`;
+      e.target.classList.toggle('active', admin.auto);
+    });
+
+    // News Ticker
+    let headlineIdx = 0;
+    function rotateHeadline() {
+      headlineIdx = (headlineIdx + 1) % HEADLINES.length;
+      UI.newsTicker.textContent = HEADLINES[headlineIdx];
+    }
+    UI.newsTicker.addEventListener('click', rotateHeadline);
+    setInterval(rotateHeadline, 9000);
+
+    // Save / Load / Reset
+    function saveGame(silent = false) {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify({
+          name: state.name,
+          h: state.h,
+          th: state.th,
+          clicks: state.clicks,
+          gens: state.gens,
+          upgs: state.upgs
+        }));
+        if (!silent) showToast('💾 Progress Saved');
+      } catch (e) {
+        if (!silent) showToast('⚠️ Save blocked by browser sandbox');
+      }
+    }
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (typeof data.name === 'string') {
+          state.name = data.name;
+          UI.nameInput.value = data.name;
+          updateIdentityUI();
+          verifyAdminUsername(data.name, false);
+        }
+        if (typeof data.h === 'number') state.h = data.h;
+        if (typeof data.th === 'number') state.th = data.th;
+        if (typeof data.clicks === 'number') state.clicks = data.clicks;
+        if (data.gens && typeof data.gens === 'object') state.gens = data.gens;
+        if (data.upgs && typeof data.upgs === 'object') state.upgs = data.upgs;
+      } catch (e) {}
+    }
+
+    UI.saveBtn.addEventListener('click', () => saveGame(false));
+    setInterval(() => saveGame(true), 15000);
+
+    UI.resetBtn.addEventListener('click', () => UI.resetModal.classList.add('active'));
+    UI.cancelResetBtn.addEventListener('click', () => UI.resetModal.classList.remove('active'));
+    UI.confirmResetBtn.addEventListener('click', () => {
+      state.h = 0;
+      state.th = 0;
+      state.clicks = 0;
+      state.gens = {};
+      state.upgs = {};
+      particles.length = 0;
+      bursts.length = 0;
+      endFlow();
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+      UI.resetModal.classList.remove('active');
+      showToast('↺ Progress Wiped. Back to Day 1.');
+      updateUI();
+    });
+
+    // ==========================================
+    // UI RENDERING & CANVAS RESIZING
+    // ==========================================
+    function resizeCanvases() {
+      const rect = UI.arenaPanel.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      [UI.bgCanvas, UI.fgCanvas].forEach((canvas) => {
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      });
+      bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      fgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvases);
+
+    function updateUI() {
+      const hps = getHPS();
+      const hpc = getHPC();
+
+      UI.hussAmount.textContent = fmt(state.h);
+      UI.hpsAmount.textContent = fmt(hps);
+      UI.hpcAmount.textContent = `+${fmt(hpc)}`;
+      UI.totalHussText.textContent = `Lifetime: ${fmt(state.th)} HUSS`;
+
+      // Rank Progress
+      let rankIdx = 0;
+      for (let i = RANKS.length - 1; i >= 0; i--) {
+        if (state.th >= RANKS[i].min) {
+          rankIdx = i;
+          break;
+        }
+      }
+      const curRank = RANKS[rankIdx];
+      const nextRank = RANKS[rankIdx + 1];
+      UI.rankTitle.textContent = curRank.name;
+      if (nextRank) {
+        const pct = Math.min(100, Math.max(0, ((state.th - curRank.min) / (nextRank.min - curRank.min)) * 100));
+        UI.rankFill.style.width = `${pct}%`;
+        UI.nextRankText.textContent = `Next: ${fmt(nextRank.min)} HUSS`;
+      } else {
+        UI.rankFill.style.width = '100%';
+        UI.nextRankText.textContent = 'MAX RANK ACHIEVED';
+      }
+
+      // Flow Meter
+      if (flow.active) {
+        const pct = admin.flow ? 100 : Math.max(0, (flow.timer / flow.maxTimer) * 100);
+        UI.flowFill.style.width = `${pct}%`;
+        UI.flowStatus.textContent = admin.flow ? '∞ OVERDRIVE' : `${flow.timer.toFixed(1)}s`;
+      } else {
+        UI.flowFill.style.width = `${Math.min(100, flow.meter)}%`;
+        UI.flowStatus.textContent = `${Math.floor(flow.meter)}%`;
+      }
+
+      // Upgrades Grid
+      let ownedUpgs = 0;
+      for (const u of UPGS) {
+        const entry = upgEls[u.id];
+        if (!entry) continue;
+        const isOwned = !!state.upgs[u.id];
+        if (isOwned) ownedUpgs++;
+        const nextState = isOwned ? 'purchased' : state.h >= u.cost ? 'affordable' : 'locked';
+        if (entry.lastState !== nextState) {
+          entry.lastState = nextState;
+          entry.tile.className = `upg-tile ${nextState}`;
+          entry.cost.textContent = isOwned ? '✓' : fmt(u.cost);
+        }
+      }
+      UI.upgCount.textContent = `${ownedUpgs}/${UPGS.length}`;
+
+      // Auto-Hussers List
+      let totalGens = 0;
+      const gMult = getGlobalMult();
+      for (const g of GENS) {
+        const refs = genEls[g.id];
+        if (!refs) continue;
+        const owned = state.gens[g.id] || 0;
+        totalGens += owned;
+        const cost = getCost(g);
+        const eachHps = g.baseHps * getGenMult(g.id) * gMult;
+        const afford = state.h >= cost;
+
+        refs.cost.textContent = `${fmt(cost)} HUSS`;
+        refs.owned.textContent = owned;
+        refs.owned.classList.toggle('has-some', owned > 0);
+        refs.effect.textContent = `+${fmt(eachHps)}/s`;
+        if (refs.lastAfford !== afford) {
+          refs.lastAfford = afford;
+          refs.card.className = afford ? 'item-card affordable' : 'item-card locked';
+        }
+      }
+      UI.genCount.textContent = `${totalGens} Owned`;
+    }
+
+    // ==========================================
+    // DUAL-CANVAS VISUAL EFFECTS ENGINE
+    // ==========================================
+    function renderFX(dt) {
+      fxTime += dt;
+      const rect = UI.arenaPanel.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+      if (w <= 0 || h <= 0) return;
+
+      bgCtx.clearRect(0, 0, w, h);
+      fgCtx.clearRect(0, 0, w, h);
+
+      const btnRect = UI.lockInBtn.getBoundingClientRect();
+      const cx = btnRect.left - rect.left + btnRect.width / 2;
+      const cy = btnRect.top - rect.top + btnRect.height / 2;
+
+      // Dopamine Detox: Rotating Sacred Geometry Mandala
+      if (state.upgs.dopa_detox) {
+        bgCtx.save();
+        bgCtx.translate(cx, cy);
+        bgCtx.rotate(fxTime * 0.25);
+        bgCtx.strokeStyle = 'rgba(168, 85, 247, 0.22)';
+        bgCtx.lineWidth = 1.5;
+        for (let s = 0; s < 2; s++) {
+          bgCtx.rotate(Math.PI / 6);
+          bgCtx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const a = (Math.PI * 2 * i) / 6;
+            const px = Math.cos(a) * 138;
+            const py = Math.sin(a) * 138;
+            if (i === 0) bgCtx.moveTo(px, py);
+            else bgCtx.lineTo(px, py);
+          }
+          bgCtx.closePath();
+          bgCtx.stroke();
+        }
+        bgCtx.restore();
+      }
+
+      // 4 AM Wake-Up: Rotating Dawn God-Rays
+      if (state.upgs['4am']) {
+        bgCtx.save();
+        bgCtx.translate(cx, cy);
+        bgCtx.rotate(fxTime * 0.18);
+        const rays = 12;
+        for (let r = 0; r < rays; r++) {
+          const a = (Math.PI * 2 * r) / rays;
+          bgCtx.fillStyle = 'rgba(251, 191, 36, 0.06)';
+          bgCtx.beginPath();
+          bgCtx.moveTo(0, 0);
+          bgCtx.arc(0, 0, Math.max(w, h), a, a + 0.13);
+          bgCtx.closePath();
+          bgCtx.fill();
+        }
+        bgCtx.restore();
+      }
+
+      // Hyper-Focus Tunnel & Omega/Zenith Singularity Rings
+      if (state.upgs.quantum_focus || state.upgs.omega_lockin || state.upgs.zenith_transcend) {
+        bgCtx.save();
+        bgCtx.translate(cx, cy);
+        const rings = state.upgs.zenith_transcend ? 5 : (state.upgs.omega_lockin ? 4 : 2);
+        for (let r = 0; r < rings; r++) {
+          const pulse = ((fxTime * 0.6 + r / rings) % 1);
+          bgCtx.strokeStyle = state.upgs.zenith_transcend
+            ? `rgba(251, 191, 36, ${(1 - pulse) * 0.42})`
+            : state.upgs.omega_lockin
+              ? `rgba(56, 189, 248, ${(1 - pulse) * 0.35})`
+              : `rgba(168, 85, 247, ${(1 - pulse) * 0.28})`;
+          bgCtx.lineWidth = 2;
+          bgCtx.beginPath();
+          bgCtx.arc(0, 0, 105 + pulse * 175, 0, Math.PI * 2);
+          bgCtx.stroke();
+        }
+        bgCtx.restore();
+      }
+
+      // Dyson Swarm / Multiverse HQ Cosmic Halo
+      if ((state.gens.dyson_swarm || 0) > 0 || (state.gens.multiverse_hq || 0) > 0) {
+        bgCtx.save();
+        bgCtx.translate(cx, cy);
+        bgCtx.rotate(fxTime * 0.4);
+        bgCtx.strokeStyle = (state.gens.multiverse_hq || 0) > 0 ? 'rgba(192, 132, 252, 0.35)' : 'rgba(251, 191, 36, 0.32)';
+        bgCtx.setLineDash([12, 10]);
+        bgCtx.lineWidth = 2.5;
+        bgCtx.beginPath();
+        bgCtx.arc(0, 0, 148, 0, Math.PI * 2);
+        bgCtx.stroke();
+        bgCtx.restore();
+      }
+
+      // Vertical Integration & LBO: Ascending Market Candlesticks
+      if (state.upgs.vert_int || state.upgs.lbo_leverage) {
+        const bars = 10;
+        const barW = w / (bars * 2);
+        for (let i = 0; i < bars; i++) {
+          const bx = (i + 0.5) * (w / bars);
+          const bh = 35 + Math.sin(fxTime * 2 + i * 0.9) * 22 + (state.upgs.lbo_leverage ? 30 : 0);
+          bgCtx.fillStyle = 'rgba(16, 185, 129, 0.1)';
+          bgCtx.fillRect(bx - barW / 2, h - bh, barW, bh);
+        }
+      }
+
+      // Delete TikTok: Emerald Laser Scanline
+      if (state.upgs.del_tiktok) {
+        bgCtx.strokeStyle = 'rgba(16, 185, 129, 0.22)';
+        bgCtx.lineWidth = 1.5;
+        const scan = (fxTime * 140) % h;
+        bgCtx.beginPath(); bgCtx.moveTo(0, scan); bgCtx.lineTo(w, scan); bgCtx.stroke();
+      }
+
+      // --- AMBIENT AUTO-HUSSER PARTICLES ---
+      const calOwned = state.gens.calisthenics || 0;
+      const mealOwned = state.gens.meal_prep || 0;
+      const iceOwned = state.gens.ice_bath || 0;
+      const bizOwned = state.gens.business || 0;
+      const aiOwned = state.gens.ai || 0;
+      const peOwned = state.gens.pe || 0;
+
+      if (particles.length < 95) {
+        if (calOwned > 0 && Math.random() < Math.min(0.4, calOwned * 0.03)) {
+          particles.push({ t: 'spark', x: Math.random() * w, y: h + 6, vy: -55 - Math.random() * 60, r: 2.2, c: '#34d399', life: 1 });
+        }
+        if (iceOwned > 0 && Math.random() < Math.min(0.35, iceOwned * 0.03)) {
+          particles.push({ t: 'ice', x: Math.random() * w, y: -8, vy: 40 + Math.random() * 50, r: 3.5, c: '#38bdf8', life: 1 });
+        }
+        if (bizOwned > 0 && Math.random() < Math.min(0.3, bizOwned * 0.03)) {
+          particles.push({ t: 'glyph', x: Math.random() * w, y: h + 8, vy: -45 - Math.random() * 40, txt: Math.random() > 0.5 ? '$' : '↑', c: '#4ade80', life: 1 });
+        }
+        if (peOwned > 0 && Math.random() < Math.min(0.35, peOwned * 0.04)) {
+          particles.push({ t: 'star', x: Math.random() * w, y: Math.random() * h, r: 3 + Math.random() * 3, c: '#fde047', life: 1 });
+        }
+        if (state.upgs.gallon_water && Math.random() < 0.25) {
+          particles.push({ t: 'bubble', x: Math.random() * w, y: h + 6, vy: -40 - Math.random() * 35, r: 3 + Math.random() * 4, c: 'rgba(56,189,248,0.45)', life: 1 });
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt * 0.28;
+        if (p.vy) p.y += p.vy * dt;
+        if (p.life <= 0 || p.y < -20 || p.y > h + 20) {
+          particles.splice(i, 1);
+          continue;
+        }
+        bgCtx.save();
+        bgCtx.globalAlpha = Math.max(0, p.life);
+        if (p.t === 'spark') {
+          bgCtx.fillStyle = p.c;
+          bgCtx.beginPath(); bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2); bgCtx.fill();
+        } else if (p.t === 'ice') {
+          bgCtx.translate(p.x, p.y);
+          bgCtx.rotate(fxTime * 2 + i);
+          bgCtx.fillStyle = p.c;
+          bgCtx.fillRect(-p.r, -p.r, p.r * 2, p.r * 2);
+        } else if (p.t === 'glyph') {
+          bgCtx.fillStyle = p.c;
+          bgCtx.font = '800 13px "JetBrains Mono", monospace';
+          bgCtx.fillText(p.txt, p.x, p.y);
+        } else if (p.t === 'star') {
+          bgCtx.fillStyle = p.c;
+          bgCtx.beginPath(); bgCtx.arc(p.x, p.y, p.r * Math.sin(p.life * Math.PI), 0, Math.PI * 2); bgCtx.fill();
+        } else if (p.t === 'bubble') {
+          bgCtx.strokeStyle = p.c;
+          bgCtx.lineWidth = 1.2;
+          bgCtx.beginPath(); bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2); bgCtx.stroke();
+        }
+        bgCtx.restore();
+      }
+
+      // AI SaaS Startup: Neural Network Constellation
+      if (aiOwned > 0) {
+        const nodes = Math.min(10, 3 + Math.floor(aiOwned / 2));
+        const pts = [];
+        for (let n = 0; n < nodes; n++) {
+          const ang = (Math.PI * 2 * n) / nodes + fxTime * 0.25;
+          const rad = 135 + Math.sin(fxTime * 1.5 + n) * 18;
+          pts.push({ x: cx + Math.cos(ang) * rad, y: cy + Math.sin(ang) * rad });
+        }
+        bgCtx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+        bgCtx.lineWidth = 1;
+        for (let a = 0; a < pts.length; a++) {
+          for (let b = a + 1; b < pts.length; b++) {
+            if (Math.hypot(pts[a].x - pts[b].x, pts[a].y - pts[b].y) < 160) {
+              bgCtx.beginPath(); bgCtx.moveTo(pts[a].x, pts[a].y); bgCtx.lineTo(pts[b].x, pts[b].y); bgCtx.stroke();
+            }
+          }
+        }
+        pts.forEach(pt => {
+          bgCtx.fillStyle = '#38bdf8';
+          bgCtx.beginPath(); bgCtx.arc(pt.x, pt.y, 2.5, 0, Math.PI * 2); bgCtx.fill();
+        });
+      }
+
+      // --- FOREGROUND CANVAS (Over Button) ---
+
+      // Meal Prep: Orbiting Gold Diamonds
+      if (mealOwned > 0) {
+        const orbs = Math.min(8, 2 + Math.floor(mealOwned / 3));
+        for (let o = 0; o < orbs; o++) {
+          const ang = fxTime * 1.3 + (Math.PI * 2 * o) / orbs;
+          const ox = cx + Math.cos(ang) * 114;
+          const oy = cy + Math.sin(ang) * 114;
+          fgCtx.save();
+          fgCtx.translate(ox, oy);
+          fgCtx.rotate(ang + Math.PI / 4);
+          fgCtx.fillStyle = '#fbbf24';
+          fgCtx.shadowColor = '#f59e0b';
+          fgCtx.shadowBlur = 8;
+          fgCtx.fillRect(-4, -4, 8, 8);
+          fgCtx.restore();
+        }
+      }
+
+      // Monk Mode: Orbiting Spirit Flames
+      if (state.upgs.monk_mode) {
+        for (let f = 0; f < 3; f++) {
+          const ang = fxTime * 2.2 + (Math.PI * 2 * f) / 3;
+          const fx = cx + Math.cos(ang) * 126;
+          const fy = cy + Math.sin(ang) * 126;
+          fgCtx.save();
+          fgCtx.fillStyle = '#fbbf24';
+          fgCtx.shadowColor = '#f97316';
+          fgCtx.shadowBlur = 14;
+          fgCtx.beginPath();
+          fgCtx.arc(fx, fy, 6, 0, Math.PI * 2);
+          fgCtx.fill();
+          fgCtx.restore();
+        }
+      }
+
+      // Sauna + Plunge Contrast: Counter-Rotating Fire & Ice Arcs
+      if (state.upgs.sauna_contrast) {
+        fgCtx.save();
+        fgCtx.translate(cx, cy);
+        fgCtx.rotate(fxTime * 1.8);
+        fgCtx.strokeStyle = 'rgba(249, 115, 22, 0.65)';
+        fgCtx.lineWidth = 3;
+        fgCtx.beginPath(); fgCtx.arc(0, 0, 118, 0, Math.PI * 0.7); fgCtx.stroke();
+        fgCtx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+        fgCtx.beginPath(); fgCtx.arc(0, 0, 118, Math.PI, Math.PI * 1.7); fgCtx.stroke();
+        fgCtx.restore();
+      }
+
+      // Ascended Grindset: Levitating Celestial Crown Halo
+      if (state.upgs.ascended) {
+        const hoverY = cy - btnRect.height / 2 - 22 + Math.sin(fxTime * 3) * 4;
+        fgCtx.save();
+        fgCtx.strokeStyle = '#fde047';
+        fgCtx.shadowColor = '#f59e0b';
+        fgCtx.shadowBlur = 16;
+        fgCtx.lineWidth = 3;
+        fgCtx.beginPath();
+        fgCtx.ellipse(cx, hoverY, 34, 8, 0, 0, Math.PI * 2);
+        fgCtx.stroke();
+        fgCtx.restore();
+      }
+
+      // Click Bursts (Rings, Ice Shards, Zaps)
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const b = bursts[i];
+        b.a -= dt * 1.8;
+        if (b.a <= 0) {
+          bursts.splice(i, 1);
+          continue;
+        }
+        fgCtx.save();
+        fgCtx.globalAlpha = Math.max(0, b.a);
+        if (b.t === 'ring') {
+          b.r += (b.max - b.r) * Math.min(1, dt * 8);
+          fgCtx.strokeStyle = b.c;
+          fgCtx.lineWidth = b.lw || 3;
+          fgCtx.beginPath();
+          fgCtx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          fgCtx.stroke();
+        } else if (b.t === 'shard') {
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          fgCtx.fillStyle = b.c;
+          fgCtx.fillRect(b.x - 3, b.y - 3, 6, 6);
+        } else if (b.t === 'zap') {
+          fgCtx.strokeStyle = b.c;
+          fgCtx.lineWidth = 2.5;
+          fgCtx.beginPath();
+          fgCtx.moveTo(b.x, b.y);
+          const len = 70 + (1 - b.a) * 90;
+          const midX = b.x + Math.cos(b.ang + 0.25) * (len * 0.5);
+          const midY = b.y + Math.sin(b.ang + 0.25) * (len * 0.5);
+          fgCtx.lineTo(midX, midY);
+          fgCtx.lineTo(b.x + Math.cos(b.ang) * len, b.y + Math.sin(b.ang) * len);
+          fgCtx.stroke();
+        }
+        fgCtx.restore();
+      }
+    }
+
+    // ==========================================
+    // MAIN GAME LOOP
+    // ==========================================
+    let lastTime = performance.now();
+    let autoClickAccum = 0;
+
+    function loop(now) {
+      const dt = Math.min(0.1, (now - lastTime) / 1000);
+      lastTime = now;
+
+      // Passive Auto-Husser Income
+      const hps = getHPS();
+      if (hps > 0) {
+        const earned = hps * dt;
+        state.h += earned;
+        state.th += earned;
+      }
+
+      // Admin 20 CPS Auto-Clicker
+      if (admin.auto) {
+        autoClickAccum += dt * 20;
+        while (autoClickAccum >= 1) {
+          autoClickAccum -= 1;
+          triggerLockIn(null, null, false);
+        }
+      }
+
+      // Flow State Timer
+      if (flow.active) {
+        if (!admin.flow) {
+          flow.timer -= dt;
+          if (flow.timer <= 0) endFlow();
+        }
+      } else if (flow.meter > 0) {
+        flow.meter = Math.max(0, flow.meter - dt * 6.5);
+      }
+
+      // Distraction Spawn & Minigame Timers
+      if (!dist.active) {
+        dist.cooldown -= dt;
+        if (dist.cooldown <= 0 && state.th >= 50) {
+          spawnDistraction();
+        }
+      } else {
+        dist.timer -= dt;
+        UI.dTimer.textContent = `${Math.max(0, dist.timer).toFixed(1)}s`;
+        UI.dTimerFill.style.width = `${Math.max(0, (dist.timer / dist.maxTimer) * 100)}%`;
+
+        if (dist.type.game === 'timing') {
+          dist.mg.pos += dist.mg.dir * dist.mg.speed * 65 * dt;
+          if (dist.mg.pos >= 100) { dist.mg.pos = 100; dist.mg.dir = -1; }
+          if (dist.mg.pos <= 0) { dist.mg.pos = 0; dist.mg.dir = 1; }
+          const needle = D('mgNeedle');
+          if (needle) needle.style.left = `${dist.mg.pos}%`;
+        } else if (dist.type.game === 'hold' && dist.mg.holding) {
+          dist.mg.held += dt;
+          const pct = Math.min(100, (dist.mg.held / dist.mg.req) * 100);
+          const fill = D('mgHoldFill');
+          if (fill) fill.style.width = `${pct}%`;
+          if (dist.mg.held >= dist.mg.req) resolveDistraction(true);
+        }
+
+        if (dist.timer <= 0) {
+          resolveDistraction(false);
+        }
+      }
+
+      renderFX(dt);
+      updateUI();
+      requestAnimationFrame(loop);
+    }
+
+    // ==========================================
+    // BOOTSTRAP
+    // ==========================================
+    window.addEventListener('load', () => {
+      loadGame();
+      buildStoreDOM();
+      updateInspector(UPGS[0]);
+      resizeCanvases();
+      if (window.ResizeObserver) {
+        new ResizeObserver(() => resizeCanvases()).observe(UI.arenaPanel);
+      }
+      updateUI();
+      lastTime = performance.now();
+      requestAnimationFrame(loop);
+    });
+  </script>
+</body>
+</html>
