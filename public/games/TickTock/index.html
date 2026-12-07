@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>BrainRotTok — Endless 30-Short Feed</title>
+  <title>BrainRotTok — 100 Endless Shorts</title>
   <style>
     * {
       box-sizing: border-box;
@@ -46,27 +46,27 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 14px;
+      padding: 0 12px;
       pointer-events: none;
     }
     .sound-pill {
       pointer-events: auto;
-      background: rgba(0, 0, 0, 0.55);
+      background: rgba(0, 0, 0, 0.6);
       backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.22);
       color: #fff;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
-      padding: 6px 11px;
+      padding: 6px 10px;
       border-radius: 999px;
       cursor: pointer;
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       transition: transform 0.15s ease, background 0.2s;
     }
     .sound-pill.active {
-      background: rgba(254, 44, 85, 0.85);
+      background: rgba(254, 44, 85, 0.88);
       border-color: #ff6b88;
     }
     .sound-pill:active {
@@ -76,16 +76,19 @@
     .nav-tabs {
       pointer-events: auto;
       display: flex;
-      gap: 16px;
-      font-size: 16px;
+      gap: 14px;
+      font-size: 15px;
       font-weight: 700;
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
     }
     .nav-tab {
       color: rgba(255, 255, 255, 0.65);
       cursor: pointer;
       position: relative;
       padding-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
     }
     .nav-tab.active {
       color: #fff;
@@ -94,22 +97,30 @@
       content: "";
       position: absolute;
       bottom: 0;
-      left: 25%;
-      right: 25%;
+      left: 20%;
+      right: 20%;
       height: 3px;
       background: #fff;
       border-radius: 2px;
     }
+    .follow-count-pill {
+      font-size: 10px;
+      background: #fe2c55;
+      color: #fff;
+      padding: 1px 5px;
+      border-radius: 99px;
+      font-weight: 800;
+    }
     .queue-badge {
       pointer-events: auto;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 800;
       background: rgba(255, 255, 255, 0.14);
       backdrop-filter: blur(6px);
-      padding: 5px 9px;
+      padding: 5px 8px;
       border-radius: 8px;
       color: #00f2fe;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.3px;
     }
 
     /* Vertical Snap Feed */
@@ -171,8 +182,8 @@
       left: 0;
       right: 0;
       bottom: 0;
-      height: 42%;
-      background: linear-gradient(to top, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.4) 55%, transparent 100%);
+      height: 44%;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.42) 55%, transparent 100%);
       pointer-events: none;
       z-index: 10;
     }
@@ -185,20 +196,30 @@
       pointer-events: none;
     }
     .creator-handle {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 800;
       margin-bottom: 6px;
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 6px;
       text-shadow: 0 1px 4px rgba(0,0,0,0.9);
     }
     .short-tag {
-      font-size: 11px;
-      background: rgba(254, 44, 85, 0.85);
-      padding: 2px 7px;
+      font-size: 10px;
+      background: rgba(254, 44, 85, 0.88);
+      padding: 2px 6px;
       border-radius: 4px;
       font-weight: 800;
+    }
+    .style-tag {
+      font-size: 10px;
+      background: rgba(37, 244, 238, 0.22);
+      border: 1px solid rgba(37, 244, 238, 0.5);
+      color: #25f4ee;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 700;
     }
     .caption-text {
       font-size: 14px;
@@ -215,7 +236,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
       color: #fff;
       opacity: 0.92;
@@ -230,7 +251,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 16px;
+      gap: 15px;
     }
     .avatar-wrap {
       position: relative;
@@ -281,7 +302,7 @@
       text-shadow: 0 2px 5px rgba(0,0,0,0.85);
     }
     .action-icon {
-      font-size: 28px;
+      font-size: 27px;
       transition: transform 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     }
     .action-btn:active .action-icon {
@@ -294,21 +315,21 @@
       color: #face15;
     }
     .action-count {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
     }
 
     /* Spinning Vinyl Disc */
     .vinyl-disc {
-      width: 42px;
-      height: 42px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
       background: conic-gradient(#222, #444, #111, #333, #222);
       border: 6px solid #181818;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 16px;
+      font-size: 15px;
       animation: spinVinyl 4s linear infinite;
       margin-top: 4px;
     }
@@ -446,10 +467,10 @@
     /* Toast Notification */
     .toast {
       position: absolute;
-      top: 66px;
+      top: 62px;
       left: 50%;
       transform: translateX(-50%) translateY(-10px);
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.94);
       color: #000;
       font-size: 12px;
       font-weight: 800;
@@ -459,6 +480,8 @@
       pointer-events: none;
       transition: opacity 0.2s, transform 0.2s;
       z-index: 60;
+      white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
     }
     .toast.show {
       opacity: 1;
@@ -470,9 +493,11 @@
   <div class="app-frame" id="appFrame">
     <!-- Top Bar -->
     <div class="top-bar">
-      <button class="sound-pill" id="soundBtn">🔇 Tap Sound</button>
+      <button class="sound-pill" id="soundBtn">🔇 Sound</button>
       <div class="nav-tabs">
-        <div class="nav-tab" id="tabFollowing">Following</div>
+        <div class="nav-tab" id="tabFollowing">
+          Following <span class="follow-count-pill" id="followCountBadge">2</span>
+        </div>
         <div class="nav-tab active" id="tabForYou">For You</div>
       </div>
       <div class="queue-badge" id="queueBadge" title="Pre-generated buffer ready">+2 READY</div>
@@ -499,372 +524,186 @@
 
   <script>
     // =========================================================================
-    // 1. 30 DISTINCT PROCEDURAL 10-SECOND "BRAINROT" SHORT TEMPLATES
+    // 1. CREATOR NETWORKS & 100 PROCEDURAL 10-SECOND SHORTS
     // =========================================================================
-    const TEMPLATES = [
-      // --- ORIGINAL 10 ---
-      {
-        id: 1,
-        type: "subway_reddit",
-        creator: "@subway_confessions",
-        avatar: "🏃",
-        caption: "AITA for eating my roommate's 40-piece McNuggets while sleepwalking?? 😭💀",
-        tags: "#redditstories #subwaysurfers #fyp #brainrot",
-        audio: "Original Sound - Phonk Drift 999",
-        likes: 482100,
-        comments: ["NTA his fault for leaving nuggies unattended", "bro unlocked sleep-bulking", "watching the train dodge at 0:06 🔥"],
-        synth: "phonk"
-      },
-      {
-        id: 2,
-        type: "minecraft_sigma",
-        creator: "@sigma_parkour_daily",
-        avatar: "🗿",
-        caption: "99.4% fail this 4-block neo jump. Only true sigmas wake up at 3:45 AM to grind 😤",
-        tags: "#minecraftparkour #sigmagrindset #motivation",
-        audio: "Metamorphosis Slowed + Reverb",
-        likes: 915300,
-        comments: ["W jump at the end", "bro jumped over my entire GPA", "real sigmas don't blink"],
-        synth: "sigma"
-      },
-      {
-        id: 3,
-        type: "slime_family",
-        creator: "@dual_dopamine_hq",
-        avatar: "🟢",
-        caption: "Maximum focus achieved. Watch top AND bottom simultaneously 🧠⚡",
-        tags: "#slimeasmr #overstimulation #dopamine #fyp",
-        audio: "Crunchy Kinetic Sand ASMR + Funny Laugh",
-        likes: 334900,
-        comments: ["my attention span is officially cooked", "why did the slime actually hit tho", "put subway surfers in the middle too"],
-        synth: "bubble"
-      },
-      {
-        id: 4,
-        type: "skibidi_boss",
-        creator: "@ohio_lore_archive",
-        avatar: "🚽",
-        caption: "EPISODE 79 LEAKED: Titan CameraHead vs G-Toilet Laser Clash!! 🚨💥",
-        tags: "#skibidi #cameraman #bossfight #lore",
-        audio: "Dop Dop Yes Yes Bass Boosted",
-        likes: 1204000,
-        comments: ["CINEMA.", "the laser parry at 0:07 gave me chills", "better CGI than Marvel"],
-        synth: "laser"
-      },
-      {
-        id: 5,
-        type: "aura_calc",
-        creator: "@aura_auditor",
-        avatar: "✨",
-        caption: "Calculating your exact Aura balance after tripping in front of your crush 💀📉",
-        tags: "#aurapoints #rizz #cringe #pov",
-        audio: "Wii Shop Trap Remix",
-        likes: 612000,
-        comments: ["-50,000 aura immediately", "recovering aura takes 3 business years", "W recovery at 0:08"],
-        synth: "arcade"
-      },
-      {
-        id: 6,
-        type: "hydraulic_nokia",
-        creator: "@press_vs_everything",
-        avatar: "🔨",
-        caption: "1000-Ton Hydraulic Press vs 2001 Nokia 3310... Who breaks first?? 😱",
-        tags: "#hydraulicpress #nokia3310 #experiment #satisfying",
-        audio: "Industrial Bass Rumble",
-        likes: 845000,
-        comments: ["the press surrendered 💀", "Nokia built from bedrock", "RIP hydraulic press 2016-2026"],
-        synth: "industrial"
-      },
-      {
-        id: 7,
-        type: "ohio_weather",
-        creator: "@channel69_ohio",
-        avatar: "🌪️",
-        caption: "BREAKING: Normal Tuesday afternoon forecast in downtown Ohio ⛈️👾",
-        tags: "#onlyinohio #weather #breakingnews #meme",
-        audio: "EAS Alarm Trap Beat",
-        likes: 529400,
-        comments: ["can confirm, saw a sharknado on my way to school", "light drizzle in Ohio", "stay safe y'all 🙏"],
-        synth: "siren"
-      },
-      {
-        id: 8,
-        type: "grimace_3am",
-        creator: "@3am_challenged",
-        avatar: "🟣",
-        caption: "DO NOT DRINK THE GRIMACE SHAKE AT 3:00 AM!! (GONE WRONG) 😱🥤",
-        tags: "#grimaceshake #3amchallenge #scary #fyp",
-        audio: "Spooky FNAF Ambience + Screamer",
-        likes: 410800,
-        comments: ["bro ascended to another dimension", "purple static got him", "why did he take a second sip 😭"],
-        synth: "spooky"
-      },
-      {
-        id: 9,
-        type: "mewing_tier",
-        creator: "@jawline_academy",
-        avatar: "🤫",
-        caption: "🤫🧏‍♂️ Bye-Bye! Day 450 of mewing streak transformation check",
-        tags: "#looksmaxxing #mewing #byebye #jawline",
-        audio: "Bye Bye - Mewing Anthem",
-        likes: 978200,
-        comments: ["🤫🧏‍♂️", "bro's jawline can cut diamonds", "cant talk rn im mewing"],
-        synth: "sigma"
-      },
-      {
-        id: 10,
-        type: "quad_attention",
-        creator: "@brainrot_final_boss",
-        avatar: "🤯",
-        caption: "4X SPLIT-SCREEN ATTENTION SPAN TEST! If you watch all 10s you win 🧠🏆",
-        tags: "#attentionspan #4way #overdrive #brainrot",
-        audio: "4 Songs Playing At Once (Nightcore)",
-        likes: 1540000,
-        comments: ["my brain cells just did a backflip", "watched it 5 times to see every corner", "peak internet"],
-        synth: "chaos"
-      },
+    // Recurring Creators share consistent visual styles & niches so following
+    // a creator or browsing the "Following" tab serves matching content.
+    const CREATORS = {
+      subway:   { handle: "@subway_confessions", avatar: "🏃", style: "Split-Screen",   synth: "phonk" },
+      sigma:    { handle: "@sigma_parkour_daily",avatar: "🗿", style: "Sigma Grind",    synth: "sigma" },
+      asmr:     { handle: "@dual_dopamine_hq",   avatar: "🟢", style: "ASMR Satisfying",synth: "bubble" },
+      ohio:     { handle: "@ohio_lore_archive",  avatar: "🚽", style: "Ohio & Lore",    synth: "laser" },
+      aura:     { handle: "@aura_auditor",       avatar: "✨", style: "Aura & Rizz",    synth: "arcade" },
+      press:    { handle: "@press_vs_everything",avatar: "🔨", style: "Destruction Lab",synth: "industrial" },
+      spooky:   { handle: "@3am_challenged",     avatar: "👻", style: "3AM & Horror",   synth: "spooky" },
+      cats:     { handle: "@wholesome_cat_club", avatar: "🐱", style: "Cat & Animal",   synth: "chaos" },
+      gaming:   { handle: "@gd_obby_speedruns",  avatar: "🎮", style: "Gaming Clutch",  synth: "laser" },
+      tinyhome: { handle: "@eco_veneer_architect",avatar:"🏗️", style: "Galvanized Home",synth: "industrial" }
+    };
 
-      // --- 20 NEW SHORTS (11 to 30) ---
-      {
-        id: 11,
-        type: "capybara_chill",
-        creator: "@capy_zen_master",
-        avatar: "🍊",
-        caption: "Capybara unbothered in a hot spring with a yuzu on his head while chaos erupts 🍊♨️",
-        tags: "#capybara #okipullup #chillvibes #unbothered",
-        audio: "Ok I Pull Up - LoFi Chill",
-        likes: 731000,
-        comments: ["zero thoughts, pure vibes", "he literally does not care", "yuzu balance is 10/10"],
-        synth: "bubble"
-      },
-      {
-        id: 12,
-        type: "maxwell_cat",
-        creator: "@spinning_maxwell",
-        avatar: "🐈‍⬛",
-        caption: "Maxwell the Cat spinning at 480 RPM to cure your mid-week burnout 🌀🐱",
-        tags: "#maxwellcat #spinningcat #wholesome #meme",
-        audio: "Maxwell Theme 8-Bit Loop",
-        likes: 1120000,
-        comments: ["thank you maxwell i needed this", "rotational velocity increasing", "10/10 form"],
-        synth: "arcade"
-      },
-      {
-        id: 13,
-        type: "math_teacher_lore",
-        creator: "@back_row_napper",
-        avatar: "📐",
-        caption: "POV: You blink once in Honors Algebra and the board looks like alien hieroglyphics 💀",
-        tags: "#schoolmemes #mathclass #pov #relatable",
-        audio: "Interstellar Organ Bass Drop",
-        likes: 689000,
-        comments: ["where did the numbers go??", "why is there Greek on the board", "blinking is fatal in math"],
-        synth: "spooky"
-      },
-      {
-        id: 14,
-        type: "rizz_meter",
-        creator: "@rizz_university",
-        avatar: "💘",
-        caption: "Testing your unspoken rizz level in real time... Wait for the final verdict 🔥📈",
-        tags: "#rizz #rizzler #unspokenrizz #fyp",
-        audio: "Careless Whisper Phonk",
-        likes: 540200,
-        comments: ["W RIZZLER", "needle broke the glass!!", "taking notes rn"],
-        synth: "phonk"
-      },
-      {
-        id: 15,
-        type: "fanum_tax",
-        creator: "@snack_inspector",
-        avatar: "🍟",
-        caption: "POV: Your friend buys fries and you legally collect the 35% Fanum Tax 🍟⚖️",
-        tags: "#fanumtax #fries #squad #meme",
-        audio: "Mission Impossible Recorder",
-        likes: 823000,
-        comments: ["its the law bro", "took the longest crispy fry too", "fair tax rate"],
-        synth: "arcade"
-      },
-      {
-        id: 16,
-        type: "backrooms_run",
-        creator: "@entity_found_footage",
-        avatar: "🟨",
-        caption: "FOUND FOOTAGE: Noclipped into Level 0 Backrooms and heard footsteps behind me 🔦🏃",
-        tags: "#backrooms #foundfootage #liminal #scary",
-        audio: "Fluorescent Buzz + Heavy Footsteps",
-        likes: 912400,
-        comments: ["moist carpet smell through the screen", "RUN BRO DONT LOOK BACK", "classic level 0"],
-        synth: "spooky"
-      },
-      {
-        id: 17,
-        type: "dvd_corner",
-        creator: "@corner_hit_believers",
-        avatar: "📀",
-        caption: "WILL THE DVD LOGO HIT THE EXACT CORNER BEFORE 10 SECONDS?? 😱🎯",
-        tags: "#dvdlogo #satisfying #waitforit #clutch",
-        audio: "Tension Riser + Airhorn",
-        likes: 1430000,
-        comments: ["IT HIT THE CORNER I SAW IT", "screamed louder than the World Cup", "pure cinema"],
-        synth: "arcade"
-      },
-      {
-        id: 18,
-        type: "npc_streamer",
-        creator: "@icecream_sogood_ai",
-        avatar: "🍦",
-        caption: "Mmm ice cream so good! Gang gang! 🌹🍦 Live NPC streamer reaction test",
-        tags: "#npcstreamer #ganggang #icecreamsogood #fyp",
-        audio: "Pop Pop Bubble Synth",
-        likes: 467000,
-        comments: ["🌹🍦🤠", "bro made $400 in 10 seconds", "the glitch at 0:08 💀"],
-        synth: "bubble"
-      },
-      {
-        id: 19,
-        type: "geometry_dash",
-        creator: "@gd_extreme_demon",
-        avatar: "🟦",
-        caption: "FIRE IN THE HOLE!! 🟢🔥 Frame-perfect triple spike jump at 2x speed!",
-        tags: "#geometrydash #fireinthehole #gaming #clutch",
-        audio: "Stereo Madness Bass Boost",
-        likes: 890500,
-        comments: ["FIRE IN THE HOLE 🟢", "my heart stopped on the third spike", "GG!!"],
-        synth: "laser"
-      },
-      {
-        id: 20,
-        type: "galvanized_steel",
-        creator: "@eco_veneer_architect",
-        avatar: "🏗️",
-        caption: "Little John saved 10 years for a 0.5 sq meter apartment — expanded with galvanized square steel! 🔩",
-        tags: "#galvanizedsquaresteel #ecofriendlywoodveneers #tinyhome",
-        audio: "Dramatic Construction Symphony",
-        likes: 1620000,
-        comments: ["borrowed screws from his aunt 😂", "eco-friendly wood veneers never fail", "fits 4 kids and a toilet"],
-        synth: "industrial"
-      },
-      {
-        id: 21,
-        type: "duolingo_owl",
-        creator: "@duo_knows_your_ip",
-        avatar: "🦉",
-        caption: "You missed your 3-minute Spanish lesson. Duo is outside your window right now 👀🦉",
-        tags: "#duolingo #spanishorvanish #streak #meme",
-        audio: "Duolingo Notification Remix",
-        likes: 1050000,
-        comments: ["IM DOING MY LESSON RIGHT NOW SORRY", "Spanish or vanish 💀", "247 day streak saved"],
-        synth: "siren"
-      },
-      {
-        id: 22,
-        type: "smurf_cat",
-        creator: "@shailushai_forest",
-        avatar: "🍄",
-        caption: "We live, we love, we lie... 🍄💙 Walking through the misty forest at dawn",
-        tags: "#smurfcat #welivewelovewelie #nostalgia #meme",
-        audio: "The Spectre - Chiptune Cover",
-        likes: 780300,
-        comments: ["we live we love we lie 🍄", "peak 2023 nostalgia", "shailushai forever"],
-        synth: "sigma"
-      },
-      {
-        id: 23,
-        type: "freddy_power",
-        creator: "@nightguard_6am",
-        avatar: "🐻",
-        caption: "Power hits 0% at 5:59 AM... Music box starts playing in the dark hallway 🔦🎶",
-        tags: "#fnaf #freddyfazbear #5am #gaming",
-        audio: "Toreador March Music Box",
-        likes: 945000,
-        comments: ["6 AM SAVED HIM", "longest 10 seconds in gaming history", "dont move a muscle"],
-        synth: "spooky"
-      },
-      {
-        id: 24,
-        type: "chipi_chapa",
-        creator: "@dubidubi_rave",
-        avatar: "🐱",
-        caption: "CHIPI CHIPI CHAPA CHAPA DUBI DUBI DABA DABA!! 🌈✨ Instant serotonin boost",
-        tags: "#chipichapa #catmeme #rave #happy",
-        audio: "Chipi Chapa Hyperpop Loop",
-        likes: 1310000,
-        comments: ["impossible not to bob your head", "looped this 20 times", "serotonin restored"],
-        synth: "chaos"
-      },
-      {
-        id: 25,
-        type: "let_him_cook",
-        creator: "@master_chef_meme",
-        avatar: "👨‍🍳",
-        caption: "HOLD UP... LET HIM COOK!! 🔥🍳 Turning 2 ingredients into a 5-star Michelin feast",
-        tags: "#lethimcook #cooking #W #meme",
-        audio: "Sizzling Grill + Phonk Drop",
-        likes: 642000,
-        comments: ["WHO LET HIM COOK 🔥🔥🔥", "kitchen is on fire (in a good way)", "5 Michelin stars"],
-        synth: "phonk"
-      },
-      {
-        id: 26,
-        type: "brain_battery",
-        creator: "@sleep_deprived_club",
-        avatar: "🪫",
-        caption: "Your brain running on 2 hours of sleep and 1 iced coffee during a morning meeting 🪫☕",
-        tags: "#lowbattery #relatable #tired #workhumor",
-        audio: "Windows Shutdown + dial-up",
-        likes: 588000,
-        comments: ["1% battery holding on for dear life", "brain buffering at 144p", "too real"],
-        synth: "industrial"
-      },
-      {
-        id: 27,
-        type: "roblox_obby",
-        creator: "@obby_speedrunner",
-        avatar: "🧱",
-        caption: "1000-Stage Mega Rainbow Obby Speedrun — 1 wrong pixel and you restart!! 🌈⚡",
-        tags: "#roblox #obby #speedrun #gaming",
-        audio: "Oof Synthwave Remix",
-        likes: 874000,
-        comments: ["OOF sound effect nostalgia", "cleanest wrap-around jump", "pro obby player"],
-        synth: "arcade"
-      },
-      {
-        id: 28,
-        type: "banana_cat",
-        creator: "@banana_cry_club",
-        avatar: "🍌",
-        caption: "When the group chat makes plans without you... Banana Cat sadness arc 😭🍌",
-        tags: "#bananacat #sadcat #meme #relatable",
-        audio: "Sad Violin + Meow",
-        likes: 719000,
-        comments: ["nooo don't cry banana cat 😭", "give him a hug immediately", "happened to me yesterday"],
-        synth: "bubble"
-      },
-      {
-        id: 29,
-        type: "spongebob_alarm",
-        creator: "@bikini_bottom_wake",
-        avatar: "🧽",
-        caption: "6:30 AM BIKINI BOTTOM FOGHORN ALARM!! Wake up it's Monday!! 🚢📢",
-        tags: "#spongebob #alarm #monday #wakeup",
-        audio: "Foghorn + Ukulele Sprint",
-        likes: 963000,
-        comments: ["instant PTSD from that foghorn", "I'M READY I'M READY", "woke up my whole neighborhood"],
-        synth: "siren"
-      },
-      {
-        id: 30,
-        type: "speed_dodge",
-        creator: "@ultra_instinct_clips",
-        avatar: "⚡",
-        caption: "Bros reflexes activated Ultra Instinct at 0.01s left on the clock!! 😱🔥",
-        tags: "#ultrainstinct #reflexes #clutch #anime",
-        audio: "Ultra Instinct Trumpet Drop",
-        likes: 1180000,
-        comments: ["bro heard the trumpet theme in real life", "1000 IQ dodge", "untouchable"],
-        synth: "laser"
-      }
+    // Original 30 Shorts mapped to recurring creators & styles
+    const BASE_30_TEMPLATES = [
+      { id: 1,  c: "subway",   type: "subway_reddit",    caption: "AITA for eating my roommate's 40-piece McNuggets while sleepwalking?? 😭💀", tags: "#redditstories #subwaysurfers #fyp", audio: "Phonk Drift 999", likes: 482100, comments: ["NTA his fault for leaving nuggies", "bro unlocked sleep-bulking"] },
+      { id: 2,  c: "sigma",    type: "minecraft_sigma",  caption: "99.4% fail this 4-block neo jump. True sigmas wake up at 3:45 AM 😤", tags: "#minecraftparkour #sigmagrindset", audio: "Metamorphosis Slowed", likes: 915300, comments: ["W jump at the end", "real sigmas don't blink"] },
+      { id: 3,  c: "asmr",     type: "slime_family",     caption: "Maximum focus achieved. Watch top AND bottom simultaneously 🧠⚡", tags: "#slimeasmr #overstimulation #dopamine", audio: "Crunchy Sand ASMR", likes: 334900, comments: ["my attention span is cooked", "put subway surfers in the middle too"] },
+      { id: 4,  c: "ohio",     type: "skibidi_boss",     caption: "EPISODE 79 LEAKED: Titan CameraHead vs G-Toilet Laser Clash!! 🚨💥", tags: "#skibidi #cameraman #bossfight", audio: "Dop Dop Bass Boosted", likes: 1204000, comments: ["CINEMA.", "better CGI than Marvel"] },
+      { id: 5,  c: "aura",     type: "aura_calc",        caption: "Calculating your exact Aura balance after tripping in front of your crush 💀📉", tags: "#aurapoints #rizz #cringe", audio: "Wii Shop Trap Remix", likes: 612000, comments: ["-50,000 aura immediately", "W recovery at 0:08"] },
+      { id: 6,  c: "press",    type: "hydraulic_nokia",  caption: "1000-Ton Hydraulic Press vs 2001 Nokia 3310... Who breaks first?? 😱", tags: "#hydraulicpress #nokia3310 #experiment", audio: "Industrial Bass Rumble", likes: 845000, comments: ["the press surrendered 💀", "Nokia built from bedrock"] },
+      { id: 7,  c: "ohio",     type: "ohio_weather",     caption: "BREAKING: Normal Tuesday afternoon forecast in downtown Ohio ⛈️👾", tags: "#onlyinohio #weather #breakingnews", audio: "EAS Alarm Trap Beat", likes: 529400, comments: ["saw a sharknado on my way to school", "light drizzle in Ohio"] },
+      { id: 8,  c: "spooky",   type: "grimace_3am",      caption: "DO NOT DRINK THE GRIMACE SHAKE AT 3:00 AM!! (GONE WRONG) 😱🥤", tags: "#grimaceshake #3amchallenge #scary", audio: "Spooky FNAF Ambience", likes: 410800, comments: ["bro ascended to another dimension", "purple static got him"] },
+      { id: 9,  c: "sigma",    type: "mewing_tier",      caption: "🤫🧏‍♂️ Bye-Bye! Day 450 of mewing streak transformation check", tags: "#looksmaxxing #mewing #byebye", audio: "Bye Bye - Mewing Anthem", likes: 978200, comments: ["🤫🧏‍♂️", "cant talk rn im mewing"] },
+      { id: 10, c: "subway",   type: "quad_attention",   caption: "4X SPLIT-SCREEN ATTENTION SPAN TEST! Watch all 10s to win 🧠🏆", tags: "#attentionspan #4way #brainrot", audio: "4 Songs Playing At Once", likes: 1540000, comments: ["my brain cells did a backflip", "peak internet"] },
+      { id: 11, c: "cats",     type: "capybara_chill",   caption: "Capybara unbothered in a hot spring with a yuzu on his head 🍊♨️", tags: "#capybara #okipullup #chillvibes", audio: "Ok I Pull Up - LoFi", likes: 731000, comments: ["zero thoughts, pure vibes", "yuzu balance is 10/10"] },
+      { id: 12, c: "cats",     type: "maxwell_cat",      caption: "Maxwell the Cat spinning at 480 RPM to cure your mid-week burnout 🌀🐱", tags: "#maxwellcat #spinningcat #wholesome", audio: "Maxwell 8-Bit Loop", likes: 1120000, comments: ["thank you maxwell i needed this", "10/10 form"] },
+      { id: 13, c: "subway",   type: "math_teacher_lore",caption: "POV: You blink once in Honors Algebra and the board looks like alien hieroglyphics 💀", tags: "#schoolmemes #mathclass #pov", audio: "Interstellar Organ Drop", likes: 689000, comments: ["where did the numbers go??", "blinking is fatal in math"] },
+      { id: 14, c: "aura",     type: "rizz_meter",       caption: "Testing your unspoken rizz level in real time... Wait for the verdict 🔥📈", tags: "#rizz #rizzler #unspokenrizz", audio: "Careless Whisper Phonk", likes: 540200, comments: ["W RIZZLER", "needle broke the glass!!"] },
+      { id: 15, c: "aura",     type: "fanum_tax",        caption: "POV: Your friend buys fries and you legally collect the 35% Fanum Tax 🍟⚖️", tags: "#fanumtax #fries #squad", audio: "Mission Impossible Recorder", likes: 823000, comments: ["its the law bro", "fair tax rate"] },
+      { id: 16, c: "spooky",   type: "backrooms_run",    caption: "FOUND FOOTAGE: Noclipped into Level 0 Backrooms and heard footsteps 🔦🏃", tags: "#backrooms #foundfootage #liminal", audio: "Fluorescent Buzz", likes: 912400, comments: ["moist carpet smell through the screen", "RUN BRO"] },
+      { id: 17, c: "asmr",     type: "dvd_corner",       caption: "WILL THE DVD LOGO HIT THE EXACT CORNER BEFORE 10 SECONDS?? 😱🎯", tags: "#dvdlogo #satisfying #waitforit", audio: "Tension Riser + Airhorn", likes: 1430000, comments: ["IT HIT THE CORNER I SAW IT", "pure cinema"] },
+      { id: 18, c: "aura",     type: "npc_streamer",     caption: "Mmm ice cream so good! Gang gang! 🌹🍦 Live NPC streamer reaction test", tags: "#npcstreamer #ganggang #fyp", audio: "Pop Pop Bubble Synth", likes: 467000, comments: ["🌹🍦🤠", "bro made $400 in 10 seconds"] },
+      { id: 19, c: "gaming",   type: "geometry_dash",    caption: "FIRE IN THE HOLE!! 🟢🔥 Frame-perfect triple spike jump at 2x speed!", tags: "#geometrydash #fireinthehole #gaming", audio: "Stereo Madness Bass Boost", likes: 890500, comments: ["FIRE IN THE HOLE 🟢", "GG!!"] },
+      { id: 20, c: "tinyhome", type: "galvanized_steel", caption: "Little John saved 10 years for a 0.5 sq meter apartment — galvanized square steel! 🔩", tags: "#galvanizedsquaresteel #ecofriendlywoodveneers", audio: "Construction Symphony", likes: 1620000, comments: ["borrowed screws from his aunt 😂", "eco-friendly wood veneers never fail"] },
+      { id: 21, c: "spooky",   type: "duolingo_owl",     caption: "You missed your 3-minute Spanish lesson. Duo is outside your window 👀🦉", tags: "#duolingo #spanishorvanish #streak", audio: "Duolingo Remix", likes: 1050000, comments: ["IM DOING MY LESSON RIGHT NOW", "Spanish or vanish 💀"] },
+      { id: 22, c: "cats",     type: "smurf_cat",        caption: "We live, we love, we lie... 🍄💙 Walking through the misty forest at dawn", tags: "#smurfcat #welivewelovewelie #nostalgia", audio: "The Spectre Chiptune", likes: 780300, comments: ["we live we love we lie 🍄", "shailushai forever"] },
+      { id: 23, c: "spooky",   type: "freddy_power",     caption: "Power hits 0% at 5:59 AM... Music box starts playing in the dark hallway 🔦🎶", tags: "#fnaf #freddyfazbear #5am", audio: "Toreador March Box", likes: 945000, comments: ["6 AM SAVED HIM", "longest 10 seconds in gaming"] },
+      { id: 24, c: "cats",     type: "chipi_chapa",      caption: "CHIPI CHIPI CHAPA CHAPA DUBI DUBI DABA DABA!! 🌈✨ Instant serotonin", tags: "#chipichapa #catmeme #rave", audio: "Chipi Chapa Hyperpop", likes: 1310000, comments: ["impossible not to bob your head", "serotonin restored"] },
+      { id: 25, c: "sigma",    type: "let_him_cook",     caption: "HOLD UP... LET HIM COOK!! 🔥🍳 Turning 2 ingredients into a 5-star feast", tags: "#lethimcook #cooking #W", audio: "Sizzling Grill Phonk", likes: 642000, comments: ["WHO LET HIM COOK 🔥🔥🔥", "5 Michelin stars"] },
+      { id: 26, c: "subway",   type: "brain_battery",    caption: "Your brain running on 2 hours of sleep and 1 iced coffee in a meeting 🪫☕", tags: "#lowbattery #relatable #tired", audio: "Windows Shutdown", likes: 588000, comments: ["1% battery holding on", "brain buffering at 144p"] },
+      { id: 27, c: "gaming",   type: "roblox_obby",      caption: "1000-Stage Mega Rainbow Obby Speedrun — 1 wrong pixel and you restart!! 🌈⚡", tags: "#roblox #obby #speedrun", audio: "Oof Synthwave Remix", likes: 874000, comments: ["OOF sound effect nostalgia", "pro obby player"] },
+      { id: 28, c: "cats",     type: "banana_cat",       caption: "When the group chat makes plans without you... Banana Cat sadness arc 😭🍌", tags: "#bananacat #sadcat #relatable", audio: "Sad Violin + Meow", likes: 719000, comments: ["nooo don't cry banana cat 😭", "give him a hug"] },
+      { id: 29, c: "ohio",     type: "spongebob_alarm",  caption: "6:30 AM BIKINI BOTTOM FOGHORN ALARM!! Wake up it's Monday!! 🚢📢", tags: "#spongebob #alarm #monday", audio: "Foghorn + Ukulele", likes: 963000, comments: ["instant PTSD from that foghorn", "I'M READY"] },
+      { id: 30, c: "gaming",   type: "speed_dodge",      caption: "Bros reflexes activated Ultra Instinct at 0.01s left on the clock!! 😱🔥", tags: "#ultrainstinct #reflexes #clutch", audio: "Ultra Instinct Trumpet", likes: 1180000, comments: ["heard the trumpet in real life", "1000 IQ dodge"] }
+    ];
+
+    // 70 NEW SHORTS (IDs 31 to 100) grouped across the 10 recurring creators & styles
+    const NEW_70_SPECS = [
+      // @subway_confessions (7 new)
+      { c: "subway", renderMode: "split_story", emojiA: "🚆", emojiB: "🍿", title: "TIFU BY REPLYING ALL", sub: "Sent my meme folder to the CEO 💀", caption: "TIFU by accidentally screen-sharing my brainrot folder in front of 400 employees 😭💀", tags: "#tifu #subwaysurfers #workfail", audio: "Subway Phonk Vol. 2" },
+      { c: "subway", renderMode: "split_story", emojiA: "🛹", emojiB: "🍕", title: "AITA PIZZA HEIST", sub: "Ate the whole stuffed crust at 2AM", caption: "AITA for eating an entire family-size stuffed crust pizza and blaming the dog?? 🍕🐕", tags: "#reddit #aita #subwaysurfers", audio: "Drift King Slowed" },
+      { c: "subway", renderMode: "split_story", emojiA: "🏃", emojiB: "📱", title: "GROUP CHAT LEAKED", sub: "Wrong chat screenshot disaster", caption: "When you screenshot the group chat to send to your bestie and send it TO the group chat 💀📲", tags: "#relatable #storytime #parkour", audio: "Oh No Kreepa Trap" },
+      { c: "subway", renderMode: "split_story", emojiA: "🚄", emojiB: "🎒", title: "HOMEWORK EXCUSE #99", sub: "My USB drive fell in a volcano", caption: "Me explaining to my professor why my PDF corrupted 4 minutes before the deadline 📄🔥", tags: "#college #finals #subwaysurfers", audio: "Mission Failed Remix" },
+      { c: "subway", renderMode: "split_story", emojiA: "🪙", emojiB: "🛌", title: "5 MORE MINUTES LIE", sub: "Blinked at 7:00, woke up at 11:45", caption: "Closing your eyes for 'just 5 minutes' after turning off your alarm is time travel ⏰🚀", tags: "#sleep #morning #storytime", audio: "Clock Ticking Bass" },
+      { c: "subway", renderMode: "split_story", emojiA: "🚧", emojiB: "🎧", title: "NOISE CANCELLING FAIL", sub: "Thought my headphones were connected", caption: "Blasting anime openings in the silent library before realizing Bluetooth was off 🎧💀", tags: "#library #embarrassing #fyp", audio: "Anime Bass Boost" },
+      { c: "subway", renderMode: "split_story", emojiA: "⚡", emojiB: "🛒", title: "GROCERY CART DRIFT", sub: "Tokyo drifting down aisle 7", caption: "Nobody: ... Me the second I get a shopping cart with 4 working wheels 🛒💨", tags: "#tokyodrift #walmart #pov", audio: "Teriyaki Boyz Phonk" },
+
+      // @sigma_parkour_daily (7 new)
+      { c: "sigma", renderMode: "sigma_grind", emojiA: "🧊", emojiB: "🐺", title: "SIGMA RULE #777", sub: "Never let them know your next jump", caption: "While they scroll for 6 hours, you master 360 water-bucket clutches 🪣🧊", tags: "#minecraft #sigma #grindset", audio: "Can You Feel My Heart" },
+      { c: "sigma", renderMode: "sigma_grind", emojiA: "⚔️", emojiB: "👑", title: "3:30 AM COLD SHOWER", sub: "Ice bath + 500 pushups before sunrise", caption: "Day 1,000 of waking up before the sun to stare at a wall in silence 🗿❄️", tags: "#discipline #sigma #motivation", audio: "GigaChad Theme Slowed" },
+      { c: "sigma", renderMode: "sigma_grind", emojiA: "💎", emojiB: "🏔️", title: "BEDROCK TO BUILD LIMIT", sub: "1-block bridge with zero shift-key", caption: "Speedbridging over the void with 1 HP and an empty hunger bar 🍖⚡", tags: "#bedwars #minecraftparkour #clutch", audio: "Phonk Warrior" },
+      { c: "sigma", renderMode: "sigma_grind", emojiA: "🦁", emojiB: "📈", title: "LONE WOLF MENTALITY", sub: "Eat lunch alone, build an empire", caption: "They laughed at my 4-block neo jump. Now they ask for coaching 🗿📊", tags: "#sigmamale #mindset #fyp", audio: "After Dark Remix" },
+      { c: "sigma", renderMode: "sigma_grind", emojiA: "🔥", emojiB: "🏋️", title: "NO DAYS OFF", sub: "Gravity is just a suggestion", caption: "Skipping the stairs two at a time since 2014 — peak human evolution 🦵⚡", tags: "#fitness #sigma #meme", audio: "Tren Twins Phonk" },
+      { c: "sigma", renderMode: "sigma_grind", emojiA: "🧠", emojiB: "♟️", title: "4D CHESS MOVE", sub: "Sacrificed the queen on move 3", caption: "Playing 4D underwater chess while everyone else plays checkers ♟️🧠", tags: "#chess #iq #sigmagrindset", audio: "Rapture Slowed" },
+      { c: "sigma", renderMode: "sigma_grind", emojiA: "🌋", emojiB: "🛡️", title: "NETHER PARKOUR GOD", sub: "1 missed pixel = instant lava bath", caption: "Crossing a 200-block Nether lava ocean on gravel blocks 💀🔥", tags: "#minecraft #nether #parkour", audio: "Doom Eternal Synth" },
+
+      // @dual_dopamine_hq (7 new)
+      { c: "asmr", renderMode: "asmr_zen", emojiA: "🧼", emojiB: "🔪", title: "SOAP CARVING ASMR", sub: "1000 crisp cubes slicing cleanly", caption: "Turn your volume to 100% for the crispest soap-cutting cubes on your FYP 🧼✨", tags: "#soapcutting #asmr #oddlysatisfying", audio: "Crisp Soap Cubes 3D" },
+      { c: "asmr", renderMode: "asmr_zen", emojiA: "🏖️", emojiB: "🌈", title: "KINETIC SAND SLICE", sub: "Rainbow pyramid smooth cut", caption: "Watching rainbow kinetic sand slice in 4K 120fps cures all stress 🌈🏖️", tags: "#kineticsand #satisfying #relax", audio: "Sand Crunch Binaural" },
+      { c: "asmr", renderMode: "asmr_zen", emojiA: "🫧", emojiB: "💎", title: "BUBBLE WRAP POPPER", sub: "Infinite popping streak 999x", caption: "POV: You found an endless roll of giant shipping bubble wrap 🫧💥", tags: "#bubblewrap #asmr #dopamine", audio: "Popping Mania Loop" },
+      { c: "asmr", renderMode: "asmr_zen", emojiA: "🍯", emojiB: "🧊", title: "FROZEN HONEY JELLY", sub: "Crunching into crystal honey", caption: "Viral frozen honey bottle crunch test — rate the ASMR 1 to 10 🍯🧊", tags: "#frozenhoney #foodasmr #viral", audio: "Honey Crunch ASMR" },
+      { c: "asmr", renderMode: "asmr_zen", emojiA: "🎨", emojiB: "🌀", title: "HYDRO DIP SWIRL", sub: "Neon paint galaxy vortex", caption: "Mesmerizing neon hydro-dip spiral — try not to get hypnotized 🌀🎨", tags: "#hydrodip #satisfying #art", audio: "Ambient Synth Wave" },
+      { c: "asmr", renderMode: "asmr_zen", emojiA: "🔮", emojiB: "✨", title: "MAGNETIC BALLS CUBE", sub: "10,000 neodymium spheres snapping", caption: "Crushing a 10,000-piece magnetic sphere cube with a brass bar 🔮⚡", tags: "#magnets #satisfying #asmr", audio: "Magnetic Clicks 8D" },
+      { c: "asmr", renderMode: "asmr_zen", emojiA: "🍫", emojiB: "🔪", title: "DUBAI CHOCOLATE CRACK", sub: "Pistachio knafeh crunch test", caption: "Breaking open viral crunchy pistachio chocolate bar in 4K ASMR 🍫💚", tags: "#dubaichocolate #asmr #crunch", audio: "Chocolate Snap ASMR" },
+
+      // @ohio_lore_archive (7 new)
+      { c: "ohio", renderMode: "ohio_chaos", emojiA: "🔊", emojiB: "🚽", title: "TITAN SPEAKERMAN", sub: "Bass cannon overdrive mode", caption: "EPISODE 80: Upgraded Titan SpeakerMan drops the 200dB bass blast!! 🔊💥", tags: "#skibidi #speakerman #lore", audio: "Everybody Wants To Rule" },
+      { c: "ohio", renderMode: "ohio_chaos", emojiA: "📺", emojiB: "⚡", title: "TITAN TV MAN TELEPORT", sub: "Purple screen hypnosis beam", caption: "Titan TV Man arrives through black smoke to save the squad!! 📺🟣", tags: "#titantvman #skibidilore #epic", audio: "THX Bass Drop" },
+      { c: "ohio", renderMode: "ohio_chaos", emojiA: "🛸", emojiB: "🌽", title: "OHIO CORNFIELD UFO", sub: "Average commute in Akron", caption: "POV: You take one wrong exit off I-71 in Ohio and enter a boss arena 🛸🌽", tags: "#ohio #onlyinohio #meme", audio: "X-Files Trap Remix" },
+      { c: "ohio", renderMode: "ohio_chaos", emojiA: "🦖", emojiB: "🚌", title: "OHIO SCHOOL BUS", sub: "T-Rex chasing the morning route", caption: "Why did my school bus driver just drift past a velociraptor in Cleveland?! 🦖🚌", tags: "#ohiomemes #schoolbus #fyp", audio: "Jurassic Park Bass" },
+      { c: "ohio", renderMode: "ohio_chaos", emojiA: "🍔", emojiB: "👽", title: "OHIO DRIVE-THRU", sub: "Ordered a burger, got a side quest", caption: "Never order from the McDonald's in Ohio past midnight 🍔👽", tags: "#ohio #drivethru #weird", audio: "Weirdcore Synth" },
+      { c: "ohio", renderMode: "ohio_chaos", emojiA: "🗿", emojiB: "☄️", title: "FINAL BOSS AWAKENS", sub: "Health bar fills the whole sky", caption: "Why is there a giant health bar in the clouds over Toledo?! ☄️💀", tags: "#bossfight #ohio #gamer", audio: "Dark Souls Choir" },
+      { c: "ohio", renderMode: "ohio_chaos", emojiA: "🦐", emojiB: "🎺", title: "SHRIMP PLAYING JAZZ", sub: "100% certified Ohio wildlife", caption: "Caught a 6-foot shrimp playing smooth jazz at the bus stop 🦐🎷", tags: "#ohio #random #brainrot", audio: "Careless Whisper Sax" },
+
+      // @aura_auditor (7 new)
+      { c: "aura", renderMode: "aura_rizz", emojiA: "🚪", emojiB: "💀", title: "PULL ON A PUSH DOOR", sub: "Instant -25,000 Aura penalty", caption: "Pulling a 'PUSH' door 3 times while the whole cafe watches you 💀📉", tags: "#aura #cringe #relatable", audio: "Sad Trombone Trap" },
+      { c: "aura", renderMode: "aura_rizz", emojiA: "🗣️", emojiB: "🎟️", title: "YOU TOO AT THE MOVIES", sub: "'Enjoy your movie!' — 'You too!'", caption: "Telling the cinema employee 'You too!' when they say enjoy your movie 🎟️💀", tags: "#aurapoints #awkward #pov", audio: "Curb Your Enthusiasm" },
+      { c: "aura", renderMode: "aura_rizz", emojiA: "👋", emojiB: "🙈", title: "WAVED AT A STRANGER", sub: "They were waving behind you", caption: "Waving enthusiastically at someone who was waving at the person behind you 👋😭", tags: "#secondhandembarrassment #aura", audio: "Hello Darkness Remix" },
+      { c: "aura", renderMode: "aura_rizz", emojiA: "🕶️", emojiB: "🏀", title: "NO-LOOK TRASH SHOT", sub: "Swished it from across the room", caption: "Tossing a crumpled paper ball behind your back and swishing it: +500,000 AURA 🏀🔥", tags: "#auragain #clutch #rizz", audio: "Snoop Dogg Phonk" },
+      { c: "aura", renderMode: "aura_rizz", emojiA: "💬", emojiB: "⏳", title: "LEFT ON READ 4 DAYS", sub: "Replying 'lol' after 96 hours", caption: "Aura audit for texting 'wyd' at 2:14 AM after being ghosted for a week 👻📉", tags: "#texting #rizz #aura", audio: "iPhone Marimba Trap" },
+      { c: "aura", renderMode: "aura_rizz", emojiA: "🎤", emojiB: "🎶", title: "VOICE CRACK IN CLASS", sub: "Answered 'Here!' in 3 octaves", caption: "Your voice cracking during attendance in front of the whole lecture hall 🎤💀", tags: "#school #aura #funny", audio: "AutoTune Fail" },
+      { c: "aura", renderMode: "aura_rizz", emojiA: "😎", emojiB: "⚡", title: "CATCHING FALLING PHONE", sub: "Mid-air ninja reflex save", caption: "Dropping your phone and catching it with your foot before it hits concrete: +1M AURA 📱⚡", tags: "#reflexes #aura #W", audio: "GigaChad Phonk" },
+
+      // @press_vs_everything (7 new)
+      { c: "press", renderMode: "lab_crush", emojiA: "🔨", emojiB: "🎳", title: "PRESS VS BOWLING BALL", sub: "500 tons of pressure incoming", caption: "1,000-Ton Hydraulic Press vs Solid Brunswick Bowling Ball!! 💥🎳", tags: "#hydraulicpress #bowlingball #crush", audio: "Sub Bass Impact" },
+      { c: "press", renderMode: "lab_crush", emojiA: "🔥", emojiB: "🧊", title: "1000°C GLOWING NICKEL BALL", sub: "Red-hot metal vs giant ice block", caption: "Dropping a 1000°C Red Hot Nickel Ball onto a 50-lb crystal ice block 🔥🧊", tags: "#redhotnickelball #experiment #satisfying", audio: "Sizzle Steam Bass" },
+      { c: "press", renderMode: "lab_crush", emojiA: "🔨", emojiB: "💎", title: "PRESS VS PRINCE RUPERT DROP", sub: "Strongest glass vs steel piston", caption: "Will the hydraulic press dent before the Prince Rupert's Drop shatters?! 💧💎", tags: "#science #hydraulicpress #physics", audio: "Glass Shatter Synth" },
+      { c: "press", renderMode: "lab_crush", emojiA: "🌋", emojiB: "🥤", title: "LAVA VS SODA CAN", sub: "2,100°F molten rock pour", caption: "Pouring real molten lava over unopened cans of sparkling soda 🌋🥤", tags: "#lava #experiment #viral", audio: "Volcano Rumble" },
+      { c: "press", renderMode: "lab_crush", emojiA: "🔨", emojiB: "🧱", title: "PRESS VS 100 LEGO BRICKS", sub: "Plastic bricks hold 400 tons?!", caption: "How many tons does it take to crush a solid tower of LEGO bricks?! 🧱😱", tags: "#lego #hydraulicpress #test", audio: "Industrial Crunch" },
+      { c: "press", renderMode: "lab_crush", emojiA: "⚡", emojiB: "🍉", title: "1,000 RUBBER BANDS VS MELON", sub: "Tension reaching critical mass", caption: "Rubber band #842 finally snaps the watermelon in half!! 🍉💥", tags: "#watermelon #rubberbands #tension", audio: "Tension Drumroll" },
+      { c: "press", renderMode: "lab_crush", emojiA: "🔨", emojiB: "💿", title: "PRESS VS 50 CD DISCS", sub: "Rainbow laser explosion", caption: "Crushing a stack of 50 shiny CDs under 800 tons of force 💿🌈", tags: "#hydraulicpress #satisfying #slowmo", audio: "Laser Explosion" },
+
+      // @3am_challenged (7 new)
+      { c: "spooky", renderMode: "spooky_3am", emojiA: "📞", emojiB: "🤡", title: "NEVER CALL AT 3:00 AM", sub: "Unknown caller ID: 000-000-0000", caption: "Calling the cursed 3:00 AM number on speakerphone... HE ANSWERED!! 📞😱", tags: "#3am #scary #callerid", audio: "Horror Static Loop" },
+      { c: "spooky", renderMode: "spooky_3am", emojiA: "🪞", emojiB: "👁️", title: "MIRROR DELAY GLITCH", sub: "Your reflection blinked late", caption: "POV: You look in the bathroom mirror at 3:12 AM and your reflection smiles first 🪞👁️", tags: "#creepy #mirror #pov", audio: "Creepy Music Box" },
+      { c: "spooky", renderMode: "spooky_3am", emojiA: "🚪", emojiB: "👣", title: "CLOSET DOOR CREAK", sub: "Who left it open 2 inches?!", caption: "When you swear you closed your closet door before bed and now it's open 🚪👀", tags: "#relatable #scary #night", audio: "Heartbeat Bass" },
+      { c: "spooky", renderMode: "spooky_3am", emojiA: "🎢", emojiB: "🌫️", title: "LEVEL 94 MOTION", sub: "Rolling hills & cardboard houses", caption: "Escaping Backrooms Level 94 before the animated entities spot you 🌫️🏃", tags: "#backrooms #dreamcore #weirdcore", audio: "Liminal Echoes" },
+      { c: "spooky", renderMode: "spooky_3am", emojiA: "📻", emojiB: "🚨", title: "EAS EMERGENCY BROADCAST", sub: "Do not look at the moon tonight", caption: "Local TV interrupted at 3:33 AM by an unclassified weather alert 🚨📺", tags: "#analoghorror #eas #scary", audio: "EAS Siren Tone" },
+      { c: "spooky", renderMode: "spooky_3am", emojiA: "🧸", emojiB: "🔋", title: "FURBY WITHOUT BATTERIES", sub: "Started talking in the closet", caption: "My 1998 Furby with zero batteries just whispered 'I see you' at 3 AM 🧸💀", tags: "#furby #cursed #3am", audio: "Glitch Voice Synth" },
+      { c: "spooky", renderMode: "spooky_3am", emojiA: "🌑", emojiB: "🔦", title: "FLASHLIGHT FLICKER", sub: "Battery at 2% in the basement", caption: "Why does the flashlight ALWAYS flicker right when you hear a noise?! 🔦😱", tags: "#horrormovie #logic #funny", audio: "Suspense Riser" },
+
+      // @wholesome_cat_club (7 new)
+      { c: "cats", renderMode: "cat_vibes", emojiA: "🐱", emojiB: "❓", title: "HUH? CAT CONFUSED", sub: "Head tilt at 45 degrees", caption: "Huh?? Me trying to understand the instructions after nodding 'yes' 🐱❓", tags: "#huhcat #catmeme #relatable", audio: "Huh Sound Effect Loop" },
+      { c: "cats", renderMode: "cat_vibes", emojiA: "🐈", emojiB: "🥁", title: "VIBING CAT HEADBOB", sub: "Ievan Polkka 1000 BPM", caption: "This cat vibing to street drums will fix your entire mood instantly 🐈🥁", tags: "#vibingcat #catjam #wholesome", audio: "Cat Jam Polka" },
+      { c: "cats", renderMode: "cat_vibes", emojiA: "🍏", emojiB: "🐱", title: "APPLE CAT BOUNCE", sub: "Freshly harvested green apple kitty", caption: "Apple Cat bouncing happily because it's finally Friday afternoon 🍏🐱", tags: "#applecat #happycat #cute", audio: "Happy Happy Happy Cat" },
+      { c: "cats", renderMode: "cat_vibes", emojiA: "🦆", emojiB: "💃", title: "SHUBA DUCK DANCE", sub: "Hey Ya! 60fps smooth dance", caption: "Shuba Duck dancing in 60fps to bless your timeline with good luck 🦆✨", tags: "#shubaduck #dance #wholesome", audio: "Hey Ya Chiptune" },
+      { c: "cats", renderMode: "cat_vibes", emojiA: "🐸", emojiB: "🚲", title: "DAT BOI RETURNS", sub: "Here come dat boi! O waddup!", caption: "Classic 2016 unicycle frog rolling through your 2026 feed 🐸🚲", tags: "#datboi #throwback #meme", audio: "Retro Synth Bounce" },
+      { c: "cats", renderMode: "cat_vibes", emojiA: "🐕", emojiB: "🔥", title: "THIS IS FINE DOG", sub: "Sipping coffee in a burning room", caption: "Me watching 14 overdue assignments while sipping iced latte ☕🔥", tags: "#thisisfine #doge #college", audio: "Calm Jazz Fire" },
+      { c: "cats", renderMode: "cat_vibes", emojiA: "🦭", emojiB: "🎷", title: "SPINNING SEAL REMIX", sub: "Floating effortlessly in the ocean", caption: "Chonky seal spinning in zero gravity — zero bills, zero worries 🦭🌊", tags: "#seal #spinning #chill", audio: "Epic Sax Loop" },
+
+      // @gd_obby_speedruns (7 new)
+      { c: "gaming", renderMode: "game_clutch", emojiA: "⛏️", emojiB: "💧", title: "MLG WATER BUCKET CLUTCH", sub: "Fell 250 blocks, 1 frame save", caption: "Jumping off the build limit and landing a 1-frame MLG water bucket!! 💧🔥", tags: "#minecraft #mlg #clutch", audio: "Dream Speedrun Music" },
+      { c: "gaming", renderMode: "game_clutch", emojiA: "🚀", emojiB: "🛸", title: "GD WAVE SPAM CORRIDOR", sub: "16 clicks per second mini-wave", caption: "Tightest mini-wave corridor in Geometry Dash history — 16 CPS spam!! 🚀⚡", tags: "#geometrydash #wavespam #demon", audio: "At The Speed of Light" },
+      { c: "gaming", renderMode: "game_clutch", emojiA: "🏎️", emojiB: "🍌", title: "BLUE SHELL DODGE", sub: "Mushroom boost at 0.05 seconds", caption: "Dodging a Blue Shell on the final lap with a single mushroom boost 🍄🏎️", tags: "#mariokart #clutch #gaming", audio: "Coconut Mall Trap" },
+      { c: "gaming", renderMode: "game_clutch", emojiA: "🔫", emojiB: "🎯", title: "360 NO-SCOPE FINAL KILL", sub: "Spinning off the crane tower", caption: "2012 MW2 lobby energy: 360 ladder stall no-scope for the win!! 🎯💥", tags: "#trickshot #mlg #nostalgia", audio: "MLG Airhorn Symphony" },
+      { c: "gaming", renderMode: "game_clutch", emojiA: "🍓", emojiB: "🏔️", title: "CELESTE CHAPTER 9 DASH", sub: "Wavedash -> Wallbounce -> Golden", caption: "Frame-perfect hyperdash chain to grab the golden strawberry 🍓⚡", tags: "#celeste #speedrun #platformer", audio: "Chiptune Climb" },
+      { c: "gaming", renderMode: "game_clutch", emojiA: "👾", emojiB: "🕹️", title: "TETRIS 4-WIDE COMBO", sub: "20-line back-to-back Tetris", caption: "Unleashing a 20-combo 4-wide avalanche in the final 10 seconds 👾🔥", tags: "#tetris #esports #combo", audio: "Korobeiniki Phonk" },
+      { c: "gaming", renderMode: "game_clutch", emojiA: "💣", emojiB: "🛡️", title: "1V5 BOMB DEFUSE", sub: "0.02 seconds remaining on timer", caption: "Defusing the spike with 0.02s left while dodging 4 ultimates!! 💣⚡", tags: "#valorant #clutch #1v5", audio: "Ace Sound Effect" },
+
+      // @eco_veneer_architect (7 new)
+      { c: "tinyhome", renderMode: "tiny_architect", emojiA: "🔩", emojiB: "🛏️", title: "0.1 SQ METER BEDROOM", sub: "Expanded outside the window!", caption: "Little John bought a 0.1 sq meter coffin room — welded galvanized steel out the window! 🔩", tags: "#galvanizedsquaresteel #tinyhome #architecture", audio: "Construction Symphony" },
+      { c: "tinyhome", renderMode: "tiny_architect", emojiA: "🪵", emojiB: "🚿", title: "TOILET UNDER THE STOVE", sub: "Eco-friendly wood veneers on top", caption: "Folding induction stove directly over the toilet with eco-friendly wood veneers 🪵🚽", tags: "#tinyapartment #design #meme", audio: "Epic Orchestra" },
+      { c: "tinyhome", renderMode: "tiny_architect", emojiA: "🧱", emojiB: "👶", title: "ROOM FOR 12 KIDS", sub: "Bunk beds stacked to the ceiling", caption: "How to fit 12 kids in a 2 sq meter studio using borrowed expansion screws 🔩👶", tags: "#littlejohn #galvanizedsteel #fyp", audio: "Dramatic Violin" },
+      { c: "tinyhome", renderMode: "tiny_architect", emojiA: "🪜", emojiB: "📺", title: "PROJECTOR ON THE CEILING", sub: "Vertical wall-mounted sleeping pod", caption: "Sleeping vertically strapped to the wall to save 1.4 square meters of floor space 🪜📺", tags: "#nyc #apartment #tinyhouse", audio: "Drill & Hammer Beat" },
+      { c: "tinyhome", renderMode: "tiny_architect", emojiA: "🪟", emojiB: "🌿", title: "BALCONY TURNED MANSION", sub: "3-story steel cantilever cage", caption: "Turning a 10cm windowsill into a 3-story luxury villa with galvanized steel 🪟🏰", tags: "#architecture #galvanizedsquaresteel", audio: "Heroic Brass" },
+      { c: "tinyhome", renderMode: "tiny_architect", emojiA: "🧊", emojiB: "🚪", title: "FRIDGE INSIDE THE DOOR", sub: "Hollow front door storage hack", caption: "Carving the front door into a walk-in fridge & wardrobe combo 🚪🧊", tags: "#lifehack #tinyhome #design", audio: "Build Mode Synth" },
+      { c: "tinyhome", renderMode: "tiny_architect", emojiA: "🚁", emojiB: "🏠", title: "HELIPAD ON THE ROOF", sub: "Final upgrade for Little John", caption: "After 10 years of hard work, Little John adds a rooftop helipad with Aunt's screws 🚁🔩", tags: "#littlejohn #glowup #tinyhome", audio: "Victory Fanfare" }
+    ];
+
+    // Assemble all 100 complete short templates
+    const TEMPLATES = [
+      ...BASE_30_TEMPLATES.map(item => {
+        const cr = CREATORS[item.c];
+        return {
+          ...item,
+          creatorKey: item.c,
+          creator: cr.handle,
+          avatar: cr.avatar,
+          styleLabel: cr.style,
+          synth: cr.synth
+        };
+      }),
+      ...NEW_70_SPECS.map((spec, idx) => {
+        const cr = CREATORS[spec.c];
+        const id = 31 + idx;
+        return {
+          id,
+          creatorKey: spec.c,
+          type: spec.renderMode,
+          spec,
+          creator: cr.handle,
+          avatar: cr.avatar,
+          styleLabel: cr.style,
+          caption: spec.caption,
+          tags: spec.tags,
+          audio: spec.audio,
+          likes: 210000 + ((id * 7919) % 1400000),
+          comments: [
+            `${cr.handle} never misses 🔥`,
+            `Watching this ${cr.style} loop 5 times 💀`,
+            `Part ${id} goes crazy!!`
+          ],
+          synth: cr.synth
+        };
+      })
     ];
 
     // =========================================================================
@@ -954,13 +793,9 @@
         } else if (style === "industrial") {
           if (idx % 4 === 0) this.playTone(75, 0.28, "sawtooth", 0.14, 30);
           if (idx === 14) this.playTone(440, 0.18, "square", 0.08, 220);
-        } else if (style === "siren") {
-          const f = idx % 8 < 4 ? 740 : 560;
-          this.playTone(f, 0.16, "sawtooth", 0.06);
         } else if (style === "spooky") {
           if (idx % 3 === 0) this.playTone(185 + (idx % 5) * 25, 0.28, "sine", 0.08, 140);
         } else {
-          // chaos
           const freqs = [440, 880, 330, 660, 990, 220, 770, 550];
           this.playTone(freqs[idx % 8], 0.11, idx % 2 ? "square" : "sawtooth", 0.07);
         }
@@ -970,15 +805,13 @@
     const soundEngine = new SoundEngine();
 
     // =========================================================================
-    // 3. PROCEDURAL CANVAS RENDERER FOR ALL 30 SHORTS (10-SECOND LOOPS)
+    // 3. PROCEDURAL CANVAS RENDERER FOR ALL 100 SHORTS (10-SECOND LOOPS)
     // =========================================================================
     function renderShortFrame(ctx, w, h, template, elapsed, seed) {
       const DURATION = 10.0;
       const t = (elapsed % DURATION) / DURATION; // 0.0 -> 1.0
-      const sec = elapsed % DURATION;
       ctx.save();
 
-      // Helper: Centered bold meme text with black stroke
       const drawMemeText = (txt, x, y, size = 24, color = "#fff", stroke = "#000") => {
         ctx.font = `900 ${size}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
         ctx.textAlign = "center";
@@ -990,7 +823,6 @@
         ctx.fillText(txt, x, y);
       };
 
-      // Helper: Rounded card box
       const roundBox = (x, y, bw, bh, r, fill, stroke = null) => {
         ctx.beginPath();
         ctx.roundRect(x, y, bw, bh, r);
@@ -998,25 +830,20 @@
         if (stroke) { ctx.lineWidth = 3; ctx.strokeStyle = stroke; ctx.stroke(); }
       };
 
-      switch (template.type) {
-        case "subway_reddit": {
-          // Top half: Reddit Story Card
-          ctx.fillStyle = "#121316";
-          ctx.fillRect(0, 0, w, h * 0.46);
-          roundBox(18, 72, w - 36, h * 0.34, 16, "#1e2026", "#ff4500");
-          drawMemeText("r/AmITheA**hole • 2h ago", w / 2, 98, 14, "#ff6b3d");
-          const lines = [
-            "AITA for eating 40 McNuggets",
-            "while sleepwalking at 3 AM?",
-            "My roommate put a padlock",
-            "on the fridge this morning 💀"
-          ];
-          const visibleLines = Math.min(lines.length, Math.floor(t * 5) + 1);
-          for (let i = 0; i < visibleLines; i++) {
-            drawMemeText(lines[i], w / 2, 138 + i * 30, 18, "#ffffff");
-          }
+      const s = template.spec;
 
-          // Bottom half: 3D Perspective Subway Runner
+      switch (template.type) {
+        // --- 10 STYLE ENGINES FOR THE 70 NEW SHORTS ---
+        case "split_story": {
+          // Top Story Card
+          ctx.fillStyle = "#14151a";
+          ctx.fillRect(0, 0, w, h * 0.46);
+          roundBox(18, 72, w - 36, h * 0.34, 16, "#1f222b", "#ff4500");
+          drawMemeText(s.title, w / 2, 108, 20, "#ffbe0b");
+          drawMemeText(s.sub, w / 2, 148, 17, "#ffffff");
+          drawMemeText(s.emojiB, w / 2, 205, 52);
+
+          // Bottom Runner
           const topY = h * 0.46;
           const grad = ctx.createLinearGradient(0, topY, 0, h);
           grad.addColorStop(0, "#1d3557");
@@ -1024,9 +851,7 @@
           ctx.fillStyle = grad;
           ctx.fillRect(0, topY, w, h - topY);
 
-          // Tracks
-          const lanes = [-1, 0, 1];
-          lanes.forEach(lane => {
+          [-1, 0, 1].forEach(lane => {
             ctx.strokeStyle = "#ffd166";
             ctx.lineWidth = 4;
             ctx.beginPath();
@@ -1035,51 +860,223 @@
             ctx.stroke();
           });
 
-          // Moving Trains
+          for (let i = 0; i < 3; i++) {
+            const prog = (t * 2.1 + i * 0.33) % 1;
+            const lane = ((i + seed) % 3) - 1;
+            const ty = topY + Math.pow(prog, 1.7) * (h - topY);
+            const sc = 0.25 + prog * 0.95;
+            roundBox(w / 2 + lane * (26 + prog * 89) - 36 * sc, ty - 90 * sc, 72 * sc, 90 * sc, 8, i % 2 ? "#e63946" : "#2a9d8f", "#fff");
+          }
+
+          const rx = w / 2 + Math.round(Math.sin(t * Math.PI * 6)) * 90;
+          const ry = h - 135 - Math.abs(Math.sin(t * Math.PI * 16)) * 22;
+          drawMemeText(s.emojiA, rx, ry, 48);
+          break;
+        }
+
+        case "sigma_grind": {
+          const sky = ctx.createLinearGradient(0, 0, 0, h);
+          sky.addColorStop(0, "#0f0c29");
+          sky.addColorStop(0.5, "#302b63");
+          sky.addColorStop(1, "#24243e");
+          ctx.fillStyle = sky;
+          ctx.fillRect(0, 0, w, h);
+
+          for (let i = 0; i < 7; i++) {
+            const p = (t * 1.35 + i / 7) % 1;
+            const bx = w / 2 + Math.cos(i * 2.1 + seed) * 105 * p;
+            const by = h * 0.36 + p * (h * 0.62);
+            const sz = 26 + p * 52;
+            roundBox(bx - sz / 2, by, sz, sz * 0.45, 5, "#52b788", "#1b4332");
+          }
+
+          const jump = Math.abs(Math.sin(t * Math.PI * 8)) * 75;
+          drawMemeText(s.emojiA, w / 2 + Math.sin(t * Math.PI * 4) * 50, h * 0.62 - jump, 54);
+          roundBox(18, 86, w - 36, 125, 14, "rgba(0,0,0,0.68)", "#00f2fe");
+          drawMemeText(s.title, w / 2, 114, 19, "#00f2fe");
+          drawMemeText(s.sub, w / 2, 152, 17, "#fff");
+          drawMemeText(s.emojiB, w / 2, 188, 32);
+          break;
+        }
+
+        case "asmr_zen": {
+          ctx.fillStyle = "#1b0033";
+          ctx.fillRect(0, 0, w, h);
+          for (let r = 185; r > 18; r -= 20) {
+            ctx.beginPath();
+            ctx.fillStyle = `hsl(${(r * 2.4 + t * 540 + seed) % 360}, 85%, 56%)`;
+            const wob = Math.sin(t * Math.PI * 6 + r * 0.08) * 16;
+            ctx.ellipse(w / 2 + wob, h * 0.48, r, r * 0.85, t * 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          drawMemeText(s.emojiA + " " + s.emojiB, w / 2, h * 0.48, 66);
+          drawMemeText(s.title, w / 2, 112, 23, "#fff");
+          drawMemeText(s.sub, w / 2, h * 0.66, 18, "#80ffdb");
+          break;
+        }
+
+        case "ohio_chaos": {
+          ctx.fillStyle = "#161a30";
+          ctx.fillRect(0, 0, w, h);
+          // Lightning / Chaos Beams
+          ctx.strokeStyle = "#ffbe0b";
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.moveTo(w * 0.25, h * 0.48);
+          ctx.lineTo(w * 0.5 + Math.sin(t * 25) * 40, h * 0.48);
+          ctx.lineTo(w * 0.75, h * 0.48);
+          ctx.stroke();
+
+          const sh = Math.sin(t * 32) * 8;
+          drawMemeText(s.emojiA, w * 0.26, h * 0.48 + sh, 68);
+          drawMemeText(s.emojiB, w * 0.74, h * 0.48 - sh, 68);
+          roundBox(16, 84, w - 32, 42, 8, "#d90429", "#fff");
+          drawMemeText(`🚨 ${s.title} 🚨`, w / 2, 105, 18, "#fff");
+          drawMemeText(s.sub, w / 2, h * 0.63, 19, "#ffd166");
+          break;
+        }
+
+        case "aura_rizz": {
+          ctx.fillStyle = "#0a0912";
+          ctx.fillRect(0, 0, w, h);
+          const isW = s.title.includes("NO-LOOK") || s.title.includes("CATCHING");
+          const val = isW ? Math.floor(t * 1000000) : -Math.floor(t * 50000);
+          ctx.beginPath();
+          ctx.arc(w / 2, h * 0.46, 120 + Math.sin(t * 18) * 10, 0, Math.PI * 2);
+          ctx.fillStyle = isW ? "rgba(0, 245, 212, 0.16)" : "rgba(255, 0, 85, 0.16)";
+          ctx.fill();
+
+          drawMemeText(s.title, w / 2, 115, 21, "#fff");
+          drawMemeText(`${s.emojiA} ${s.emojiB}`, w / 2, h * 0.42, 68);
+          drawMemeText(`${val >= 0 ? "+" : ""}${val.toLocaleString()} AURA`, w / 2, h * 0.55, 30, isW ? "#00f5d4" : "#ff0055");
+          drawMemeText(s.sub, w / 2, h * 0.63, 17, "#ddd");
+          break;
+        }
+
+        case "lab_crush": {
+          ctx.fillStyle = "#2b2d42";
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = "#8d99ae";
+          ctx.fillRect(0, h * 0.68, w, h * 0.32);
+
+          const pressY = h * 0.16 + Math.sin(t * Math.PI) * (h * 0.38);
+          ctx.fillStyle = "#adb5bd";
+          ctx.fillRect(w / 2 - 26, 0, 52, pressY);
+          roundBox(w / 2 - 80, pressY, 160, 32, 6, "#ef233c", "#fff");
+
+          const squash = t > 0.45 && t < 0.65 ? 0.65 : 1;
+          ctx.save();
+          ctx.translate(w / 2, h * 0.68 - 42 * squash);
+          ctx.scale(1.2 - squash * 0.2, squash);
+          drawMemeText(s.emojiB, 0, 0, 74);
+          ctx.restore();
+
+          drawMemeText(s.title, w / 2, 108, 21, "#ffd166");
+          drawMemeText(s.sub, w / 2, h * 0.34, 18, "#fff");
+          break;
+        }
+
+        case "spooky_3am": {
+          const flash = t > 0.6 && Math.sin(t * 45) > 0.3;
+          ctx.fillStyle = flash ? "#2b0013" : "#090014";
+          ctx.fillRect(0, 0, w, h);
+          drawMemeText(s.title, w / 2, 110, 22, "#ff0055");
+          const jx = flash ? (Math.random() - 0.5) * 18 : 0;
+          drawMemeText(s.emojiA + " " + s.emojiB, w / 2 + jx, h * 0.45, 76);
+          drawMemeText(s.sub, w / 2, h * 0.6, 18, "#e0aaff");
+          break;
+        }
+
+        case "cat_vibes": {
+          ctx.fillStyle = `hsl(${(t * 360 + seed) % 360}, 65%, 38%)`;
+          ctx.fillRect(0, 0, w, h);
+          const bounce = Math.abs(Math.sin(t * Math.PI * 10)) * 28;
+          drawMemeText(s.emojiA + s.emojiB, w / 2, h * 0.46 - bounce, 86);
+          drawMemeText(s.title, w / 2, 115, 24, "#fff");
+          drawMemeText(s.sub, w / 2, h * 0.62, 19, "#ffd166");
+          break;
+        }
+
+        case "game_clutch": {
+          ctx.fillStyle = "#001d3d";
+          ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = "#00f5d4";
+          ctx.lineWidth = 3;
+          for (let i = 0; i < 10; i++) {
+            const lx = (i * 53 + t * 800) % w;
+            ctx.beginPath();
+            ctx.moveTo(lx, 150 + i * 38);
+            ctx.lineTo(lx - 60, 150 + i * 38);
+            ctx.stroke();
+          }
+          const arc = Math.abs(Math.sin(t * Math.PI * 6)) * 85;
+          drawMemeText(s.emojiA, w * 0.36, h * 0.52 - arc, 64);
+          drawMemeText(s.emojiB, w * 0.68, h * 0.52, 56);
+          drawMemeText(s.title, w / 2, 112, 22, "#80ed99");
+          drawMemeText(s.sub, w / 2, h * 0.64, 18, "#fff");
+          break;
+        }
+
+        case "tiny_architect": {
+          ctx.fillStyle = "#22223b";
+          ctx.fillRect(0, 0, w, h);
+          const exp = Math.min(1, t * 1.35);
+          const bw = 110 + exp * 165;
+          const bh = 120 + exp * 135;
+          roundBox(w / 2 - bw / 2, h * 0.33, bw, bh, 10, "#d4a373", "#adb5bd");
+          drawMemeText(s.emojiA + " " + s.emojiB, w / 2, h * 0.33 + bh * 0.45, 56);
+          drawMemeText(s.title, w / 2, 108, 21, "#ffd166");
+          drawMemeText(s.sub, w / 2, h * 0.67, 18, "#fff");
+          break;
+        }
+
+        // --- ORIGINAL 30 UNIQUE RENDERERS ---
+        case "subway_reddit": {
+          ctx.fillStyle = "#121316";
+          ctx.fillRect(0, 0, w, h * 0.46);
+          roundBox(18, 72, w - 36, h * 0.34, 16, "#1e2026", "#ff4500");
+          drawMemeText("r/AmITheA**hole • 2h ago", w / 2, 98, 14, "#ff6b3d");
+          const lines = ["AITA for eating 40 McNuggets", "while sleepwalking at 3 AM?", "My roommate put a padlock", "on the fridge this morning 💀"];
+          const visibleLines = Math.min(lines.length, Math.floor(t * 5) + 1);
+          for (let i = 0; i < visibleLines; i++) drawMemeText(lines[i], w / 2, 138 + i * 30, 18, "#fff");
+
+          const topY = h * 0.46;
+          const grad = ctx.createLinearGradient(0, topY, 0, h);
+          grad.addColorStop(0, "#1d3557"); grad.addColorStop(1, "#457b9d");
+          ctx.fillStyle = grad; ctx.fillRect(0, topY, w, h - topY);
+
+          [-1, 0, 1].forEach(lane => {
+            ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(w / 2 + lane * 26, topY); ctx.lineTo(w / 2 + lane * 115, h); ctx.stroke();
+          });
+
           for (let i = 0; i < 3; i++) {
             const prog = (t * 2.2 + i * 0.34) % 1;
             const lane = ((i + seed) % 3) - 1;
             const ty = topY + Math.pow(prog, 1.7) * (h - topY);
-            const scale = 0.25 + prog * 0.95;
-            const tw = 74 * scale;
-            const th = 95 * scale;
-            const tx = w / 2 + lane * (26 + prog * 89) - tw / 2;
-            roundBox(tx, ty - th, tw, th, 8, i % 2 === 0 ? "#e63946" : "#2a9d8f", "#fff");
+            const sc = 0.25 + prog * 0.95;
+            roundBox(w / 2 + lane * (26 + prog * 89) - 37 * sc, ty - 95 * sc, 74 * sc, 95 * sc, 8, i % 2 === 0 ? "#e63946" : "#2a9d8f", "#fff");
           }
-
-          // Runner dodging lanes
-          const runnerLane = Math.round(Math.sin(t * Math.PI * 6));
-          const rx = w / 2 + runnerLane * 92;
+          const rx = w / 2 + Math.round(Math.sin(t * Math.PI * 6)) * 92;
           const ry = h - 135 - Math.abs(Math.sin(t * Math.PI * 16)) * 22;
           drawMemeText("🏃💨", rx, ry, 46);
           break;
         }
 
         case "minecraft_sigma": {
-          // Sunset Sky
           const sky = ctx.createLinearGradient(0, 0, 0, h);
-          sky.addColorStop(0, "#1a1423");
-          sky.addColorStop(0.55, "#b56576");
-          sky.addColorStop(1, "#eaac8b");
-          ctx.fillStyle = sky;
-          ctx.fillRect(0, 0, w, h);
-
-          // Voxel Parkour Blocks
-          const count = 8;
-          for (let i = 0; i < count; i++) {
-            const p = ((t * 1.4 + i / count) % 1);
+          sky.addColorStop(0, "#1a1423"); sky.addColorStop(0.55, "#b56576"); sky.addColorStop(1, "#eaac8b");
+          ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+          for (let i = 0; i < 8; i++) {
+            const p = ((t * 1.4 + i / 8) % 1);
             const bx = w / 2 + Math.sin(i * 1.9 + seed) * 105 * p;
             const by = h * 0.35 + p * (h * 0.65);
             const sz = 24 + p * 54;
             roundBox(bx - sz / 2, by, sz, sz * 0.35, 4, "#52b788", "#1b4332");
             roundBox(bx - sz / 2, by + sz * 0.3, sz, sz * 0.45, 4, "#7f4f24", "#412722");
           }
-
-          // Jumping Steve
           const jumpArc = Math.abs(Math.sin(t * Math.PI * 8));
           drawMemeText("🧊", w / 2 + Math.sin(t * Math.PI * 4) * 55, h * 0.64 - jumpArc * 75, 48);
-
-          // Sigma Quote Overlay
           roundBox(20, 95, w - 40, 130, 14, "rgba(0,0,0,0.65)", "#fff");
           drawMemeText("SIGMA RULE #409", w / 2, 122, 16, "#00f2fe");
           drawMemeText("While they sleep,", w / 2, 155, 22, "#fff");
@@ -1088,24 +1085,18 @@
         }
 
         case "slime_family": {
-          // Top: Cartoon Sitcom Parody
-          ctx.fillStyle = "#8ecae6";
-          ctx.fillRect(0, 0, w, h * 0.5);
-          ctx.fillStyle = "#ffb703";
-          ctx.fillRect(0, h * 0.38, w, h * 0.12);
+          ctx.fillStyle = "#8ecae6"; ctx.fillRect(0, 0, w, h * 0.5);
+          ctx.fillStyle = "#ffb703"; ctx.fillRect(0, h * 0.38, w, h * 0.12);
           const bounce = Math.abs(Math.sin(t * Math.PI * 10)) * 18;
           drawMemeText("🤓", w * 0.35, h * 0.32 - bounce, 64);
           drawMemeText("🐶", w * 0.68, h * 0.33 - bounce * 0.6, 56);
           drawMemeText("HEY LOIS LOOK I'M IN A SHORT", w / 2, 105, 19, "#fff");
 
-          // Bottom: Satisfying Neon Slime Swirl
           const by = h * 0.5;
-          ctx.fillStyle = "#240046";
-          ctx.fillRect(0, by, w, h * 0.5);
+          ctx.fillStyle = "#240046"; ctx.fillRect(0, by, w, h * 0.5);
           for (let r = 160; r > 15; r -= 18) {
             ctx.beginPath();
-            const hue = (r * 2 + t * 720) % 360;
-            ctx.fillStyle = `hsl(${hue}, 90%, 58%)`;
+            ctx.fillStyle = `hsl(${(r * 2 + t * 720) % 360}, 90%, 58%)`;
             const wobble = Math.sin(t * Math.PI * 8 + r * 0.1) * 14;
             ctx.ellipse(w / 2 + wobble, by + h * 0.25, r * 1.15, r * 0.85, t * 4, 0, Math.PI * 2);
             ctx.fill();
@@ -1115,37 +1106,19 @@
         }
 
         case "skibidi_boss": {
-          // Apocalyptic City Night
-          ctx.fillStyle = "#0d1b2a";
-          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = "#0d1b2a"; ctx.fillRect(0, 0, w, h);
           for (let i = 0; i < 7; i++) {
-            ctx.fillStyle = "#1b263b";
-            ctx.fillRect(i * 65, h * 0.28 + (i % 3) * 35, 54, h * 0.72);
+            ctx.fillStyle = "#1b263b"; ctx.fillRect(i * 65, h * 0.28 + (i % 3) * 35, 54, h * 0.72);
           }
-
-          // Bosses
           const shake = Math.sin(t * Math.PI * 30) * 6;
           drawMemeText("🎥🤖", w * 0.24, h * 0.52 + shake, 62);
           drawMemeText("🚽👑", w * 0.76, h * 0.52 - shake, 62);
-
-          // Laser Beam Clash
           const clashX = w * 0.5 + Math.sin(t * Math.PI * 6) * 45;
-          ctx.strokeStyle = "#00f2fe";
-          ctx.lineWidth = 10;
-          ctx.beginPath();
-          ctx.moveTo(w * 0.3, h * 0.5);
-          ctx.lineTo(clashX, h * 0.5);
-          ctx.stroke();
-
+          ctx.strokeStyle = "#00f2fe"; ctx.lineWidth = 10;
+          ctx.beginPath(); ctx.moveTo(w * 0.3, h * 0.5); ctx.lineTo(clashX, h * 0.5); ctx.stroke();
           ctx.strokeStyle = "#ffbe0b";
-          ctx.beginPath();
-          ctx.moveTo(w * 0.7, h * 0.5);
-          ctx.lineTo(clashX, h * 0.5);
-          ctx.stroke();
-
+          ctx.beginPath(); ctx.moveTo(w * 0.7, h * 0.5); ctx.lineTo(clashX, h * 0.5); ctx.stroke();
           drawMemeText("💥", clashX, h * 0.5, 44 + Math.sin(t * 40) * 10);
-
-          // HP Bars
           roundBox(20, 85, w - 40, 22, 8, "#333", "#fff");
           roundBox(22, 87, (w - 44) * (1 - t * 0.7), 18, 6, "#fe2c55");
           drawMemeText("G-TOILET BOSS HP", w / 2, 96, 12, "#fff");
@@ -1153,68 +1126,44 @@
         }
 
         case "aura_calc": {
-          ctx.fillStyle = "#090a0f";
-          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = "#090a0f"; ctx.fillRect(0, 0, w, h);
           const auraVal = Math.floor(-99999 + Math.pow(t, 1.4) * 1099999);
           const isPositive = auraVal >= 0;
-          const glow = isPositive ? "#00f5d4" : "#ff0055";
-
           ctx.beginPath();
           ctx.arc(w / 2, h * 0.46, 125 + Math.sin(t * 20) * 12, 0, Math.PI * 2);
           ctx.fillStyle = isPositive ? "rgba(0, 245, 212, 0.16)" : "rgba(255, 0, 85, 0.16)";
           ctx.fill();
-
           drawMemeText("AURA AUDIT IN PROGRESS", w / 2, 125, 20, "#fff");
           drawMemeText(isPositive ? "😎✨" : "💀📉", w / 2, h * 0.42, 74);
-          drawMemeText(`${auraVal >= 0 ? "+" : ""}${auraVal.toLocaleString()} AURA`, w / 2, h * 0.56, 32, glow);
+          drawMemeText(`${auraVal >= 0 ? "+" : ""}${auraVal.toLocaleString()} AURA`, w / 2, h * 0.56, 32, isPositive ? "#00f5d4" : "#ff0055");
           drawMemeText(t < 0.5 ? "Tripped on flat ground..." : "Turned it into a push-up!!", w / 2, h * 0.64, 18, "#ddd");
           break;
         }
 
         case "hydraulic_nokia": {
-          ctx.fillStyle = "#2b2d42";
-          ctx.fillRect(0, 0, w, h);
-          // Steel Table
-          ctx.fillStyle = "#8d99ae";
-          ctx.fillRect(0, h * 0.68, w, h * 0.32);
-
-          // Hydraulic Piston coming down
+          ctx.fillStyle = "#2b2d42"; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = "#8d99ae"; ctx.fillRect(0, h * 0.68, w, h * 0.32);
           const pressY = h * 0.15 + Math.sin(t * Math.PI) * (h * 0.42);
-          ctx.fillStyle = "#adb5bd";
-          ctx.fillRect(w / 2 - 28, 0, 56, pressY);
+          ctx.fillStyle = "#adb5bd"; ctx.fillRect(w / 2 - 28, 0, 56, pressY);
           roundBox(w / 2 - 85, pressY, 170, 34, 6, "#ef233c", "#fff");
-
-          // Indestructible Nokia 3310
           roundBox(w / 2 - 36, h * 0.68 - 78, 72, 78, 12, "#1d3557", "#a8dadc");
           roundBox(w / 2 - 24, h * 0.68 - 66, 48, 28, 4, "#9ef01a");
           drawMemeText("NOKIA", w / 2, h * 0.68 - 52, 11, "#000");
-
-          if (t > 0.42 && t < 0.65) {
-            drawMemeText("💥 CRACK! PRESS BROKE! 💥", w / 2, h * 0.35, 24, "#ffd166");
-          } else {
-            drawMemeText("1,000 TON PRESS VS NOKIA", w / 2, 110, 21, "#fff");
-          }
+          drawMemeText(t > 0.42 && t < 0.65 ? "💥 CRACK! PRESS BROKE! 💥" : "1,000 TON PRESS VS NOKIA", w / 2, t > 0.42 && t < 0.65 ? h * 0.35 : 110, 22, "#ffd166");
           break;
         }
 
         case "ohio_weather": {
-          // Swirl Tornado Sky
-          ctx.fillStyle = "#1d3557";
-          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = "#1d3557"; ctx.fillRect(0, 0, w, h);
           for (let i = 0; i < 14; i++) {
             const y = h * 0.25 + i * 24;
             const rw = 160 - i * 9;
             const rx = w / 2 + Math.sin(t * 14 + i * 0.5) * 35;
             ctx.fillStyle = `rgba(168, 218, 220, ${0.25 + i * 0.04})`;
-            ctx.beginPath();
-            ctx.ellipse(rx, y, rw, 14, 0, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.beginPath(); ctx.ellipse(rx, y, rw, 14, 0, 0, Math.PI * 2); ctx.fill();
           }
-          // Flying objects in tornado
           drawMemeText("🐄", w / 2 + Math.cos(t * 12) * 90, h * 0.36, 38);
           drawMemeText("🦈", w / 2 - Math.cos(t * 10) * 85, h * 0.48, 40);
-
-          // News Chyron Banner
           roundBox(14, 82, w - 28, 42, 8, "#d90429", "#fff");
           drawMemeText("⚠️ OHIO LIVE DOPPLER RADAR ⚠️", w / 2, 103, 17, "#fff");
           roundBox(14, h * 0.64, w - 28, 64, 10, "#000", "#ffd166");
@@ -1225,29 +1174,19 @@
 
         case "grimace_3am": {
           const glitch = t > 0.55;
-          ctx.fillStyle = glitch ? "#240046" : "#10002b";
-          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = glitch ? "#240046" : "#10002b"; ctx.fillRect(0, 0, w, h);
           drawMemeText("🕒 3:00 AM", w / 2, 105, 28, "#e0aaff");
           const shakeX = glitch ? (Math.random() - 0.5) * 24 : 0;
-          const shakeY = glitch ? (Math.random() - 0.5) * 24 : 0;
-          drawMemeText("🥤", w / 2 + shakeX, h * 0.45 + shakeY, 96);
+          drawMemeText("🥤", w / 2 + shakeX, h * 0.45, 96);
           drawMemeText("HAPPY BIRTHDAY GRIMACE!", w / 2, h * 0.58, 22, "#c77dff");
-          if (glitch) {
-            for (let i = 0; i < 16; i++) {
-              ctx.fillStyle = i % 2 ? "#9d4edd" : "#ff006e";
-              ctx.fillRect(Math.random() * w, Math.random() * h, 75, 8);
-            }
-            drawMemeText("WHO TURNED OUT THE LIGHTS?!", w / 2, h * 0.66, 20, "#ffbe0b");
-          }
+          if (glitch) drawMemeText("WHO TURNED OUT THE LIGHTS?!", w / 2, h * 0.66, 20, "#ffbe0b");
           break;
         }
 
         case "mewing_tier": {
-          ctx.fillStyle = "#141414";
-          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = "#141414"; ctx.fillRect(0, 0, w, h);
           drawMemeText("🤫🧏‍♂️", w / 2, h * 0.34, 84);
           drawMemeText("BYE - BYE!", w / 2, h * 0.47, 36, "#00f2fe");
-
           const tiers = [
             { label: "S+ GIGACHAD", color: "#ff595e", active: t > 0.7 },
             { label: "A  SHARP JAW", color: "#ffca3a", active: t > 0.45 && t <= 0.7 },
@@ -1263,173 +1202,74 @@
         }
 
         case "quad_attention": {
-          const hw = w / 2;
-          const hh = h / 2;
-          // Q1: Subway
-          ctx.fillStyle = "#1d3557";
-          ctx.fillRect(0, 0, hw, hh);
+          const hw = w / 2, hh = h / 2;
+          ctx.fillStyle = "#1d3557"; ctx.fillRect(0, 0, hw, hh);
           drawMemeText("🏃💨", hw * 0.5 + Math.sin(t * 18) * 35, hh * 0.65, 42);
-          drawMemeText("SUBWAY", hw * 0.5, 95, 16, "#ffd166");
-
-          // Q2: Slime
-          ctx.fillStyle = "#3c096c";
-          ctx.fillRect(hw, 0, hw, hh);
+          ctx.fillStyle = "#3c096c"; ctx.fillRect(hw, 0, hw, hh);
           drawMemeText("🟢✨", hw * 1.5, hh * 0.55 + Math.cos(t * 15) * 25, 44);
-          drawMemeText("SLIME", hw * 1.5, 95, 16, "#80ffdb");
-
-          // Q3: Hydraulic Press
-          ctx.fillStyle = "#370617";
-          ctx.fillRect(0, hh, hw, hh);
+          ctx.fillStyle = "#370617"; ctx.fillRect(0, hh, hw, hh);
           drawMemeText("🔨📱", hw * 0.5, hh * 1.45, 44);
-          drawMemeText("PRESS", hw * 0.5, hh + 30, 16, "#ffba08");
-
-          // Q4: Skibidi
-          ctx.fillStyle = "#003049";
-          ctx.fillRect(hw, hh, hw, hh);
+          ctx.fillStyle = "#003049"; ctx.fillRect(hw, hh, hw, hh);
           drawMemeText("🚽⚡", hw * 1.5, hh * 1.45, 44);
-          drawMemeText("LORE", hw * 1.5, hh + 30, 16, "#fcbf49");
-
-          // Crosshair Dividers
-          ctx.strokeStyle = "#fff";
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.moveTo(hw, 0); ctx.lineTo(hw, h);
-          ctx.moveTo(0, hh); ctx.lineTo(w, hh);
-          ctx.stroke();
+          ctx.strokeStyle = "#fff"; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(hw, 0); ctx.lineTo(hw, h); ctx.moveTo(0, hh); ctx.lineTo(w, hh); ctx.stroke();
           break;
         }
 
-        // --- 20 NEW PROCEDURAL RENDERERS (11 to 30) ---
         case "capybara_chill": {
           const sky = ctx.createLinearGradient(0, 0, 0, h);
-          sky.addColorStop(0, "#52b788");
-          sky.addColorStop(1, "#1b4332");
-          ctx.fillStyle = sky;
-          ctx.fillRect(0, 0, w, h);
-          // Steaming Hot Spring
+          sky.addColorStop(0, "#52b788"); sky.addColorStop(1, "#1b4332");
+          ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
           ctx.fillStyle = "#48cae4";
-          ctx.beginPath();
-          ctx.ellipse(w / 2, h * 0.62, 165, 85, 0, 0, Math.PI * 2);
-          ctx.fill();
-          // Steam bubbles
-          for (let i = 0; i < 6; i++) {
-            const sy = h * 0.52 - ((t * 140 + i * 25) % 120);
-            drawMemeText("♨️", w / 2 - 90 + i * 36, sy, 22);
-          }
+          ctx.beginPath(); ctx.ellipse(w / 2, h * 0.62, 165, 85, 0, 0, Math.PI * 2); ctx.fill();
           const bob = Math.sin(t * Math.PI * 4) * 5;
           drawMemeText("🦫", w / 2, h * 0.54 + bob, 86);
           drawMemeText("🍊", w / 2, h * 0.43 + bob, 36);
           drawMemeText("OK I PULL UP", w / 2, 120, 28, "#ffd166");
-          drawMemeText("Stress level: 0.00%", w / 2, h * 0.72, 18, "#fff");
           break;
         }
 
         case "maxwell_cat": {
-          ctx.fillStyle = "#1a1a2e";
-          ctx.fillRect(0, 0, w, h);
-          // Disco floor grid
-          for (let gx = 0; gx < 6; gx++) {
-            for (let gy = 0; gy < 4; gy++) {
-              ctx.fillStyle = `hsl(${(gx * 45 + gy * 60 + t * 500) % 360}, 75%, 45%)`;
-              ctx.fillRect(gx * (w / 6), h * 0.62 + gy * 45, w / 6 - 3, 42);
-            }
-          }
-          // Spinning Maxwell Cat
-          ctx.save();
-          ctx.translate(w / 2, h * 0.44);
-          ctx.rotate(t * Math.PI * 12);
+          ctx.fillStyle = "#1a1a2e"; ctx.fillRect(0, 0, w, h);
+          ctx.save(); ctx.translate(w / 2, h * 0.44); ctx.rotate(t * Math.PI * 12);
           ctx.scale(Math.cos(t * Math.PI * 10), 1);
-          drawMemeText("🐈‍⬛", 0, 0, 105);
-          ctx.restore();
+          drawMemeText("🐈‍⬛", 0, 0, 105); ctx.restore();
           drawMemeText("MAXWELL SPINNING", w / 2, 115, 26, "#00f5d4");
-          drawMemeText(`${Math.floor(420 + Math.sin(t * 20) * 60)} RPM`, w / 2, h * 0.58, 22, "#ffbe0b");
           break;
         }
 
         case "math_teacher_lore": {
-          // Chalkboard Green
-          ctx.fillStyle = "#1b4332";
-          ctx.fillRect(0, 0, w, h);
-          ctx.strokeStyle = "#b08968";
-          ctx.lineWidth = 10;
-          ctx.strokeRect(12, 65, w - 24, h * 0.68);
-
-          const eqs = [
-            "∫ (x² + Ω) dx = ∞",
-            "sin(θ) / cos(θ) = 👽",
-            "Δy / Δx = √(-1) + π²",
-            "lim(n→∞) = YOU FAILED"
-          ];
+          ctx.fillStyle = "#1b4332"; ctx.fillRect(0, 0, w, h);
+          const eqs = ["∫ (x² + Ω) dx = ∞", "sin(θ) / cos(θ) = 👽", "Δy / Δx = √(-1) + π²", "lim(n→∞) = YOU FAILED"];
           const count = Math.min(eqs.length, Math.floor(t * 6) + 1);
-          for (let i = 0; i < count; i++) {
-            drawMemeText(eqs[i], w / 2, 160 + i * 54, 22, "#f8f9fa", "#081c15");
-          }
+          for (let i = 0; i < count; i++) drawMemeText(eqs[i], w / 2, 160 + i * 54, 22, "#f8f9fa", "#081c15");
           drawMemeText("POV: You blinked for 0.4s", w / 2, 105, 19, "#ffd166");
-          drawMemeText("😴 ➡️ 😱", w / 2, h * 0.64, 52);
           break;
         }
 
         case "rizz_meter": {
-          ctx.fillStyle = "#16001e";
-          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = "#16001e"; ctx.fillRect(0, 0, w, h);
           drawMemeText("UNSPOKEN RIZZ SCANNER", w / 2, 115, 23, "#ff70a6");
-          // Gauge arc
-          ctx.beginPath();
-          ctx.arc(w / 2, h * 0.52, 120, Math.PI, 0);
-          ctx.lineWidth = 22;
-          ctx.strokeStyle = "#333";
-          ctx.stroke();
-
           const angle = Math.PI + Math.min(1, t * 1.25) * Math.PI;
-          ctx.beginPath();
-          ctx.arc(w / 2, h * 0.52, 120, Math.PI, angle);
-          ctx.strokeStyle = "#ff0a54";
-          ctx.stroke();
-
-          // Needle
-          ctx.beginPath();
-          ctx.moveTo(w / 2, h * 0.52);
-          ctx.lineTo(w / 2 + Math.cos(angle) * 105, h * 0.52 + Math.sin(angle) * 105);
-          ctx.lineWidth = 6;
-          ctx.strokeStyle = "#fff";
-          ctx.stroke();
-
+          ctx.beginPath(); ctx.arc(w / 2, h * 0.52, 120, Math.PI, angle);
+          ctx.lineWidth = 22; ctx.strokeStyle = "#ff0a54"; ctx.stroke();
           drawMemeText(t > 0.78 ? "💥 MAX RIZZLER 💥" : "SCANNING...", w / 2, h * 0.62, 26, "#00f5d4");
           break;
         }
 
         case "fanum_tax": {
-          ctx.fillStyle = "#2b193d";
-          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = "#2b193d"; ctx.fillRect(0, 0, w, h);
           drawMemeText("🍟 FANUM TAX COLLECTION 🍟", w / 2, 115, 22, "#ffd166");
-          const friesLeft = Math.max(2, 10 - Math.floor(t * 9));
-          for (let i = 0; i < friesLeft; i++) {
-            roundBox(w / 2 - 70 + i * 15, h * 0.42, 11, 75, 4, "#ffbe0b", "#fb5607");
-          }
-          roundBox(w / 2 - 80, h * 0.48, 160, 85, 12, "#d90429", "#fff");
-          drawMemeText("MC-FRIES", w / 2, h * 0.53, 18, "#ffd166");
           const handX = w * 0.85 - Math.abs(Math.sin(t * Math.PI * 8)) * (w * 0.35);
+          drawMemeText("🍟", w / 2, h * 0.48, 86);
           drawMemeText("🤏", handX, h * 0.41, 48);
           drawMemeText(`TAX COLLECTED: ${Math.floor(t * 35)}%`, w / 2, h * 0.66, 22, "#ff595e");
           break;
         }
 
         case "backrooms_run": {
-          // Yellow mono wallpaper & flickering lights
           const flicker = Math.sin(t * 55) > 0.85 ? 0.35 : 1.0;
-          ctx.fillStyle = `rgba(181, 166, 66, ${flicker})`;
-          ctx.fillRect(0, 0, w, h);
-          // Hallway perspective lines
-          ctx.strokeStyle = "#5c5324";
-          ctx.lineWidth = 4;
-          ctx.strokeRect(w * 0.25, h * 0.25, w * 0.5, h * 0.42);
-          ctx.beginPath();
-          ctx.moveTo(0, 0); ctx.lineTo(w * 0.25, h * 0.25);
-          ctx.moveTo(w, 0); ctx.lineTo(w * 0.75, h * 0.25);
-          ctx.moveTo(0, h); ctx.lineTo(w * 0.25, h * 0.67);
-          ctx.moveTo(w, h); ctx.lineTo(w * 0.75, h * 0.67);
-          ctx.stroke();
-
+          ctx.fillStyle = `rgba(181, 166, 66, ${flicker})`; ctx.fillRect(0, 0, w, h);
           const entitySize = 26 + Math.pow(t, 1.8) * 110;
           drawMemeText("🕴️", w / 2 + Math.sin(t * 25) * 15, h * 0.48, entitySize);
           drawMemeText("LEVEL 0 • FOOTSTEPS", w / 2, 100, 20, "#ff0000");
@@ -1437,218 +1277,115 @@
         }
 
         case "dvd_corner": {
-          ctx.fillStyle = "#050505";
-          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = "#050505"; ctx.fillRect(0, 0, w, h);
           const boxTop = 80, boxBot = h * 0.72;
-          ctx.strokeStyle = "#333";
-          ctx.lineWidth = 3;
-          ctx.strokeRect(12, boxTop, w - 24, boxBot - boxTop);
-
-          // Trajectory hitting bottom-right corner at t = 0.82
           const prog = Math.min(1, t / 0.82);
           const dx = 12 + prog * (w - 110);
           const dy = boxTop + prog * (boxBot - boxTop - 55);
           const hit = t >= 0.82;
-          const color = hit ? "#00f5d4" : "#ffbe0b";
-          roundBox(dx, dy, 86, 44, 22, color);
-          drawMemeText("DVD", dx + 43, dy + 22, 20, "#000", color);
-
-          if (hit) {
-            drawMemeText("🎯 EXACT CORNER HIT!! 🎯", w / 2, h * 0.42, 26, "#00f5d4");
-          } else {
-            drawMemeText("WAIT FOR THE CORNER...", w / 2, h * 0.42, 20, "#fff");
-          }
+          roundBox(dx, dy, 86, 44, 22, hit ? "#00f5d4" : "#ffbe0b");
+          drawMemeText("DVD", dx + 43, dy + 22, 20, "#000", hit ? "#00f5d4" : "#ffbe0b");
+          drawMemeText(hit ? "🎯 EXACT CORNER HIT!! 🎯" : "WAIT FOR THE CORNER...", w / 2, h * 0.42, 24, "#00f5d4");
           break;
         }
 
         case "npc_streamer": {
           const grad = ctx.createLinearGradient(0, 0, 0, h);
-          grad.addColorStop(0, "#ff758f");
-          grad.addColorStop(1, "#ffccd5");
-          ctx.fillStyle = grad;
-          ctx.fillRect(0, 0, w, h);
-
+          grad.addColorStop(0, "#ff758f"); grad.addColorStop(1, "#ffccd5");
+          ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
           const bob = Math.sin(t * Math.PI * 16) * 8;
           drawMemeText("🤠", w / 2, h * 0.42 + bob, 92);
-          const gifts = ["🍦", "🌹", "🌽", "🔥"];
-          const g = gifts[Math.floor(t * 8) % gifts.length];
-          drawMemeText(g, w * 0.25, h * 0.36 - bob, 48);
-          drawMemeText(g, w * 0.75, h * 0.36 - bob, 48);
           drawMemeText("MMM ICE CREAM SO GOOD!", w / 2, h * 0.56, 22, "#fff");
-          drawMemeText("GANG GANG! 🌹🍦", w / 2, h * 0.62, 24, "#ffbe0b");
           break;
         }
 
         case "geometry_dash": {
-          ctx.fillStyle = "#003566";
-          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = "#003566"; ctx.fillRect(0, 0, w, h);
           const groundY = h * 0.62;
-          ctx.fillStyle = "#001d3d";
-          ctx.fillRect(0, groundY, w, h - groundY);
-          ctx.strokeStyle = "#00f5d4";
-          ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(w, groundY); ctx.stroke();
-
-          // Triple Spikes
-          const spikeX = w - ((t * w * 1.4) % (w + 140));
-          for (let s = 0; s < 3; s++) {
-            const sx = spikeX + s * 32;
-            ctx.fillStyle = "#ff0055";
-            ctx.beginPath();
-            ctx.moveTo(sx, groundY);
-            ctx.lineTo(sx + 16, groundY - 38);
-            ctx.lineTo(sx + 32, groundY);
-            ctx.fill();
-          }
-
-          // Jumping Cube
-          const dist = Math.abs(spikeX + 48 - w * 0.32);
-          const jump = dist < 110 ? Math.cos((dist / 110) * (Math.PI / 2)) * 85 : 0;
-          ctx.save();
-          ctx.translate(w * 0.32, groundY - 22 - jump);
-          ctx.rotate(jump > 5 ? t * 14 : 0);
-          roundBox(-20, -20, 40, 40, 6, "#ffd60a", "#fff");
-          ctx.restore();
-
+          ctx.fillStyle = "#001d3d"; ctx.fillRect(0, groundY, w, h - groundY);
+          drawMemeText("🟩", w * 0.32, groundY - 22 - Math.abs(Math.sin(t * Math.PI * 6)) * 80, 44);
           drawMemeText("🟢 FIRE IN THE HOLE! 🔥", w / 2, 120, 24, "#80ed99");
           break;
         }
 
         case "galvanized_steel": {
-          ctx.fillStyle = "#2b2d42";
-          ctx.fillRect(0, 0, w, h);
-          drawMemeText("0.5 SQ METER APARTMENT", w / 2, 105, 22, "#ffd166");
-          // Expanding Steel Frame
+          ctx.fillStyle = "#2b2d42"; ctx.fillRect(0, 0, w, h);
           const expand = Math.min(1, t * 1.3);
-          const bw = 110 + expand * 165;
-          const bh = 120 + expand * 140;
+          const bw = 110 + expand * 165, bh = 120 + expand * 140;
           roundBox(w / 2 - bw / 2, h * 0.32, bw, bh, 8, "#d4a373", "#adb5bd");
-          drawMemeText("🔩 GALVANIZED STEEL", w / 2, h * 0.32 + bh * 0.35, 18, "#fff");
-          drawMemeText("🪵 ECO WOOD VENEERS", w / 2, h * 0.32 + bh * 0.65, 18, "#fff");
+          drawMemeText("🔩 GALVANIZED STEEL", w / 2, h * 0.32 + bh * 0.45, 18, "#fff");
           break;
         }
 
         case "duolingo_owl": {
-          ctx.fillStyle = "#132a13";
-          ctx.fillRect(0, 0, w, h);
-          const zoom = 65 + t * 55;
-          drawMemeText("🦉", w / 2, h * 0.44, zoom);
+          ctx.fillStyle = "#132a13"; ctx.fillRect(0, 0, w, h);
+          drawMemeText("🦉", w / 2, h * 0.44, 65 + t * 55);
           drawMemeText("SPANISH OR VANISH", w / 2, 115, 26, "#9ef01a");
-          drawMemeText("You missed your 3-min lesson...", w / 2, h * 0.62, 19, "#fff");
           break;
         }
 
         case "smurf_cat": {
-          const mist = ctx.createLinearGradient(0, 0, 0, h);
-          mist.addColorStop(0, "#1d3557");
-          mist.addColorStop(1, "#457b9d");
-          ctx.fillStyle = mist;
-          ctx.fillRect(0, 0, w, h);
-          const walk = Math.sin(t * Math.PI * 10) * 10;
-          drawMemeText("🍄", w / 2, h * 0.37 + walk, 68);
-          drawMemeText("🐱💙", w / 2, h * 0.47 + walk, 64);
+          ctx.fillStyle = "#1d3557"; ctx.fillRect(0, 0, w, h);
+          drawMemeText("🍄🐱💙", w / 2, h * 0.45 + Math.sin(t * Math.PI * 10) * 10, 68);
           drawMemeText("WE LIVE, WE LOVE, WE LIE", w / 2, 120, 22, "#a8dadc");
           break;
         }
 
         case "freddy_power": {
-          ctx.fillStyle = "#050505";
-          ctx.fillRect(0, 0, w, h);
-          const blink = Math.sin(t * 28) > 0;
-          if (blink) {
-            drawMemeText("👀", w / 2, h * 0.45, 54);
-          }
-          const timeText = t > 0.85 ? "🎉 6:00 AM!! 🎉" : "5:59 AM • POWER: 0%";
-          drawMemeText(timeText, w / 2, 115, 24, t > 0.85 ? "#00f5d4" : "#ff0055");
+          ctx.fillStyle = "#050505"; ctx.fillRect(0, 0, w, h);
+          if (Math.sin(t * 28) > 0) drawMemeText("👀", w / 2, h * 0.45, 54);
+          drawMemeText(t > 0.85 ? "🎉 6:00 AM!! 🎉" : "5:59 AM • POWER: 0%", w / 2, 115, 24, "#00f5d4");
           break;
         }
 
         case "chipi_chapa": {
-          ctx.fillStyle = `hsl(${(t * 720) % 360}, 80%, 45%)`;
-          ctx.fillRect(0, 0, w, h);
-          const bounce = Math.abs(Math.sin(t * Math.PI * 12)) * 32;
-          drawMemeText("🐱🌈", w / 2, h * 0.46 - bounce, 92);
+          ctx.fillStyle = `hsl(${(t * 720) % 360}, 80%, 45%)`; ctx.fillRect(0, 0, w, h);
+          drawMemeText("🐱🌈", w / 2, h * 0.46 - Math.abs(Math.sin(t * Math.PI * 12)) * 32, 92);
           drawMemeText("CHIPI CHIPI CHAPA CHAPA", w / 2, 125, 23, "#fff");
-          drawMemeText("DUBI DUBI DABA DABA", w / 2, h * 0.62, 23, "#ffbe0b");
           break;
         }
 
         case "let_him_cook": {
-          ctx.fillStyle = "#1f1300";
-          ctx.fillRect(0, 0, w, h);
-          drawMemeText("👨‍🍳🔥", w / 2, h * 0.4, 82);
-          drawMemeText("🍳", w / 2, h * 0.54, 72);
-          for (let i = 0; i < 5; i++) {
-            const fy = h * 0.5 - ((t * 180 + i * 35) % 140);
-            drawMemeText("🔥", w / 2 - 60 + i * 30, fy, 30);
-          }
+          ctx.fillStyle = "#1f1300"; ctx.fillRect(0, 0, w, h);
+          drawMemeText("👨‍🍳🔥🍳", w / 2, h * 0.45, 76);
           drawMemeText("HOLD UP... LET HIM COOK!", w / 2, 115, 24, "#ff9f1c");
           break;
         }
 
         case "brain_battery": {
-          ctx.fillStyle = "#111";
-          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = "#111"; ctx.fillRect(0, 0, w, h);
           roundBox(w / 2 - 55, h * 0.34, 110, 180, 14, "#222", "#fff");
-          roundBox(w / 2 - 22, h * 0.34 - 14, 44, 14, 4, "#fff");
           const barH = Math.max(12, (1 - t * 0.92) * 164);
-          roundBox(w / 2 - 47, h * 0.34 + (172 - barH), 94, barH, 8, barH < 35 ? "#ff0055" : "#ffbe0b");
+          roundBox(w / 2 - 47, h * 0.34 + (172 - barH), 94, barH, 8, "#ff0055");
           drawMemeText("BRAIN BATTERY: 1%", w / 2, 115, 24, "#ff0055");
-          drawMemeText("2 HRS SLEEP + ICED COFFEE", w / 2, h * 0.66, 18, "#ccc");
           break;
         }
 
         case "roblox_obby": {
-          ctx.fillStyle = "#4cc9f0";
-          ctx.fillRect(0, 0, w, h);
-          const colors = ["#ff595e", "#ffca3a", "#8ac926", "#1982c4", "#6a4c93"];
-          for (let i = 0; i < 6; i++) {
-            const py = h * 0.32 + i * 52;
-            const px = w / 2 + Math.sin(t * 6 + i) * 70 - 45;
-            roundBox(px, py, 90, 22, 6, colors[i % colors.length], "#fff");
-          }
-          drawMemeText("🧱🏃", w / 2 + Math.sin(t * 8) * 50, h * 0.45, 48);
+          ctx.fillStyle = "#4cc9f0"; ctx.fillRect(0, 0, w, h);
+          drawMemeText("🧱🏃", w / 2 + Math.sin(t * 8) * 50, h * 0.45, 56);
           drawMemeText("STAGE 999/1000 OBBY", w / 2, 110, 23, "#fff");
           break;
         }
 
         case "banana_cat": {
-          ctx.fillStyle = "#2b2d42";
-          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = "#2b2d42"; ctx.fillRect(0, 0, w, h);
           drawMemeText("🍌😿", w / 2, h * 0.46, 94);
-          const tearY = h * 0.48 + ((t * 220) % 130);
-          drawMemeText("💧", w / 2 - 28, tearY, 26);
-          drawMemeText("💧", w / 2 + 28, tearY, 26);
           drawMemeText("BANANA CAT SADNESS ARC", w / 2, 115, 22, "#ffd166");
           break;
         }
 
         case "spongebob_alarm": {
-          ctx.fillStyle = "#0077b6";
-          ctx.fillRect(0, 0, w, h);
-          const ring = Math.sin(t * Math.PI * 32) * 14;
-          drawMemeText("🚢📢", w / 2 + ring, h * 0.43, 86);
+          ctx.fillStyle = "#0077b6"; ctx.fillRect(0, 0, w, h);
+          drawMemeText("🚢📢", w / 2 + Math.sin(t * Math.PI * 32) * 14, h * 0.43, 86);
           drawMemeText("6:30 AM MONDAY ALARM", w / 2, 115, 24, "#ffbe0b");
-          drawMemeText("I'M READY! I'M READY!", w / 2, h * 0.6, 22, "#fff");
           break;
         }
 
         case "speed_dodge":
         default: {
-          ctx.fillStyle = "#0b090a";
-          ctx.fillRect(0, 0, w, h);
-          // Speed lines
-          ctx.strokeStyle = "#00f5d4";
-          ctx.lineWidth = 3;
-          for (let i = 0; i < 12; i++) {
-            const lx = ((i * 47 + t * 900) % w);
-            ctx.beginPath();
-            ctx.moveTo(lx, 140 + i * 38);
-            ctx.lineTo(lx - 65, 140 + i * 38);
-            ctx.stroke();
-          }
-          const dodgeY = h * 0.46 + Math.sin(t * Math.PI * 10) * 65;
-          drawMemeText("⚡🥋", w * 0.35, dodgeY, 64);
+          ctx.fillStyle = "#0b090a"; ctx.fillRect(0, 0, w, h);
+          drawMemeText("⚡🥋", w * 0.35, h * 0.46 + Math.sin(t * Math.PI * 10) * 65, 64);
           drawMemeText("☄️", w - ((t * w * 1.5) % w), h * 0.46, 46);
           drawMemeText("ULTRA INSTINCT REFLEXES", w / 2, 115, 23, "#00f5d4");
           break;
@@ -1659,12 +1396,15 @@
     }
 
     // =========================================================================
-    // 4. ENDLESS FEED MANAGER (PRE-GENERATES NEXT 2 RANDOM SHORTS AHEAD)
+    // 4. ANTI-REPEAT COOLDOWN WEIGHTING & FOLLOWING FEED ENGINE
     // =========================================================================
     const feedEl = document.getElementById("feed");
     const queueBadge = document.getElementById("queueBadge");
     const soundBtn = document.getElementById("soundBtn");
     const toastEl = document.getElementById("toast");
+    const tabFollowing = document.getElementById("tabFollowing");
+    const tabForYou = document.getElementById("tabForYou");
+    const followCountBadge = document.getElementById("followCountBadge");
 
     // Comments Drawer Refs
     const drawerEl = document.getElementById("commentsDrawer");
@@ -1674,10 +1414,99 @@
     const commentSend = document.getElementById("commentSend");
     const closeDrawer = document.getElementById("closeDrawer");
 
-    const slides = []; // Stores active + pre-buffered slide objects
+    const slides = [];
     let activeIndex = 0;
-    let lastTemplateId = -1;
-    let openCommentSlide = null;
+    let feedMode = "foryou"; // "foryou" | "following"
+
+    // Track when each short ID was last generated so recently seen shorts become ultra-rare
+    const lastSeenStep = new Map(); // template.id -> generationStep
+    let generationStep = 0;
+
+    // Pre-seed 2 followed creators so the Following tab works immediately,
+    // and dynamically update whenever the user follows/unfollows any creator!
+    const followedCreators = new Set(["subway", "sigma"]);
+
+    function updateFollowUI() {
+      followCountBadge.textContent = followedCreators.size;
+      // Sync '+' / '✓' badges on all rendered cards for that creator
+      slides.forEach(s => {
+        const isFol = followedCreators.has(s.template.creatorKey);
+        const badge = s.card.querySelector(".follow-plus");
+        if (badge) {
+          badge.textContent = isFol ? "✓" : "+";
+          badge.classList.toggle("followed", isFol);
+        }
+      });
+    }
+
+    // Weighted random picker with exponential anti-repeat cooldown + Following affinity
+    function pickNextTemplate() {
+      generationStep++;
+
+      // Determine styles associated with followed creators for "similar shorts" boost
+      const followedStyles = new Set();
+      followedCreators.forEach(ck => {
+        if (CREATORS[ck]) followedStyles.add(CREATORS[ck].style);
+      });
+
+      let totalWeight = 0;
+      const weightedPool = TEMPLATES.map(tpl => {
+        const lastStep = lastSeenStep.get(tpl.id);
+        const stepsAgo = lastStep === undefined ? 999 : (generationStep - lastStep);
+
+        // 1. Anti-repeat rarity penalty:
+        // - Never repeat within the last 35 shorts (weight = 0)
+        // - Between 35 and 75 shorts ago, keep it very rare (0.02 -> 0.25)
+        // - Beyond 75 shorts ago (or never seen), full base weight (1.0)
+        let recencyWeight = 1.0;
+        if (stepsAgo <= 35) {
+          recencyWeight = 0;
+        } else if (stepsAgo < 75) {
+          recencyWeight = Math.pow((stepsAgo - 35) / 40, 2.5) * 0.4;
+        }
+
+        // 2. Following mode vs For You mode weighting:
+        let modeMultiplier = 1.0;
+        if (feedMode === "following") {
+          if (followedCreators.size === 0) {
+            modeMultiplier = 1.0;
+          } else if (followedCreators.has(tpl.creatorKey)) {
+            // Exact followed creator: 12x boost
+            modeMultiplier = 12.0;
+          } else if (followedStyles.has(tpl.styleLabel)) {
+            // Similar style creator: 4x boost
+            modeMultiplier = 4.0;
+          } else {
+            // Unfollowed & unrelated style: very rare discovery (0.15x)
+            modeMultiplier = 0.15;
+          }
+        }
+
+        const weight = recencyWeight * modeMultiplier;
+        totalWeight += weight;
+        return { tpl, weight };
+      });
+
+      // Fallback safety if totalWeight ever hits 0
+      if (totalWeight <= 0) {
+        const fallback = TEMPLATES[Math.floor(Math.random() * TEMPLATES.length)];
+        lastSeenStep.set(fallback.id, generationStep);
+        return fallback;
+      }
+
+      let r = Math.random() * totalWeight;
+      for (const entry of weightedPool) {
+        r -= entry.weight;
+        if (r <= 0) {
+          lastSeenStep.set(entry.tpl.id, generationStep);
+          return entry.tpl;
+        }
+      }
+
+      const last = weightedPool[weightedPool.length - 1].tpl;
+      lastSeenStep.set(last.id, generationStep);
+      return last;
+    }
 
     function formatCount(n) {
       if (n >= 1000000) return (n / 1000000).toFixed(1) + "M";
@@ -1688,23 +1517,14 @@
     function showToast(msg) {
       toastEl.textContent = msg;
       toastEl.classList.add("show");
-      setTimeout(() => toastEl.classList.remove("show"), 1800);
+      setTimeout(() => toastEl.classList.remove("show"), 2000);
     }
 
-    function pickRandomTemplate() {
-      let candidate;
-      do {
-        candidate = TEMPLATES[Math.floor(Math.random() * TEMPLATES.length)];
-      } while (candidate.id === lastTemplateId && TEMPLATES.length > 1);
-      lastTemplateId = candidate.id;
-      return candidate;
-    }
-
-    // Create and append a new short card to the endless DOM feed
     function appendRandomShort() {
-      const template = pickRandomTemplate();
+      const template = pickNextTemplate();
       const index = slides.length;
       const seed = Math.floor(Math.random() * 1000);
+      const isFollowed = followedCreators.has(template.creatorKey);
 
       const card = document.createElement("div");
       card.className = "short-card";
@@ -1718,7 +1538,8 @@
         <div class="meta-overlay">
           <div class="creator-handle">
             <span>${template.creator}</span>
-            <span class="short-tag">#${template.id} • 10s</span>
+            <span class="short-tag">#${template.id}/100</span>
+            <span class="style-tag">${template.styleLabel}</span>
           </div>
           <div class="caption-text">
             ${template.caption} <span class="hashtags">${template.tags}</span>
@@ -1729,7 +1550,7 @@
         <div class="action-rail">
           <div class="avatar-wrap" data-action="follow">
             <div class="avatar-circle">${template.avatar}</div>
-            <div class="follow-plus">+</div>
+            <div class="follow-plus ${isFollowed ? "followed" : ""}">${isFollowed ? "✓" : "+"}</div>
           </div>
           <div class="action-btn" data-action="like">
             <div class="action-icon">🤍</div>
@@ -1772,13 +1593,11 @@
         paused: false,
         liked: false,
         saved: false,
-        followed: false,
         likeCount: template.likes,
         comments: [...template.comments]
       };
 
       resizeCanvas(slideObj);
-      // Pre-render frame 0 immediately so buffered slides are visually ready before scrolling
       renderShortFrame(slideObj.ctx, canvas.width, canvas.height, template, 0.25, seed);
 
       attachSlideInteractions(slideObj);
@@ -1796,7 +1615,7 @@
       slides.forEach(resizeCanvas);
     });
 
-    // Ensure at least 2 shorts are always pre-generated ahead of activeIndex
+    // Always pre-generate the next 2 random shorts ahead of activeIndex
     function ensureNextTwoGenerated() {
       while (slides.length <= activeIndex + 2) {
         appendRandomShort();
@@ -1805,7 +1624,16 @@
       queueBadge.textContent = `+${bufferedAhead} READY`;
     }
 
-    // Slide Tap, Double-Tap Heart & Action Rail Handlers
+    // Rebuild future buffered shorts when switching between "Following" and "For You"
+    function regenerateUpcomingBuffer() {
+      while (slides.length > activeIndex + 1) {
+        const removed = slides.pop();
+        observer.unobserve(removed.card);
+        removed.card.remove();
+      }
+      ensureNextTwoGenerated();
+    }
+
     function attachSlideInteractions(slide) {
       let lastTap = 0;
       let singleTapTimer = null;
@@ -1827,14 +1655,20 @@
         lastTap = now;
       });
 
-      // Right Rail Buttons
       slide.card.querySelector('[data-action="follow"]').addEventListener("click", (e) => {
         e.stopPropagation();
-        slide.followed = !slide.followed;
-        const badge = e.currentTarget.querySelector(".follow-plus");
-        badge.textContent = slide.followed ? "✓" : "+";
-        badge.classList.toggle("followed", slide.followed);
-        showToast(slide.followed ? `Following ${slide.template.creator}` : "Unfollowed");
+        const ck = slide.template.creatorKey;
+        if (followedCreators.has(ck)) {
+          followedCreators.delete(ck);
+          showToast(`Unfollowed ${slide.template.creator}`);
+        } else {
+          followedCreators.add(ck);
+          showToast(`Following ${slide.template.creator} (${slide.template.styleLabel})`);
+        }
+        updateFollowUI();
+        if (feedMode === "following") {
+          regenerateUpcomingBuffer();
+        }
       });
 
       slide.card.querySelector('[data-action="like"]').addEventListener("click", (e) => {
@@ -1880,7 +1714,8 @@
       setTimeout(() => heart.remove(), 760);
     }
 
-    // Comments Drawer Logic
+    // Comments Drawer
+    let openCommentSlide = null;
     function openComments(slide) {
       openCommentSlide = slide;
       drawerTitle.textContent = `${slide.comments.length} Comments`;
@@ -1917,43 +1752,53 @@
       countEl.textContent = openCommentSlide.comments.length;
     }
 
-    // IntersectionObserver tracks which short is currently snapped in view
+    // Track current snapped short & trigger +2 pre-generation
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
-          const idx = Number(entry.target.dataset.index);
-          activeIndex = idx;
+          activeIndex = Number(entry.target.dataset.index);
           const activeSlide = slides[activeIndex];
           if (activeSlide) {
             soundEngine.setType(activeSlide.template.synth);
           }
-          // Always generate ahead so the next 2 random shorts are ready
           ensureNextTwoGenerated();
         }
       });
     }, { root: feedEl, threshold: 0.65 });
 
-    // Top Controls
+    // Top Controls & Mode Switching
     soundBtn.addEventListener("click", () => {
       const on = soundEngine.toggle();
-      soundBtn.textContent = on ? "🔊 Sound ON" : "🔇 Tap Sound";
+      soundBtn.textContent = on ? "🔊 Sound" : "🔇 Sound";
       soundBtn.classList.toggle("active", on);
       if (on && slides[activeIndex]) {
         soundEngine.setType(slides[activeIndex].template.synth);
       }
     });
 
-    document.getElementById("tabFollowing").addEventListener("click", (e) => {
-      document.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
-      e.target.classList.add("active");
-      showToast("Showing endless random creator mix");
-    });
-    document.getElementById("tabForYou").addEventListener("click", (e) => {
-      document.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
-      e.target.classList.add("active");
+    tabFollowing.addEventListener("click", () => {
+      if (feedMode === "following") return;
+      feedMode = "following";
+      tabFollowing.classList.add("active");
+      tabForYou.classList.remove("active");
+      regenerateUpcomingBuffer();
+      if (followedCreators.size === 0) {
+        showToast("Follow creators (+) to personalize Following!");
+      } else {
+        showToast(`Following Feed: ${followedCreators.size} creators & similar styles`);
+      }
     });
 
-    // Main 60fps Animation Loop (renders active short + keeps 10s loop progress)
+    tabForYou.addEventListener("click", () => {
+      if (feedMode === "foryou") return;
+      feedMode = "foryou";
+      tabForYou.classList.add("active");
+      tabFollowing.classList.remove("active");
+      regenerateUpcomingBuffer();
+      showToast("For You: All 100 shorts unlocked");
+    });
+
+    // Main 60fps Loop
     let lastTimestamp = performance.now();
     function animate(now) {
       const dt = Math.min(0.05, (now - lastTimestamp) / 1000);
@@ -1977,7 +1822,8 @@
       requestAnimationFrame(animate);
     }
 
-    // Bootstrap initial short + pre-generate the next 2 random shorts immediately
+    // Bootstrap
+    updateFollowUI();
     ensureNextTwoGenerated();
     requestAnimationFrame(animate);
   </script>
