@@ -8,9 +8,11 @@
 <body>
     <h1>Welcome to the Games Site</h1>
     <script>    
+    console.log("Started Script");
     fetch('/api/games')
         .then(response => response.json())
         .then(games => {
+            consolde.log("Got Games");
             const gamesList = document.createElement('ul');
             games.forEach(game => {
             const listItem = document.createElement('li');
