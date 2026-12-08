@@ -1,4 +1,5 @@
 import { errorMonitor } from 'events';
+import 'dotenv/config';
 import fs from 'fs/promises';
 import http from 'http';
 import path from 'path';
@@ -9,6 +10,13 @@ const types = {
   '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg',
   '.gif': 'image/gif', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.wav': 'audio/wav'
 };
+import { createClient } from '@supabase/supabase-js';
+
+console.log("supabase url: " + process.env.SUPABASE_URL);
+console.log("supabase key: " + process.env.SUPABASE_KEY);
+
+const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY);
+
 
 const server = http.createServer(async (req, res)=>{
     
@@ -16,11 +24,19 @@ const server = http.createServer(async (req, res)=>{
     
     if(pathname === "/api/games"){
         try{
-            console.log("Getting request")
-            const gamesPath = path.join(import.meta.dirname, "games.json");
-            var games = await fs.readFile(gamesPath);
+            console.log("Getting request");
+            const { data, error } = await supabase
+                .from('games')
+                .select('name, folder, thumbnail')
+                .eq('approved', true);
+
+            if (error) throw error;
+
+            // Rename the fields so your pages can keep using game.Name, game.Folder, game.Thumbnail
+            const games = data.map(g => ({ Name: g.name, Folder: g.folder, Thumbnail: g.thumbnail }));
+
             res.writeHead(200, {"Content-Type" : "application/json"});
-            res.end(games);
+            res.end(JSON.stringify(games));
             return
         }
         catch (err) {
@@ -30,6 +46,9 @@ const server = http.createServer(async (req, res)=>{
             return;
         }
     };
+    if(pathname === "/api/admin"){
+        
+    }
 
     const target = pathname.startsWith("/embed/") ? 'embed.html' : pathname;
     var filepath = path.join(publicDir, target === '/' ? 'index.html' : target);
