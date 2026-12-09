@@ -1,10 +1,11 @@
-import { errorMonitor } from 'events';
 import 'dotenv/config';
 import fs from 'fs/promises';
 import Busboy from 'busboy';
 import AdmZip from 'adm-zip';
 import http from 'http';
 import path from 'path';
+import { createClient } from '@supabase/supabase-js';
+
 const port = process.env.PORT || 3000;
 const publicDir = path.join(import.meta.dirname, 'public');
 const types = {
@@ -12,21 +13,16 @@ const types = {
   '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg',
   '.gif': 'image/gif', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.wav': 'audio/wav'
 };
-import { createClient } from '@supabase/supabase-js';
-
-console.log("supabase url: " + process.env.SUPABASE_URL);
-console.log("supabase key: " + process.env.SUPABASE_KEY);
 
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY);
 
+const server = http.createServer(async (req, res) => {
 
-const server = http.createServer(async (req, res)=>{
-    
     const pathname = decodeURIComponent(req.url.split('?')[0]);
-    
-    if(pathname === "/api/games"){
-        try{
-            console.log("Getting request");
+
+    // ---------- Games list ----------
+    if (pathname === "/api/games") {
+        try {
             const { data, error } = await supabase
                 .from('games')
                 .select('name, folder, thumbnail')
@@ -34,21 +30,20 @@ const server = http.createServer(async (req, res)=>{
 
             if (error) throw error;
 
-            // Rename the fields so your pages can keep using game.Name, game.Folder, game.Thumbnail
             const games = data.map(g => ({ Name: g.name, Folder: g.folder, Thumbnail: g.thumbnail }));
 
-            res.writeHead(200, {"Content-Type" : "application/json"});
+            res.writeHead(200, { "Content-Type": "application/json" });
             res.end(JSON.stringify(games));
-            return
-        }
-        catch (err) {
+            return;
+        } catch (err) {
             console.error(err);
-            res.writeHead(500, {"Content-Type" : "application/json"});
+            res.writeHead(500, { "Content-Type": "application/json" });
             res.end(JSON.stringify({ error: "Could not load games" }));
             return;
         }
-    };
+    }
 
+    // ---------- Upload ----------
     if (pathname === "/api/upload" && req.method === "POST") {
         const fields = {};
         const files = {};
@@ -68,24 +63,24 @@ const server = http.createServer(async (req, res)=>{
         bb.on('close', async () => {
             try {
                 if (fields.password !== process.env.UPLOAD_PASSWORD) {
-                    res.writeHead(401, {"Content-Type" : "application/json"});
+                    res.writeHead(401, { "Content-Type": "application/json" });
                     return res.end(JSON.stringify({ error: "Wrong password" }));
                 }
                 if (tooBig || !files.zip || !files.thumbnail || !fields.name) {
-                    res.writeHead(400, {"Content-Type" : "application/json"});
+                    res.writeHead(400, { "Content-Type": "application/json" });
                     return res.end(JSON.stringify({ error: "Missing field or file, or a file is over 25 MB" }));
                 }
 
                 // "Space Dodge!" -> "space-dodge"
                 const folder = fields.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
                 if (!folder) {
-                    res.writeHead(400, {"Content-Type" : "application/json"});
+                    res.writeHead(400, { "Content-Type": "application/json" });
                     return res.end(JSON.stringify({ error: "Bad name" }));
                 }
 
                 const { data: existing } = await supabase.from('games').select('id').eq('folder', folder);
                 if (existing.length) {
-                    res.writeHead(409, {"Content-Type" : "application/json"});
+                    res.writeHead(409, { "Content-Type": "application/json" });
                     return res.end(JSON.stringify({ error: "A game with that name already exists" }));
                 }
 
@@ -107,63 +102,83 @@ const server = http.createServer(async (req, res)=>{
                 );
                 if (thumbError) throw thumbError;
 
-                // Your original insert, now with values the server controls
-                const { error } = await supabase
+                // Add the row, hidden until approved
+                const { error: dbError } = await supabase
                     .from('games')
                     .insert([{ name: fields.name, folder, thumbnail: 'thumbnail.png', approved: false }]);
-                if (error) throw error;
+                if (dbError) throw dbError;
 
-                res.writeHead(200, {"Content-Type" : "application/json"});
+                res.writeHead(200, { "Content-Type": "application/json" });
                 res.end(JSON.stringify({ message: "Game uploaded successfully" }));
             } catch (err) {
                 console.error(err);
-                res.writeHead(500, {"Content-Type" : "application/json"});
+                res.writeHead(500, { "Content-Type": "application/json" });
                 res.end(JSON.stringify({ error: "Could not upload game" }));
             }
-    });
+        });
 
-    req.pipe(bb);
-    return;
-}
+        req.pipe(bb);
+        return;
+    }
 
-    let target = pathname;
-    if (pathname.startsWith('/embed/')) target = '/embed.html';
-    else if (pathname === '/upload') target = '/upload.html';
-    else if (pathname === '/') target = '/index.html';
-    
+    // ---------- Game files from the bucket ----------
     if (pathname.startsWith('/games/')) {
-    const bucketPath = pathname.slice('/games/'.length);       // e.g. first-game/index.html
-    const folder = bucketPath.split('/')[0];
+        const bucketPath = pathname.slice('/games/'.length);
+        const folder = bucketPath.split('/')[0];
 
-    const { data: game } = await supabase.from('games').select('id').eq('folder', folder).eq('approved', true);
-    if (!game?.length) { res.writeHead(404); return res.end('Not found'); }
+        const { data: game, error: gameErr } = await supabase
+            .from('games').select('id').eq('folder', folder).eq('approved', true);
+        console.log('folder:', folder, 'table rows:', game, 'error:', gameErr);
 
-    const { data, error } = await supabase.storage.from('games').download(bucketPath);
-    if (error) { res.writeHead(404); return res.end('Not found'); }
+        if (!game?.length) {
+            res.writeHead(404, { "Content-Type": "text/plain" });
+            return res.end('Not found');
+        }
 
-    res.writeHead(200, { 'Content-Type': types[path.extname(bucketPath)] || 'application/octet-stream' });
-    return res.end(Buffer.from(await data.arrayBuffer()));
-}
+        const { data, error } = await supabase.storage.from('games').download(bucketPath);
+        console.log('bucketPath:', bucketPath, 'download error:', error);
 
-const realfilepath = path.join(publicDir, target);
+        if (error) {
+            res.writeHead(404, { "Content-Type": "text/plain" });
+            return res.end('Not found');
+        }
+
+        res.writeHead(200, { 'Content-Type': types[path.extname(bucketPath)] || 'application/octet-stream' });
+        return res.end(Buffer.from(await data.arrayBuffer()));
+    }
+
+    // ---------- Pages and static files ----------
+    const pages = {
+        '/': '/index.html',
+        '/upload': '/upload.html',
+        '/admin': '/admin.html'
+    };
+
+    let target = pages[pathname] || pathname;
+
+    // Every /embed/<game> address shows the same play page
+    if (pathname.startsWith('/embed/')) {
+        target = '/embed.html';
+    }
+
+    const realfilepath = path.join(publicDir, target);
 
     if (!realfilepath.startsWith(publicDir)) {
-        res.writeHead(403, {"Content-Type": "text/plain"});
+        res.writeHead(403, { "Content-Type": "text/plain" });
         res.end("Access denied");
         return;
     }
 
-
     try {
         const data = await fs.readFile(realfilepath);
-        res.writeHead(200, {"Content-Type": types[path.extname(realfilepath)] || "text/plain"});
+        res.writeHead(200, { "Content-Type": types[path.extname(realfilepath)] || "text/plain" });
         res.end(data);
     } catch (err) {
-        res.writeHead(404, {"Content-Type": "text/plain"});
+        res.writeHead(404, { "Content-Type": "text/plain" });
         res.end("File not found");
     }
 });
 
 server.listen(port, () => {
-  console.log(`Server running on port ${port}`);
+    console.log(`Server running on port ${port}`);
 });
