@@ -16,6 +16,21 @@ const types = {
 
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY);
 
+function getJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    req.on('data', chunk => { body += chunk.toString(); });
+    req.on('end', () => {
+      try {
+        resolve(body ? JSON.parse(body) : {});
+      } catch (err) {
+        reject(err);
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
 const server = http.createServer(async (req, res) => {
 
     const pathname = decodeURIComponent(req.url.split('?')[0]);
@@ -145,6 +160,79 @@ const server = http.createServer(async (req, res) => {
 
         res.writeHead(200, { 'Content-Type': types[path.extname(bucketPath)] || 'application/octet-stream' });
         return res.end(Buffer.from(await data.arrayBuffer()));
+    }
+
+    // ---------- Admin: list unapproved games ----------
+    if (pathname === "/api/adminGames") {
+        const sentPass = String(req.headers["x-admin-password"]);
+        const thisPass = String(process.env.ADMIN_PASSWORD);
+        if (sentPass !== thisPass) {
+            res.writeHead(401, { "Content-Type": "text/plain" });
+            res.end("Invalid Password");
+            return;
+        }
+        try {
+            const { data, error } = await supabase
+                .from('games')
+                .select('name, folder, thumbnail')
+                .eq('approved', false);
+
+            if (error) throw error;
+
+            const games = data.map(g => ({ Name: g.name, Folder: g.folder, Thumbnail: g.thumbnail }));
+
+            res.writeHead(200, { "Content-Type": "application/json" });
+            res.end(JSON.stringify(games));
+            return;
+        } catch (err) {
+            console.error(err);
+            res.writeHead(500, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ error: "Could not load games" }));
+            return;
+        }
+    }
+
+    // ---------- Admin: approve a game ----------
+    if (pathname === "/api/aprove" && req.method === "POST") {
+        if (String(req.headers['x-admin-password']) !== String(process.env.ADMIN_PASSWORD)) {
+            res.writeHead(401, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: 'Unauthorized' }));
+        }
+
+        try {
+            const { folder } = await getJsonBody(req);
+
+            if (!folder) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: 'Missing folder' }));
+            }
+
+            const { data, error } = await supabase
+                .from('games')
+                .update({ approved: true })
+                .eq('folder', folder)
+                .eq('approved', false)
+                .select();
+
+            if (error) {
+                console.error(error);
+                res.writeHead(500, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: error.message }));
+            }
+
+            if (!data || data.length === 0) {
+                res.writeHead(404, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ error: 'Game not found or already approved' }));
+            }
+
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ success: true }));
+
+        } catch (err) {
+            console.error(err);
+            res.writeHead(400, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: 'Invalid JSON body' }));
+        }
     }
 
     // ---------- Pages and static files ----------
