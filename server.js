@@ -60,6 +60,8 @@ const server = http.createServer(async (req, res) => {
 
     // ---------- Upload ----------
     if (pathname === "/api/upload" && req.method === "POST") {
+        // ---------- Upload ----------
+    if (pathname === "/api/upload" && req.method === "POST") {
         const fields = {};
         const files = {};
         let tooBig = false;
@@ -99,17 +101,34 @@ const server = http.createServer(async (req, res) => {
                     return res.end(JSON.stringify({ error: "A game with that name already exists" }));
                 }
 
-                // Unzip and upload every file to the bucket
-                for (const entry of new AdmZip(files.zip).getEntries()) {
-                    if (entry.isDirectory) continue;
-                    const name = entry.entryName;
-                    if (name.includes('..') || name.startsWith('/')) continue;
+                // --- NEW: Unzip, strip wrapping folder, and check for index.html ---
+                const zipEntries = new AdmZip(files.zip).getEntries().filter(e => !e.isDirectory);
+                const firstParts = zipEntries.map(e => e.entryName.split('/')[0]);
+                const hasRootDir = zipEntries.every(e => e.entryName.includes('/')) && new Set(firstParts).size === 1;
+
+                const cleanFiles = [];
+                for (const entry of zipEntries) {
+                    let name = entry.entryName;
+                    if (hasRootDir) name = name.slice(name.indexOf('/') + 1);
+                    if (!name || name.includes('..') || name.startsWith('/') || name.startsWith('__MACOSX')) continue;
+                    cleanFiles.push({ name, entry });
+                }
+
+                const hasIndexHtml = cleanFiles.some(f => f.name.toLowerCase() === 'index.html');
+                if (!hasIndexHtml) {
+                    res.writeHead(400, { "Content-Type": "application/json" });
+                    return res.end(JSON.stringify({ error: "ZIP must contain an index.html file" }));
+                }
+
+                // Upload every validated file to the bucket
+                for (const { name, entry } of cleanFiles) {
                     const { error } = await supabase.storage.from('games').upload(
                         `${folder}/${name}`, entry.getData(),
-                        { contentType: types[path.extname(name)] || 'application/octet-stream' }
+                        { contentType: types[path.extname(name).toLowerCase()] || 'application/octet-stream' }
                     );
                     if (error) throw error;
                 }
+                // -------------------------------------------------------------------
 
                 // Thumbnail
                 const { error: thumbError } = await supabase.storage.from('games').upload(
@@ -134,6 +153,7 @@ const server = http.createServer(async (req, res) => {
 
         req.pipe(bb);
         return;
+    }
     }
 
     // ---------- Game files from the bucket ----------
