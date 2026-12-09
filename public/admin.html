@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin</title>
+</head>
+<body>
+  <h1>Games waiting for approval</h1>
+
+  <div id="login">
+    <input id="password" type="password" placeholder="Admin password">
+    <button id="loginButton">Log in</button>
+  </div>
+
+  <p id="msg"></p>
+  <ul id="list"></ul>
+
+  <script>
+    const list = document.getElementById('list');
+    const msg = document.getElementById('msg');
+    const login = document.getElementById('login');
+    const passwordInput = document.getElementById('password');
+
+    // Kept in memory only, so it is gone when the tab closes
+    let adminPassword = '';
+
+    async function loadGames() {
+      adminPassword = passwordInput.value;
+      msg.textContent = 'Loading...';
+      list.innerHTML = '';
+
+      try {
+        const res = await fetch('/api/adminGames', {
+          headers: { 'x-admin-password': adminPassword }
+        });
+
+        if (res.status === 401) {
+          msg.textContent = 'Wrong password.';
+          login.style.display = '';
+          return;
+        }
+        if (!res.ok) { msg.textContent = 'Error: ' + res.status; return; }
+
+        login.style.display = 'none';
+        const games = await res.json();
+        msg.textContent = games.length ? '' : 'Nothing to approve.';
+
+        games.forEach(game => {
+          const li = document.createElement('li');
+
+          const button = document.createElement('button');
+          button.textContent = 'Approve';
+          button.addEventListener('click', () => approve(game, li));
+
+          const name = document.createElement('span');
+          name.textContent = ' ' + game.Name;
+
+          li.appendChild(button);
+          li.appendChild(name);
+          list.appendChild(li);
+        });
+      } catch (err) {
+        console.error(err);
+        msg.textContent = 'Something went wrong.';
+      }
+    }
+
+    async function approve(game, li) {
+      try {
+        const res = await fetch('/api/aprove', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-admin-password': adminPassword
+          },
+          body: JSON.stringify({ folder: game.Folder })
+        });
+
+        if (res.status === 401) {
+          msg.textContent = 'Wrong password. Log in again.';
+          login.style.display = '';
+          return;
+        }
+        if (res.ok) li.remove();
+        else msg.textContent = 'Could not approve ' + game.Name;
+      } catch (err) {
+        console.error(err);
+        msg.textContent = 'Something went wrong.';
+      }
+    }
+
+    document.getElementById('loginButton').addEventListener('click', loadGames);
+    passwordInput.addEventListener('keydown', e => { if (e.key === 'Enter') loadGames(); });
+  </script>
+</body>
+</html>

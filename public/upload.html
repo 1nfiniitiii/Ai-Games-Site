@@ -1,0 +1,25 @@
+<form id="f">
+  <input name="name" placeholder="Game name" required>
+  <input name="password" type="password" placeholder="Upload password" required>
+  <label>Game zip <input name="zip" type="file" accept=".zip" required></label>
+  <label>Thumbnail (png) <input name="thumbnail" type="file" accept="image/png" required></label>
+  <button>Upload</button>
+  <p id="msg"></p>
+</form>
+<script>
+    document.getElementById('f').addEventListener('submit', async e => {
+        e.preventDefault();
+        const msg = document.getElementById('msg');
+        msg.textContent = 'Uploading...';
+        try {
+            const res = await fetch('/api/upload', { method: 'POST', body: new FormData(e.target) });
+            const data = await res.json();
+            msg.textContent = res.ok
+            ? 'Uploaded! It will appear once it has been approved.'
+            : 'Error: ' + data.error;
+            if (res.ok) e.target.reset();
+        } catch (err) {
+            msg.textContent = 'Something went wrong. Try again.';
+        }
+    });
+</script>
