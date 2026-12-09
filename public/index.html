@@ -7,6 +7,8 @@
 </head>
 <body>
     <h1>Welcome to the Games Site</h1>
+    <a href="/upload">Upload Game</a>
+
     <script>    
     console.log("Started Script");
     fetch('/api/games')
@@ -15,17 +17,16 @@
             console.log("Got Games");
             const gamesList = document.createElement('ul');
             games.forEach(game => {
-            const listItem = document.createElement('li');
-            const link = document.createElement('a');
-            link.textContent = game.Name;
-            link.href = '/embed/' + game.Name;
-            listItem.appendChild(link);
-            gamesList.appendChild(listItem);
+                const listItem = document.createElement('li');
+                const link = document.createElement('a');
+                link.textContent = game.Name;
+                link.href = '/embed/' + game.Folder;
+                listItem.appendChild(link);
+                gamesList.appendChild(listItem);
             });
-         document.body.appendChild(gamesList);
+            document.body.appendChild(gamesList);
         })
         .catch(error => console.error('Error fetching games:', error));
     </script>
 </body>
-
 </html>
