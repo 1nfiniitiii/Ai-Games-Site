@@ -60,8 +60,6 @@ const server = http.createServer(async (req, res) => {
 
     // ---------- Upload ----------
     if (pathname === "/api/upload" && req.method === "POST") {
-        // ---------- Upload ----------
-    if (pathname === "/api/upload" && req.method === "POST") {
         const fields = {};
         const files = {};
         let tooBig = false;
@@ -83,7 +81,7 @@ const server = http.createServer(async (req, res) => {
                     res.writeHead(401, { "Content-Type": "application/json" });
                     return res.end(JSON.stringify({ error: "Wrong password" }));
                 }
-                if (tooBig || !files.zip || !files.thumbnail || !fields.name) {
+                if (tooBig || !files.zip || !files.thumbnail || !fields.name || !fields.update_password) {
                     res.writeHead(400, { "Content-Type": "application/json" });
                     return res.end(JSON.stringify({ error: "Missing field or file, or a file is over 25 MB" }));
                 }
@@ -101,7 +99,7 @@ const server = http.createServer(async (req, res) => {
                     return res.end(JSON.stringify({ error: "A game with that name already exists" }));
                 }
 
-                // --- NEW: Unzip, strip wrapping folder, and check for index.html ---
+                // --- Unzip, strip wrapping folder, and check for index.html ---
                 const zipEntries = new AdmZip(files.zip).getEntries().filter(e => !e.isDirectory);
                 const firstParts = zipEntries.map(e => e.entryName.split('/')[0]);
                 const hasRootDir = zipEntries.every(e => e.entryName.includes('/')) && new Set(firstParts).size === 1;
@@ -128,7 +126,6 @@ const server = http.createServer(async (req, res) => {
                     );
                     if (error) throw error;
                 }
-                // -------------------------------------------------------------------
 
                 // Thumbnail
                 const { error: thumbError } = await supabase.storage.from('games').upload(
@@ -136,10 +133,16 @@ const server = http.createServer(async (req, res) => {
                 );
                 if (thumbError) throw thumbError;
 
-                // Add the row, hidden until approved
+                // Add the row, hidden until approved, storing update_password in password
                 const { error: dbError } = await supabase
                     .from('games')
-                    .insert([{ name: fields.name, folder, thumbnail: 'thumbnail.png', approved: false }]);
+                    .insert([{
+                        name: fields.name,
+                        folder,
+                        thumbnail: 'thumbnail.png',
+                        approved: false,
+                        password: fields.update_password
+                    }]);
                 if (dbError) throw dbError;
 
                 res.writeHead(200, { "Content-Type": "application/json" });
@@ -153,7 +156,6 @@ const server = http.createServer(async (req, res) => {
 
         req.pipe(bb);
         return;
-    }
     }
 
     // ---------- Game files from the bucket ----------
