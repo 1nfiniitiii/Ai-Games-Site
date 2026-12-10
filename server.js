@@ -271,6 +271,11 @@ const server = http.createServer(async (req, res) => {
         target = '/embed.html';
     }
 
+    // Every /update.html or /update.html/<game> address shows update.html
+    if (pathname.startsWith('/update.html')) {
+        target = '/update.html';
+    }
+
     const realfilepath = path.join(publicDir, target);
 
     if (!realfilepath.startsWith(publicDir)) {
