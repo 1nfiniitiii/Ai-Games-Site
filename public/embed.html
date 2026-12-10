@@ -7,6 +7,7 @@
 </head>
 <body>
   <a href="/">← Back to games</a>
+  <a id="update-link" href="/update.html" style="margin-left: 16px; display: none;">Update</a>
 
   <h2 id="title"></h2>
 
@@ -29,8 +30,12 @@
         document.getElementById('title').textContent = game.Name;
         document.getElementById('frame').src = "/games/" + game.Folder + "/index.html";
         document.title = game.Name;
+
+        const updateLink = document.getElementById('update-link');
+        updateLink.href = "/update.html/" + encodeURIComponent(game.Folder);
+        updateLink.style.display = "inline";
       })
       .catch(error => console.error('Error fetching games:', error));
-      </script>
+  </script>
 </body>
 </html>
