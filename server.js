@@ -99,7 +99,7 @@ const server = http.createServer(async (req, res) => {
                     return res.end(JSON.stringify({ error: "A game with that name already exists" }));
                 }
 
-                // --- Unzip, strip wrapping folder, and check for index.html ---
+                // Unzip, strip wrapping folder, and check for index.html
                 const zipEntries = new AdmZip(files.zip).getEntries().filter(e => !e.isDirectory);
                 const firstParts = zipEntries.map(e => e.entryName.split('/')[0]);
                 const hasRootDir = zipEntries.every(e => e.entryName.includes('/')) && new Set(firstParts).size === 1;
@@ -151,6 +151,108 @@ const server = http.createServer(async (req, res) => {
                 console.error(err);
                 res.writeHead(500, { "Content-Type": "application/json" });
                 res.end(JSON.stringify({ error: "Could not upload game" }));
+            }
+        });
+
+        req.pipe(bb);
+        return;
+    }
+
+    // ---------- Update existing game ----------
+    if (pathname === "/api/update" && req.method === "POST") {
+        const fields = {};
+        const files = {};
+        let tooBig = false;
+
+        const bb = Busboy({ headers: req.headers, limits: { fileSize: 25 * 1024 * 1024, files: 1 } });
+
+        bb.on('field', (name, value) => { fields[name] = value; });
+
+        bb.on('file', (name, stream) => {
+            const chunks = [];
+            stream.on('data', c => chunks.push(c));
+            stream.on('limit', () => { tooBig = true; });
+            stream.on('end', () => { files[name] = Buffer.concat(chunks); });
+        });
+
+        bb.on('close', async () => {
+            try {
+                if (tooBig || !files.zip || !fields.game || !fields.password) {
+                    res.writeHead(400, { "Content-Type": "application/json" });
+                    return res.end(JSON.stringify({ error: "Missing game, password, or zip file, or file is over 25 MB" }));
+                }
+
+                // Look up the game in Supabase by folder or name
+                const { data: rows, error: lookupError } = await supabase
+                    .from('games')
+                    .select('id, folder, name, password')
+                    .or(`folder.eq.${fields.game},name.eq.${fields.game}`);
+
+                if (lookupError) throw lookupError;
+
+                const game = rows?.[0];
+                if (!game) {
+                    res.writeHead(404, { "Content-Type": "application/json" });
+                    return res.end(JSON.stringify({ error: "Game not found" }));
+                }
+
+                // Check password against the password column
+                if (!game.password || fields.password !== game.password) {
+                    res.writeHead(401, { "Content-Type": "application/json" });
+                    return res.end(JSON.stringify({ error: "Wrong password" }));
+                }
+
+                // Unzip, strip wrapping folder, and check for index.html
+                const zipEntries = new AdmZip(files.zip).getEntries().filter(e => !e.isDirectory);
+                const firstParts = zipEntries.map(e => e.entryName.split('/')[0]);
+                const hasRootDir = zipEntries.every(e => e.entryName.includes('/')) && new Set(firstParts).size === 1;
+
+                const cleanFiles = [];
+                for (const entry of zipEntries) {
+                    let name = entry.entryName;
+                    if (hasRootDir) name = name.slice(name.indexOf('/') + 1);
+                    if (!name || name.includes('..') || name.startsWith('/') || name.startsWith('__MACOSX')) continue;
+                    cleanFiles.push({ name, entry });
+                }
+
+                const hasIndexHtml = cleanFiles.some(f => f.name.toLowerCase() === 'index.html');
+                if (!hasIndexHtml) {
+                    res.writeHead(400, { "Content-Type": "application/json" });
+                    return res.end(JSON.stringify({ error: "ZIP must contain an index.html file" }));
+                }
+
+                const targetFolder = game.folder || fields.game;
+
+                // Remove old files in the folder (keeping thumbnail.png) before uploading new ones
+                const { data: existingFiles } = await supabase.storage.from('games').list(targetFolder);
+                if (existingFiles?.length) {
+                    const toDelete = existingFiles
+                        .filter(f => f.name !== 'thumbnail.png')
+                        .map(f => `${targetFolder}/${f.name}`);
+                    if (toDelete.length) {
+                        await supabase.storage.from('games').remove(toDelete);
+                    }
+                }
+
+                // Upload the new files (including index.html) inside <targetFolder>/
+                for (const { name, entry } of cleanFiles) {
+                    const { error } = await supabase.storage.from('games').upload(
+                        `${targetFolder}/${name}`,
+                        entry.getData(),
+                        {
+                            contentType: types[path.extname(name).toLowerCase()] || 'application/octet-stream',
+                            upsert: true
+                        }
+                    );
+                    if (error) throw error;
+                }
+
+                res.writeHead(200, { "Content-Type": "application/json" });
+                res.end(JSON.stringify({ message: "Game updated successfully!" }));
+            } catch (err) {
+                console.error(err);
+                res.writeHead(500, { "Content-Type": "application/json" });
+                res.end(JSON.stringify({ error: "Could not update game" }));
             }
         });
 
