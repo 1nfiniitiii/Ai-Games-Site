@@ -14,6 +14,16 @@ const types = {
   '.gif': 'image/gif', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.wav': 'audio/wav'
 };
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+async function cleanupExpiredPopularity() {
+    const cutoff = new Date(Date.now() - DAY_MS).toISOString();
+    await supabase
+        .from('popularity_events')
+        .delete()
+        .lt('created_at', cutoff);
+}
+
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY);
 
 function getJsonBody(req) {
@@ -38,20 +48,38 @@ const server = http.createServer(async (req, res) => {
     // ---------- Games list ----------
     if (pathname === "/api/games") {
         try {
-            const { data, error } = await supabase
-                .from('games')
-                .select('name, folder, thumbnail, popularity')
-                .eq('approved', true)
-                .order('popularity', { ascending: false });
+            // 1. Delete any popularity points older than 24 hours
+            await cleanupExpiredPopularity();
 
-            if (error) throw error;
+            // 2. Fetch approved games and active popularity events in parallel
+            const [gamesRes, eventsRes] = await Promise.all([
+                supabase
+                    .from('games')
+                    .select('name, folder, thumbnail')
+                    .eq('approved', true),
+                supabase
+                    .from('popularity_events')
+                    .select('game_folder, points')
+            ]);
 
-            const games = data.map(g => ({
-                Name: g.name,
-                Folder: g.folder,
-                Thumbnail: g.thumbnail,
-                Popularity: g.popularity
-            }));
+            if (gamesRes.error) throw gamesRes.error;
+            if (eventsRes.error) throw eventsRes.error;
+
+            // 3. Sum active points (last 24h) per game folder
+            const totals = {};
+            for (const row of eventsRes.data || []) {
+                totals[row.game_folder] = (totals[row.game_folder] || 0) + row.points;
+            }
+
+            // 4. Attach popularity and sort highest first
+            const games = gamesRes.data
+                .map(g => ({
+                    Name: g.name,
+                    Folder: g.folder,
+                    Thumbnail: g.thumbnail,
+                    Popularity: totals[g.folder] || 0
+                }))
+                .sort((a, b) => b.Popularity - a.Popularity);
 
             res.writeHead(200, { "Content-Type": "application/json" });
             res.end(JSON.stringify(games));
@@ -64,21 +92,21 @@ const server = http.createServer(async (req, res) => {
         }
     }
 
-    // ---------- Update popularity ----------
+    // ---------- Record popularity points ----------
     if (pathname === "/api/popularity" && req.method === "POST") {
         try {
             const { game, popularityCount } = await getJsonBody(req);
-            const count = Number(popularityCount);
+            const count = Math.floor(Number(popularityCount));
 
             if (!game || !Number.isFinite(count) || count <= 0) {
                 res.writeHead(400, { "Content-Type": "application/json" });
                 return res.end(JSON.stringify({ error: "Invalid game or popularityCount" }));
             }
 
-            // Look up current popularity
+            // Verify game exists
             const { data: rows, error: fetchError } = await supabase
                 .from('games')
-                .select('id, popularity')
+                .select('folder')
                 .eq('folder', game)
                 .limit(1);
 
@@ -88,17 +116,18 @@ const server = http.createServer(async (req, res) => {
                 return res.end(JSON.stringify({ error: "Game not found" }));
             }
 
-            const newPopularity = (rows[0].popularity || 0) + Math.floor(count);
+            // Insert new popularity event stamped with now()
+            const { error: insertError } = await supabase
+                .from('popularity_events')
+                .insert([{ game_folder: rows[0].folder, points: count }]);
 
-            const { error: updateError } = await supabase
-                .from('games')
-                .update({ popularity: newPopularity })
-                .eq('id', rows[0].id);
+            if (insertError) throw insertError;
 
-            if (updateError) throw updateError;
+            // Clean up any expired events while we're here
+            await cleanupExpiredPopularity();
 
             res.writeHead(200, { "Content-Type": "application/json" });
-            return res.end(JSON.stringify({ success: true, popularity: newPopularity }));
+            return res.end(JSON.stringify({ success: true }));
         } catch (err) {
             console.error(err);
             res.writeHead(500, { "Content-Type": "application/json" });
