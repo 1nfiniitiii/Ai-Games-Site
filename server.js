@@ -40,12 +40,18 @@ const server = http.createServer(async (req, res) => {
         try {
             const { data, error } = await supabase
                 .from('games')
-                .select('name, folder, thumbnail')
-                .eq('approved', true);
+                .select('name, folder, thumbnail, popularity')
+                .eq('approved', true)
+                .order('popularity', { ascending: false });
 
             if (error) throw error;
 
-            const games = data.map(g => ({ Name: g.name, Folder: g.folder, Thumbnail: g.thumbnail }));
+            const games = data.map(g => ({
+                Name: g.name,
+                Folder: g.folder,
+                Thumbnail: g.thumbnail,
+                Popularity: g.popularity
+            }));
 
             res.writeHead(200, { "Content-Type": "application/json" });
             res.end(JSON.stringify(games));
