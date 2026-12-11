@@ -17,6 +17,37 @@
     const parts = location.pathname.split('/').filter(Boolean);
     const gameName = decodeURIComponent(parts[parts.length - 1] || '');
 
+    let popularityCount = 0;
+    let currentFolder = '';
+    let sent = false;
+
+    // Increase popularityCount by 1 every minute (60,000 ms)
+    setInterval(() => {
+      if (currentFolder) {
+        popularityCount++;
+      }
+    }, 60000);
+
+    function sendPopularity() {
+      if (sent || !currentFolder || popularityCount <= 0) return;
+      sent = true;
+
+      const payload = JSON.stringify({
+        game: currentFolder,
+        popularityCount: popularityCount
+      });
+
+      navigator.sendBeacon('/api/popularity', new Blob([payload], { type: 'application/json' }));
+    }
+
+    // Send when the user exits, switches away, or closes the tab
+    window.addEventListener('pagehide', sendPopularity);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        sendPopularity();
+      }
+    });
+
     fetch('/api/games')
       .then(response => response.json())
       .then(games => {
@@ -27,6 +58,7 @@
           document.getElementById('title').textContent = "Game not found";
           return;
         }
+        currentFolder = game.Folder;
         document.getElementById('title').textContent = game.Name;
         document.getElementById('frame').src = "/games/" + game.Folder + "/index.html";
         document.title = game.Name;
