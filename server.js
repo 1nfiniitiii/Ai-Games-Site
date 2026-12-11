@@ -64,6 +64,49 @@ const server = http.createServer(async (req, res) => {
         }
     }
 
+    // ---------- Update popularity ----------
+    if (pathname === "/api/popularity" && req.method === "POST") {
+        try {
+            const { game, popularityCount } = await getJsonBody(req);
+            const count = Number(popularityCount);
+
+            if (!game || !Number.isFinite(count) || count <= 0) {
+                res.writeHead(400, { "Content-Type": "application/json" });
+                return res.end(JSON.stringify({ error: "Invalid game or popularityCount" }));
+            }
+
+            // Look up current popularity
+            const { data: rows, error: fetchError } = await supabase
+                .from('games')
+                .select('id, popularity')
+                .eq('folder', game)
+                .limit(1);
+
+            if (fetchError) throw fetchError;
+            if (!rows?.length) {
+                res.writeHead(404, { "Content-Type": "application/json" });
+                return res.end(JSON.stringify({ error: "Game not found" }));
+            }
+
+            const newPopularity = (rows[0].popularity || 0) + Math.floor(count);
+
+            const { error: updateError } = await supabase
+                .from('games')
+                .update({ popularity: newPopularity })
+                .eq('id', rows[0].id);
+
+            if (updateError) throw updateError;
+
+            res.writeHead(200, { "Content-Type": "application/json" });
+            return res.end(JSON.stringify({ success: true, popularity: newPopularity }));
+        } catch (err) {
+            console.error(err);
+            res.writeHead(500, { "Content-Type": "application/json" });
+            return res.end(JSON.stringify({ error: "Could not update popularity" }));
+        }
+    }
+
+  
     // ---------- Upload ----------
     if (pathname === "/api/upload" && req.method === "POST") {
         const fields = {};
