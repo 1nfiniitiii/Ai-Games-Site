@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Update Game</title>
+</head>
+<body>
+  <a href="/">← Back to games</a>
+
+  <h2 id="title">Update Game</h2>
+  <p>Name your file index.html and zip it by right clicking the file and selecting zip</p>
+
+  <form id="update-form">
+    <input type="hidden" name="game" id="game-input">
+    <input name="password" type="password" placeholder="Update password" required>
+    <label>Game zip <input name="zip" type="file" accept=".zip" required></label>
+    <button type="submit">Update</button>
+    <p id="msg"></p>
+  </form>
+
+  <script>
+    const parts = location.pathname.split('/').filter(Boolean);
+    const gameName = decodeURIComponent(parts[parts.length - 1] || '');
+
+    if (gameName && gameName !== 'update.html') {
+      document.getElementById('title').textContent = 'Update ' + gameName;
+      document.getElementById('game-input').value = gameName;
+    }
+
+    document.getElementById('update-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const msg = document.getElementById('msg');
+      msg.textContent = 'Updating...';
+
+      try {
+        const res = await fetch('/api/update', {
+          method: 'POST',
+          body: new FormData(e.target)
+        });
+        const data = await res.json();
+
+        msg.textContent = res.ok
+          ? (data.message || 'Game updated!')
+          : 'Error: ' + data.error;
+
+        if (res.ok) e.target.reset();
+      } catch (err) {
+        msg.textContent = 'Something went wrong. Try again.';
+      }
+    });
+  </script>
+</body>
+</html>
