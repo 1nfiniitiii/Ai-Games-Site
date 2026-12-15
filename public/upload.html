@@ -1,12 +1,13 @@
-<p>Name your file index.html and zip it by right clicking the file and selecting zip add an update password to enter to update your game</p>
+<p>Name your file index.html and zip it by right clicking the file and selecting zip. Enter your update password to update your game.</p>
 
 <form id="f">
-  <input name="name" placeholder="Game name" required>
-  <input name="password" type="password" placeholder="Upload password" required>
+  <!-- Include game_id if update_password isn't unique per game -->
+  <input name="game_id" placeholder="Game ID" required>
   <input name="update_password" type="password" placeholder="Update password" required>
+  <input name="name" placeholder="New game name (optional)">
   <label>Game zip <input name="zip" type="file" accept=".zip" required></label>
-  <label>Thumbnail (png) <input name="thumbnail" type="file" accept="image/png" required></label>
-  <button>Upload</button>
+  <label>Thumbnail (png, optional) <input name="thumbnail" type="file" accept="image/png"></label>
+  <button>Update</button>
   <p id="msg"></p>
 </form>
 
@@ -14,13 +15,21 @@
     document.getElementById('f').addEventListener('submit', async e => {
         e.preventDefault();
         const msg = document.getElementById('msg');
-        msg.textContent = 'Uploading...';
+        msg.textContent = 'Updating...';
+
+        const formData = new FormData(e.target);
+
+        // Remove optional fields if left blank
+        if (!formData.get('name')?.trim()) formData.delete('name');
+        const thumb = formData.get('thumbnail');
+        if (!thumb || thumb.size === 0) formData.delete('thumbnail');
+
         try {
-            const res = await fetch('/api/upload', { method: 'POST', body: new FormData(e.target) });
+            const res = await fetch('/api/update', { method: 'POST', body: formData });
             const data = await res.json();
             msg.textContent = res.ok
-            ? 'Uploaded! It will appear once it has been approved.'
-            : 'Error: ' + data.error;
+                ? 'Updated! Changes will appear once approved.'
+                : 'Error: ' + data.error;
             if (res.ok) e.target.reset();
         } catch (err) {
             msg.textContent = 'Something went wrong. Try again.';
