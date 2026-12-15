@@ -13,8 +13,10 @@
 
   <form id="update-form">
     <input type="hidden" name="game" id="game-input">
+    <input name="name" placeholder="New game name (optional)">
     <input name="password" type="password" placeholder="Update password" required>
     <label>Game zip <input name="zip" type="file" accept=".zip" required></label>
+    <label>Thumbnail (png, optional) <input name="thumbnail" type="file" accept="image/png"></label>
     <button type="submit">Update</button>
     <p id="msg"></p>
   </form>
@@ -44,7 +46,13 @@
           ? (data.message || 'Game updated!')
           : 'Error: ' + data.error;
 
-        if (res.ok) e.target.reset();
+        if (res.ok) {
+          e.target.reset();
+          // Restore hidden game value after form reset
+          if (gameName && gameName !== 'update.html') {
+            document.getElementById('game-input').value = gameName;
+          }
+        }
       } catch (err) {
         msg.textContent = 'Something went wrong. Try again.';
       }
