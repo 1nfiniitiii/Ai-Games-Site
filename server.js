@@ -147,6 +147,17 @@ const server = http.createServer(async (req, res) => {
         return res.end(Buffer.from(await data.arrayBuffer()));
     }
 
+    if (pathname === "/api/admin" && req.method === "POST") {
+        const password = String(req.headers['x-admin-password']);
+        const realPassword = String(process.env.ADMIN_PASSWORD);
+        if (password !== realPassword) {
+            res.writeHead(401, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ error: "Wrong password" }));
+            return;
+        }
+        try {
+    }
+
     // ---------- Pages and static files ----------
     const pages = {
         '/': '/index.html',
