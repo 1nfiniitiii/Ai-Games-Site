@@ -14,7 +14,55 @@ const types = {
   '.gif': 'image/gif', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.wav': 'audio/wav'
 };
 
+
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+import crypto from 'crypto';
+
+const SESSION_SECRET = process.env.SESSION_SECRET || 'change-this-to-a-long-random-secret';
+
+// Creates a signed cookie value: "username.hmacSignature"
+function createSessionToken(username) {
+    const signature = crypto
+        .createHmac('sha256', SESSION_SECRET)
+        .update(username)
+        .digest('hex');
+    return `${encodeURIComponent(username)}.${signature}`;
+}
+
+// Verifies the cookie signature and returns the username (or null if invalid/tampered)
+function getAuthenticatedUser(req) {
+    const cookieHeader = req.headers.cookie;
+    if (!cookieHeader) return null;
+
+    // Parse "session=..." out of the Cookie header
+    const cookies = Object.fromEntries(
+        cookieHeader.split(';').map(c => {
+            const [key, ...val] = c.trim().split('=');
+            return [key, val.join('=')];
+        })
+    );
+
+    const token = cookies.session;
+    if (!token || !token.includes('.')) return null;
+
+    const [encodedUser, signature] = token.split('.');
+    const username = decodeURIComponent(encodedUser);
+
+    const expectedSig = crypto
+        .createHmac('sha256', SESSION_SECRET)
+        .update(username)
+        .digest('hex');
+
+    // Use timingSafeEqual to prevent timing attacks
+    const sigBuf = Buffer.from(signature, 'hex');
+    const expectedBuf = Buffer.from(expectedSig, 'hex');
+    if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
+        return null;
+    }
+
+    return username;
+}
 
 async function cleanupExpiredPopularity() {
     const cutoff = new Date(Date.now() - DAY_MS).toISOString();
@@ -44,6 +92,21 @@ function getJsonBody(req) {
 const server = http.createServer(async (req, res) => {
 
     const pathname = decodeURIComponent(req.url.split('?')[0]);
+
+
+    // Login route
+
+    if (pathname === '/api/login'){
+        var body = ''
+        var chunk = ''
+        req.on('data'){
+            chunk += data
+        }
+        req.on('end'){
+            const username = 
+        }
+    }
+
 
     // ---------- Games list ----------
     if (pathname === "/api/games") {
